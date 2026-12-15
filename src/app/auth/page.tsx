@@ -105,8 +105,8 @@ export default function AuthPage() {
       <PageHeader
         eyebrow="Account"
         icon="user"
-        title={cloud.userId ? "Your Deen account" : "Keep your progress across devices"}
-        description="Deen works fully without an account. Sign in only if you want your saved items, reading log, prayer log, memorization plans and settings to follow you to another device."
+        title={cloud.userId ? "Your Deen account" : isCloudConfigured ? "Keep your progress across devices" : "Your progress stays on this device"}
+        description={isCloudConfigured ? "Deen works fully without an account. Sign in only if you want your saved items, reading log, prayer log, memorization plans and settings to follow you to another device." : "Deen works fully without an account. Your saved items, reading log, prayer log, memorization plans and settings are stored on this device."}
       />
 
       <div className="auth-wrap">
@@ -116,7 +116,7 @@ export default function AuthPage() {
               <div className="auth-mark"><BrandMark size={64} /></div>
               <h2 style={{ textAlign: "center" }}>You are using Deen as a guest</h2>
               <p className="small muted" style={{ textAlign: "center", marginTop: 8, lineHeight: 1.75 }}>
-                Everything in Deen works on this device without an account. Cloud sync is not connected in this build yet, so sign in is switched off. Your saved items, prayer log, reading progress and settings are stored privately on this device and can be exported from Settings.
+                Everything in Deen works on this device without an account. Your saved items, prayer log, reading progress and settings are stored privately on this device and can be exported from Settings.
               </p>
               <div className="divider" />
               <div className="stack-sm">
@@ -129,9 +129,6 @@ export default function AuthPage() {
                 <Link href="/download/" className="btn btn-secondary btn-sm"><Icon name="download" size={15} /> Get the Android app</Link>
               </div>
             </Card>
-            <p className="tiny muted" style={{ textAlign: "center", marginTop: 14 }}>
-              For the site owner: add <span className="mono">NEXT_PUBLIC_SUPABASE_URL</span> and <span className="mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</span> to the build environment, run the SQL in <span className="mono">supabase/schema.sql</span>, then rebuild. Sign in and sync will then appear here automatically.
-            </p>
           </>
         ) : cloud.userId ? (
           <Card>
