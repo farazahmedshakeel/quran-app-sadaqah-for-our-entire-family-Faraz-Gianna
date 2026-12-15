@@ -1,0 +1,351 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { Icon, type IconName } from "@/components/Icon";
+import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
+import { APP_VERSION, CALC_METHODS } from "@/lib/constants";
+import { getHadithIndex, getQuranIndex } from "@/lib/data";
+import { useAsync } from "@/lib/hooks";
+import { notificationPermission, notificationsNative, sendTestNotification } from "@/lib/notifications";
+import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
+import { isNativePlatform } from "@/lib/speech";
+import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
+import { downloadText, formatDate, timeAgo } from "@/lib/utils";
+
+type SectionId = "appearance" | "quran" | "prayers" | "adhkar" | "offline" | "data" | "about";
+
+const SECTIONS: { id: SectionId; label: string; icon: IconName }[] = [
+  { id: "appearance", label: "Appearance", icon: "sun" },
+  { id: "quran", label: "Quran reading", icon: "book" },
+  { id: "prayers", label: "Prayer", icon: "prayer" },
+  { id: "adhkar", label: "Adhkar and alerts", icon: "bell" },
+  { id: "offline", label: "Offline content", icon: "download" },
+  { id: "data", label: "Your data", icon: "shield" },
+  { id: "about", label: "About Deen", icon: "info" },
+];
+
+const OFFLINE_KEY = "deen-offline-info-v1";
+
+interface OfflineInfo {
+  at: string;
+  count: number;
+}
+
+export default function SettingsPage() {
+  const hydrated = useHydrated();
+  const toast = useToast();
+  const settings = useAppStore((state) => state.settings);
+  const quran = useAppStore((state) => state.quran);
+  const cloud = useAppStore((state) => state.cloud);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const setQuranGoal = useAppStore((state) => state.setQuranGoal);
+  const resetAll = useAppStore((state) => state.resetAll);
+  const indexState = useAsync(getQuranIndex, []);
+
+  const [active, setActive] = useState<SectionId>("appearance");
+  const [permission, setPermission] = useState("default");
+  const [testing, setTesting] = useState(false);
+  const [offlineInfo, setOfflineInfo] = useState<OfflineInfo | null>(null);
+  const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void notificationPermission().then(setPermission);
+    try {
+      const raw = localStorage.getItem(OFFLINE_KEY);
+      if (raw) setOfflineInfo(JSON.parse(raw) as OfflineInfo);
+    } catch {
+      /* ignore */
+    }
+  }, [hydrated]);
+
+  const native = useMemo(() => isNativePlatform(), []);
+  const canOfflineWeb = !native && typeof navigator !== "undefined" && "serviceWorker" in navigator;
+
+  const jump = (id: SectionId) => {
+    setActive(id);
+    const element = document.getElementById(`settings-${id}`);
+    if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const runTest = async () => {
+    setTesting(true);
+    const result = await sendTestNotification().catch(() => ({ ok: false, message: "The test could not be sent on this device." }));
+    setTesting(false);
+    void notificationPermission().then(setPermission);
+    toast.show(result.message);
+  };
+
+  const saveOffline = async () => {
+    if (native) {
+      toast.show("The Android app already keeps the Quran, hadith and adhkar on your device.");
+      return;
+    }
+    if (!canOfflineWeb) {
+      toast.show("Offline saving is not supported in this browser. Use the Android app or install Deen as an app.");
+      return;
+    }
+    try {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        toast.show("Reload Deen once so offline saving can start, then tap again.");
+        return;
+      }
+      const index = await getQuranIndex();
+      const hadithIndex = await getHadithIndex();
+      const urls: string[] = ["/data/quran/index.json", "/data/adhkar.json", "/data/hadith/index.json"];
+      for (const chapter of index.chapters) {
+        urls.push(`/data/quran/${chapter.id}.json`, `/data/tafsir/${chapter.id}.json`);
+      }
+      for (const collection of hadithIndex.collections) urls.push(`/${collection.file}`);
+      setOfflineProgress({ active: true, done: 0, total: urls.length, error: null });
+      let done = 0;
+      let cursor = 0;
+      const worker = async () => {
+        while (cursor < urls.length) {
+          const url = urls[cursor];
+          cursor += 1;
+          try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error("load failed");
+            await response.arrayBuffer();
+          } catch {
+            throw new Error("Some content could not be saved. Check your connection and try again.");
+          }
+          done += 1;
+          setOfflineProgress({ active: true, done, total: urls.length, error: null });
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, () => worker()));
+      const info: OfflineInfo = { at: new Date().toISOString(), count: urls.length };
+      localStorage.setItem(OFFLINE_KEY, JSON.stringify(info));
+      setOfflineInfo(info);
+      setOfflineProgress({ active: false, done: urls.length, total: urls.length, error: null });
+      toast.show("All Quran, tafsir and hadith files are saved for offline use.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Offline saving did not finish. Try again.";
+      setOfflineProgress((current) => ({ ...current, active: false, error: message }));
+      toast.show(message);
+    }
+  };
+
+  const exportData = () => {
+    const data = { exportedAt: new Date().toISOString(), app: "Deen", version: APP_VERSION, data: getSyncableData() };
+    downloadText(`deen-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), "application/json");
+    toast.show("Backup file prepared. Check your downloads.");
+  };
+
+  const confirmReset = () => {
+    if (window.confirm("Reset all Deen data on this device? This removes your saved items, prayer log, reading progress, memorization plans and settings. It cannot be undone.")) {
+      resetAll();
+      setOfflineInfo(null);
+      localStorage.removeItem(OFFLINE_KEY);
+      toast.show("Deen has been reset on this device.");
+    }
+  };
+
+  if (!hydrated) {
+    return (
+      <div role="status" aria-label="Loading settings">
+        <Skeleton style={{ height: 100, borderRadius: 24, marginBottom: 20 }} />
+        <div className="settings-layout">
+          <Skeleton style={{ height: 260, borderRadius: 18 }} />
+          <div className="stack">{[0, 1, 2].map((i) => <Skeleton key={i} style={{ height: 190, borderRadius: 24 }} />)}</div>
+        </div>
+      </div>
+    );
+  }
+
+  const reciters = indexState.data?.reciters || [];
+  const location = settings.location;
+  const sampleTimes = location ? getPrayerDay(location, currentDateKeyFor(location, new Date()), settings.method, settings.madhab) : null;
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Settings"
+        icon="sliders"
+        title="Make Deen feel like yours"
+        description="Reading preferences, prayer calculation, reminders, offline saving and your data, all in one place. Changes save immediately on this device."
+      />
+
+      <div className="settings-layout">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {SECTIONS.map((section) => (
+            <button key={section.id} type="button" className={active === section.id ? "active" : ""} onClick={() => jump(section.id)}>
+              <Icon name={section.icon} /> {section.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="stack" style={{ gap: 20 }}>
+          <Card id="settings-appearance" className="settings-section">
+            <SectionHead title="Appearance" description="Light, dark, or follow your device." />
+            <div className="setting-row">
+              <div className="meta"><strong>Theme</strong><small>Your choice applies across the whole app and is remembered on this device.</small></div>
+              <Segmented value={settings.theme} onChange={(value) => updateSettings({ theme: value })} label="Theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Device" }]} />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Reduce motion</strong><small>Softens page transitions and animations. Your device setting is respected automatically too.</small></div>
+              <Toggle checked={settings.reduceMotion} onChange={(checked) => updateSettings({ reduceMotion: checked })} label="Reduce motion" />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Dashboard cards</strong><small>Choose which cards appear on your dashboard.</small></div>
+              <Link href="/" className="btn btn-secondary btn-sm"><Icon name="grid" size={15} /> Open dashboard</Link>
+            </div>
+          </Card>
+
+          <Card id="settings-quran" className="settings-section">
+            <SectionHead title="Quran reading" description="How the mushaf looks and sounds for you." />
+            <div className="setting-row">
+              <div className="meta"><strong>English transliteration</strong><small>Show the Latin letter pronunciation guide below each ayah.</small></div>
+              <Toggle checked={settings.translit} onChange={(checked) => updateSettings({ translit: checked })} label="Transliteration" />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>English meaning</strong><small>Show the Saheeh International translation below each ayah.</small></div>
+              <Toggle checked={settings.translation} onChange={(checked) => updateSettings({ translation: checked })} label="Translation" />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Arabic text size</strong><small>Current size: {settings.arabicFontSize} pixels. The Arabic uses the Amiri Quran typeface.</small></div>
+              <div className="row" style={{ gap: 10, minWidth: 210 }}>
+                <span className="tiny muted">A</span>
+                <input type="range" min={24} max={48} step={2} value={settings.arabicFontSize} onChange={(event) => updateSettings({ arabicFontSize: Number(event.target.value) })} aria-label="Arabic text size" style={{ flex: 1, accentColor: "var(--brand-2)" }} />
+                <span style={{ fontFamily: "var(--font-display)", fontSize: "1.25rem" }}>A</span>
+              </div>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Reciter</strong><small>The voice used for ayah audio. Audio streams from the Islamic Network CDN.</small></div>
+              <select className="select" style={{ width: 230 }} value={settings.reciterId} onChange={(event) => updateSettings({ reciterId: event.target.value })} aria-label="Reciter" disabled={!reciters.length}>
+                {reciters.length ? reciters.map((reciter) => <option key={reciter.id} value={reciter.id}>{reciter.name} · {reciter.style}</option>) : <option value={settings.reciterId}>Loading reciters</option>}
+              </select>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Daily reading goal</strong><small>Number of ayahs you aim to read each day. Used on your dashboard and activity log.</small></div>
+              <div className="row" style={{ gap: 6 }}>
+                <Tooltip label="Decrease goal"><Button variant="secondary" size="icon-sm" aria-label="Decrease daily goal" onClick={() => setQuranGoal(Math.max(1, quran.dailyGoal - 1))}><Icon name="minus" size={15} /></Button></Tooltip>
+                <span className="pill" style={{ minWidth: 62, justifyContent: "center" }}>{quran.dailyGoal} ayahs</span>
+                <Tooltip label="Increase goal"><Button variant="secondary" size="icon-sm" aria-label="Increase daily goal" onClick={() => setQuranGoal(Math.min(100, quran.dailyGoal + 1))}><Icon name="plus" size={15} /></Button></Tooltip>
+              </div>
+            </div>
+          </Card>
+
+          <Card id="settings-prayers" className="settings-section">
+            <SectionHead title="Prayer" description="Location, calculation and reminders for the five daily prayers." />
+            <div className="setting-row">
+              <div className="meta"><strong>Location</strong><small>{location ? `${location.label} · ${location.timeZone || deviceTimeZone()}` : "No location set yet. Prayer times need your city."}</small></div>
+              <Link href="/salah/" className="btn btn-secondary btn-sm"><Icon name="pin" size={15} /> {location ? "Change location" : "Set location"}</Link>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Calculation method</strong><small>Choose the method used by your local mosque or authority when possible.</small></div>
+              <select className="select" style={{ width: 240 }} value={settings.method} onChange={(event) => updateSettings({ method: event.target.value })} aria-label="Calculation method">
+                {CALC_METHODS.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+              </select>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Asr calculation (madhab)</strong><small>Shafi, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time.</small></div>
+              <Segmented value={settings.madhab} onChange={(value) => updateSettings({ madhab: value })} label="Asr calculation" options={[{ value: "shafi", label: "Shafi" }, { value: "hanafi", label: "Hanafi" }]} />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Prayer reminders</strong><small>{native ? "Scheduled on this device by the Android app, even when the app is closed." : "On the website, reminders appear while a Deen tab stays open. The Android app sends them when closed."}</small></div>
+              <Toggle checked={settings.prayerReminders} onChange={(checked) => updateSettings({ prayerReminders: checked })} label="Prayer reminders" />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Remind me before prayer</strong><small>How early each reminder arrives.</small></div>
+              <select className="select" style={{ width: 170 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
+                {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
+              </select>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Today&apos;s sample times</strong><small>{sampleTimes ? `Fajr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.fajr)} · Dhuhr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.dhuhr)} · Asr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.asr)} · Maghrib ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.maghrib)} · Isha ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.isha)}` : "Set a location to see today's times here."}</small></div>
+              <span className="pill">{location ? location.label.split(",")[0] : "No location"}</span>
+            </div>
+          </Card>
+
+          <Card id="settings-adhkar" className="settings-section">
+            <SectionHead title="Adhkar and alerts" description="Gentle reminders for your morning and evening remembrance." />
+            <div className="setting-row">
+              <div className="meta"><strong>Morning and evening adhkar reminders</strong><small>Two short reminders each day at the times you choose.</small></div>
+              <Toggle checked={settings.adhkarReminders} onChange={(checked) => updateSettings({ adhkarReminders: checked })} label="Adhkar reminders" />
+            </div>
+            <div className="grid grid-2" style={{ gap: 12, margin: "12px 0" }}>
+              <label className="field">
+                <span className="label">Morning reminder</span>
+                <input className="input" type="time" value={settings.morningTime} onChange={(event) => updateSettings({ morningTime: event.target.value })} />
+              </label>
+              <label className="field">
+                <span className="label">Evening reminder</span>
+                <input className="input" type="time" value={settings.eveningTime} onChange={(event) => updateSettings({ eveningTime: event.target.value })} />
+              </label>
+            </div>
+            <div className="row-wrap" style={{ marginTop: 6 }}>
+              <Button size="sm" icon="bell" loading={testing} onClick={() => void runTest()}>Send a test notification</Button>
+              <span className="tiny muted">Permission: {permission === "granted" ? "allowed" : permission === "denied" ? "blocked in settings" : permission === "unsupported" ? "not supported here" : "not asked yet"}. {native ? "The app asks when you first enable a reminder." : "The website asks when you send a test or turn on a reminder."}</span>
+            </div>
+            <div className="notice" style={{ marginTop: 12 }}><Icon name="info" /><span>Reminders are a helpful means, not a condition for worship. Prayer times remain valid even if a notification is delayed, and you remain responsible for praying on time.</span></div>
+          </Card>
+
+          <Card id="settings-offline" className="settings-section">
+            <SectionHead title="Offline content" description="Save every file so the Quran, tafsir, adhkar and hadith work without internet." />
+            {native ? (
+              <div className="notice"><Icon name="checkCircle" /><span>The Android app includes the full Quran, tafsir, adhkar and hadith library inside the app. Reading and searching work without internet. Only Quran audio and account sync need a connection.</span></div>
+            ) : (
+              <>
+                <p className="small muted" style={{ marginBottom: 12 }}>Deen saves pages and content as you browse. Use this button to save the complete library in advance. The total download is about 60 to 75 MB and is stored in your browser.</p>
+                {offlineProgress.error ? <div className="notice rose" style={{ marginBottom: 12 }}><Icon name="alert" /><span>{offlineProgress.error}</span></div> : null}
+                {offlineProgress.active || (offlineProgress.total > 0 && offlineProgress.done === offlineProgress.total) ? (
+                  <div style={{ marginBottom: 12 }}>
+                    <div className="row-between small" style={{ marginBottom: 6 }}><span>{offlineProgress.active ? "Saving content for offline use" : "Offline content saved"}</span><strong>{offlineProgress.done} / {offlineProgress.total} files</strong></div>
+                    <div className="progress gold"><span style={{ width: `${offlineProgress.total ? Math.round((offlineProgress.done / offlineProgress.total) * 100) : 0}%` }} /></div>
+                  </div>
+                ) : null}
+                <div className="row-wrap">
+                  <Button variant="primary" icon="download" loading={offlineProgress.active} onClick={() => void saveOffline()}>{offlineInfo ? "Update offline content" : "Save all content offline"}</Button>
+                  {offlineInfo ? <span className="tiny muted">Last saved {timeAgo(offlineInfo.at)} · {offlineInfo.count} files</span> : <span className="tiny muted">{canOfflineWeb ? "Works in the installed web app and most modern browsers." : "Open Deen in a supported browser or install the app to use offline saving."}</span>}
+                </div>
+                <p className="tiny muted" style={{ marginTop: 10 }}>Audio recitation streams from the internet and is not included in this offline save. If you clear your browser data, run the save again.</p>
+              </>
+            )}
+          </Card>
+
+          <Card id="settings-data" className="settings-section">
+            <SectionHead title="Your data" description="Your worship record stays yours. Export a backup or start fresh." />
+            <div className="setting-row">
+              <div className="meta"><strong>Account and sync</strong><small>{cloud.userId ? `Signed in as ${cloud.email || "your account"}${cloud.lastSyncAt ? ` · last synced ${timeAgo(cloud.lastSyncAt)}` : ""}.` : "You are using Deen as a guest. Your data stays on this device."}</small></div>
+              <Link href="/auth/" className="btn btn-secondary btn-sm"><Icon name={cloud.userId ? "cloud" : "logout"} size={15} /> {cloud.userId ? "Manage account" : "Sign in"}</Link>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Export a backup</strong><small>Download a JSON file with your saved items, reading log, prayer log, memorization plans and settings. Keep it private.</small></div>
+              <Button variant="secondary" size="sm" icon="download" onClick={exportData}>Export backup</Button>
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Reset Deen on this device</strong><small>Removes everything stored locally. This cannot be undone. If you are signed in, your account copy is not deleted here.</small></div>
+              <Button variant="danger" size="sm" icon="trash" onClick={confirmReset}>Reset local data</Button>
+            </div>
+            <p className="tiny muted" style={{ marginTop: 10 }}>Deen does not sell or share your data. There are no ads and no tracking scripts.</p>
+          </Card>
+
+          <Card id="settings-about" className="settings-section">
+            <SectionHead title="About Deen" description={`Version ${APP_VERSION} · built for calm, authentic daily worship.`} />
+            <div className="row-wrap" style={{ marginBottom: 12 }}>
+              <Badge tone="green" icon="shield">No ads</Badge>
+              <Badge tone="gold" icon="book">Sources cited</Badge>
+              <Badge icon="smartphone">Android and web</Badge>
+              <Badge icon="lock">Private by default</Badge>
+            </div>
+            <p className="small muted" style={{ lineHeight: 1.75, marginBottom: 12 }}>
+              Deen brings the Quran, prayer times, adhkar, authentic hadith and structured learning into one quiet place. The Quran text, translation, transliteration and tafsir are stored from open, credited sources. Hadith text and gradings come from the HadithsJSONFormat dataset of sunnah.com texts. Adhkar and duas come from the Daily Adhkar and Duas dataset, with weak entries removed.
+            </p>
+            <div className="row-wrap">
+              <Link href="/download/" className="btn btn-secondary btn-sm"><Icon name="download" size={15} /> Get the Android app</Link>
+              <Link href="/admin/" className="btn btn-secondary btn-sm"><Icon name="layers" size={15} /> Deen Studio</Link>
+              <Link href="/privacy/" className="btn btn-ghost btn-sm">Privacy and credits</Link>
+            </div>
+            <p className="tiny muted" style={{ marginTop: 12 }}>Authored lessons, tajweed notes, quizzes and Hajj guides are marked as pending qualified scholarly review. Scripture and cited narrations keep their original references. Built {formatDate(new Date())}.</p>
+          </Card>
+        </div>
+      </div>
+      <Toast message={toast.message} />
+    </div>
+  );
+}

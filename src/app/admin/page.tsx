@@ -1,0 +1,353 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { BrandMark, Ornament } from "@/components/Brand";
+import { Icon } from "@/components/Icon";
+import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
+import { DEFAULT_APP_CONFIG, fetchAppConfig, formatBytes, getPreviewConfig, setPreviewConfig, useAppConfig, type AppConfig } from "@/lib/config";
+import { LESSONS } from "@/content/learning";
+import { useAppStore } from "@/lib/store";
+
+const FEATURE_LABELS: { key: string; label: string; note: string }[] = [
+  { key: "quran", label: "Quran reader", note: "Full mushaf, transliteration, translation, tafsir and audio." },
+  { key: "salah", label: "Salah and qibla", note: "Prayer times, qibla and prayer reminders." },
+  { key: "adhkar", label: "Adhkar and duas", note: "Remembrance library with counters and audio." },
+  { key: "hadith", label: "Hadith library", note: "Authentic narrations with search and gradings." },
+  { key: "learn", label: "Islamic Learning", note: "Thirteen subjects with lessons and evidence." },
+  { key: "tajweed", label: "Tajweed", note: "Eight recitation lessons with Quran examples." },
+  { key: "memorize", label: "Memorization", note: "Hifz plans, self testing and spaced review." },
+  { key: "calendar", label: "Islamic calendar", note: "Hijri dates, fasting days and reminders." },
+  { key: "hajj", label: "Hajj and Umrah", note: "Step by step guides with checklists." },
+  { key: "library", label: "Personal Library", note: "Saved items, folders and notes." },
+  { key: "quizzes", label: "Quizzes", note: "Self checking quizzes with explanations." },
+];
+
+interface PublishResult {
+  ok?: boolean;
+  commit?: string | null;
+  commitUrl?: string | null;
+  deployTriggered?: boolean;
+  deployNote?: string;
+  error?: string;
+}
+
+function validateForm(form: AppConfig): string | null {
+  if (form.announcement.active && form.announcement.text.trim().length < 2) return "Add announcement text before turning the announcement on.";
+  if (!form.home.heroLine.trim()) return "The dashboard hero line cannot be empty.";
+  if (!form.home.featuredLessonId) return "Choose a featured lesson for the dashboard.";
+  if (!/^[0-9A-Za-z._-]+$/.test(form.download.version.trim())) return "Version may only contain letters, numbers, dots, dashes and underscores.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.download.releaseDate)) return "Choose a release date.";
+  const apk = form.download.apkUrl.trim();
+  if (!apk || !(apk.startsWith("/") || apk.startsWith("https://")) || !apk.toLowerCase().endsWith(".apk")) return "The APK link must be a site path starting with / or an https link, and it must end with .apk.";
+  const sha = form.download.sha256.trim().toLowerCase();
+  if (sha && !/^[a-f0-9]{64}$/.test(sha)) return "The SHA-256 fingerprint must be 64 hexadecimal characters, or left empty.";
+  if (!Number.isFinite(form.download.sizeBytes) || form.download.sizeBytes < 0) return "APK size must be zero or a positive number of bytes.";
+  if (!form.download.minAndroid.trim()) return "Add the minimum Android version.";
+  return null;
+}
+
+export default function AdminPage() {
+  const liveConfig = useAppConfig();
+  const toast = useToast();
+  const cloudRole = useAppStore((state) => state.cloud.role);
+  const [loaded, setLoaded] = useState(false);
+  const [form, setForm] = useState<AppConfig>(DEFAULT_APP_CONFIG);
+  const [notesText, setNotesText] = useState(DEFAULT_APP_CONFIG.download.notes.join("\n"));
+  const [hasPreview, setHasPreview] = useState(false);
+  const [adminKey, setAdminKey] = useState("");
+  const [deploy, setDeploy] = useState(true);
+  const [publishing, setPublishing] = useState(false);
+  const [result, setResult] = useState<PublishResult | null>(null);
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    if (loaded) return;
+    setForm(liveConfig);
+    setNotesText(liveConfig.download.notes.join("\n"));
+    setHasPreview(Boolean(getPreviewConfig()));
+    setLoaded(true);
+  }, [liveConfig, loaded]);
+
+  const setAnnouncement = (patch: Partial<AppConfig["announcement"]>) => setForm((prev) => ({ ...prev, announcement: { ...prev.announcement, ...patch } }));
+  const setHome = (patch: Partial<AppConfig["home"]>) => setForm((prev) => ({ ...prev, home: { ...prev.home, ...patch } }));
+  const setDownload = (patch: Partial<AppConfig["download"]>) => setForm((prev) => ({ ...prev, download: { ...prev.download, ...patch } }));
+  const setFeature = (key: string, value: boolean) => setForm((prev) => ({ ...prev, features: { ...prev.features, [key]: value } }));
+
+  const buildPayload = (): AppConfig => ({
+    ...form,
+    updatedAt: new Date().toISOString(),
+    announcement: { ...form.announcement, text: form.announcement.text.trim(), href: form.announcement.href.trim(), label: form.announcement.label.trim() || "Open" },
+    home: { ...form.home, heroLine: form.home.heroLine.trim() },
+    download: {
+      ...form.download,
+      version: form.download.version.trim(),
+      apkUrl: form.download.apkUrl.trim(),
+      sha256: form.download.sha256.trim().toLowerCase(),
+      minAndroid: form.download.minAndroid.trim(),
+      sizeBytes: Math.max(0, Math.floor(Number(form.download.sizeBytes) || 0)),
+      notes: notesText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 10),
+    },
+  });
+
+  const saveDraft = () => {
+    const error = validateForm(buildPayload());
+    if (error) {
+      setFormError(error);
+      toast.show(error);
+      return;
+    }
+    setFormError("");
+    const payload = buildPayload();
+    setPreviewConfig(payload);
+    setForm(payload);
+    setHasPreview(true);
+    toast.show("Draft saved for this browser. Open the app pages to preview it.");
+  };
+
+  const discardDraft = async () => {
+    setPreviewConfig(null);
+    setHasPreview(false);
+    const live = await fetchAppConfig(true);
+    setForm(live);
+    setNotesText(live.download.notes.join("\n"));
+    setResult(null);
+    setFormError("");
+    toast.show("Draft removed. The live config is loaded again.");
+  };
+
+  const publish = async () => {
+    const payload = buildPayload();
+    const error = validateForm(payload);
+    if (error) {
+      setFormError(error);
+      toast.show(error);
+      return;
+    }
+    if (!adminKey.trim()) {
+      toast.show("Enter the Studio admin key to publish.");
+      return;
+    }
+    setFormError("");
+    setPublishing(true);
+    setResult(null);
+    try {
+      const response = await fetch("/api/admin/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminKey.trim()}` },
+        body: JSON.stringify({ config: payload, deploy }),
+      });
+      let data: PublishResult;
+      try {
+        data = (await response.json()) as PublishResult;
+      } catch {
+        data = { error: "The publishing service returned an unreadable response. Check the Worker logs." };
+      }
+      if (!response.ok) {
+        setResult(data);
+        toast.show(data.error || "Publishing did not complete.");
+        return;
+      }
+      setResult(data);
+      setPreviewConfig(null);
+      setHasPreview(false);
+      setForm({ ...payload, updatedAt: new Date().toISOString() });
+      toast.show(data.deployTriggered ? "Published. Deploy workflow started." : "Published. The deploy workflow will pick it up from the commit.");
+    } catch {
+      const failure = { error: "The Studio service could not be reached. Check your connection and try again." };
+      setResult(failure);
+      toast.show(failure.error);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  if (!loaded) {
+    return (
+      <div role="status" aria-label="Loading Deen Studio">
+        <Skeleton style={{ height: 100, borderRadius: 24, marginBottom: 20 }} />
+        <div className="studio-grid">
+          <div className="stack">{[0, 1, 2].map((i) => <Skeleton key={i} style={{ height: 190, borderRadius: 24 }} />)}</div>
+          <Skeleton style={{ height: 420, borderRadius: 24 }} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Deen Studio"
+        icon="layers"
+        title="Edit, preview, publish"
+        description="Change the announcement, the home page line, the modules that are visible and the Android release details. Save a draft to preview it in this browser, then publish to commit the new config and start the deploy."
+        actions={
+          <>
+            {hasPreview ? <Badge tone="gold" icon="edit">Draft preview is on for this browser</Badge> : <Badge tone="green" icon="checkCircle">Showing the live config</Badge>}
+            {cloudRole === "admin" ? <Badge tone="violet" icon="shield">Signed in as administrator</Badge> : null}
+          </>
+        }
+      />
+
+      <div className="studio-grid">
+        <div className="stack" style={{ gap: 18 }}>
+          <Card>
+            <SectionHead title="Announcement bar" description="A short line at the top of every page. Keep it off when there is nothing important to say." />
+            <div className="setting-row" style={{ paddingTop: 0 }}>
+              <div className="meta"><strong>Show the announcement</strong><small>Visitors can dismiss it for their current visit.</small></div>
+              <Toggle checked={form.announcement.active} onChange={(checked) => setAnnouncement({ active: checked })} label="Show announcement" />
+            </div>
+            <div className="stack-sm" style={{ marginTop: 10 }}>
+              <label className="field">
+                <span className="label">Message</span>
+                <input className="input" value={form.announcement.text} onChange={(event) => setAnnouncement({ text: event.target.value })} placeholder="For example: Ramadan timetable is now available" maxLength={200} disabled={!form.announcement.active} />
+              </label>
+              <div className="grid grid-2" style={{ gap: 10 }}>
+                <label className="field">
+                  <span className="label">Link inside Deen</span>
+                  <input className="input" value={form.announcement.href} onChange={(event) => setAnnouncement({ href: event.target.value })} placeholder="/calendar/" maxLength={400} disabled={!form.announcement.active} />
+                </label>
+                <label className="field">
+                  <span className="label">Button label</span>
+                  <input className="input" value={form.announcement.label} onChange={(event) => setAnnouncement({ label: event.target.value })} placeholder="Open" maxLength={28} disabled={!form.announcement.active} />
+                </label>
+              </div>
+              <p className="tiny muted">Use a path such as /download/ or /calendar/, or a full https link. Other links are rejected when publishing.</p>
+            </div>
+          </Card>
+
+          <Card>
+            <SectionHead title="Home page" description="The dashboard greeting line and the featured lesson card." />
+            <div className="stack-sm">
+              <label className="field">
+                <span className="label">Hero line</span>
+                <input className="input" value={form.home.heroLine} onChange={(event) => setHome({ heroLine: event.target.value })} maxLength={160} placeholder="Read, listen and remember, one calm step at a time." />
+              </label>
+              <label className="field">
+                <span className="label">Featured lesson</span>
+                <select className="select" value={form.home.featuredLessonId} onChange={(event) => setHome({ featuredLessonId: event.target.value })}>
+                  {LESSONS.map((lesson) => <option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}
+                </select>
+              </label>
+            </div>
+          </Card>
+
+          <Card>
+            <SectionHead title="Modules" description="Turn a module off to hide it from navigation and the dashboard. Content files stay in the app." />
+            <div>
+              {FEATURE_LABELS.map((feature) => (
+                <div className="setting-row" key={feature.key}>
+                  <div className="meta"><strong>{feature.label}</strong><small>{feature.note}</small></div>
+                  <Toggle checked={form.features[feature.key] !== false} onChange={(checked) => setFeature(feature.key, checked)} label={feature.label} />
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card>
+            <SectionHead title="Android release" description="These details power the download page, the SHA-256 fingerprint and the release notes." />
+            <div className="grid grid-2" style={{ gap: 10 }}>
+              <label className="field">
+                <span className="label">Version</span>
+                <input className="input" value={form.download.version} onChange={(event) => setDownload({ version: event.target.value })} placeholder="1.0.0" maxLength={24} />
+              </label>
+              <label className="field">
+                <span className="label">Release date</span>
+                <input className="input" type="date" value={form.download.releaseDate} onChange={(event) => setDownload({ releaseDate: event.target.value })} />
+              </label>
+              <label className="field">
+                <span className="label">APK size (bytes)</span>
+                <input className="input" type="number" min={0} value={form.download.sizeBytes} onChange={(event) => setDownload({ sizeBytes: Number(event.target.value) })} />
+                <span className="tiny muted">Shown as {form.download.sizeBytes > 0 ? formatBytes(form.download.sizeBytes) : "Calculating"} on the download page.</span>
+              </label>
+              <label className="field">
+                <span className="label">Minimum Android</span>
+                <input className="input" value={form.download.minAndroid} onChange={(event) => setDownload({ minAndroid: event.target.value })} maxLength={80} />
+              </label>
+            </div>
+            <div className="stack-sm" style={{ marginTop: 10 }}>
+              <label className="field">
+                <span className="label">APK link</span>
+                <input className="input" value={form.download.apkUrl} onChange={(event) => setDownload({ apkUrl: event.target.value })} placeholder="/downloads/deen-1.0.0.apk" maxLength={400} />
+              </label>
+              <label className="field">
+                <span className="label">SHA-256 fingerprint</span>
+                <input className="input mono" value={form.download.sha256} onChange={(event) => setDownload({ sha256: event.target.value })} placeholder="64 hexadecimal characters" maxLength={64} spellCheck={false} />
+              </label>
+              <label className="field">
+                <span className="label">Release notes (one item per line)</span>
+                <textarea className="textarea" value={notesText} onChange={(event) => setNotesText(event.target.value)} rows={4} placeholder={"First public release of Deen.\nFull Quran with transliteration and translation."} />
+              </label>
+            </div>
+          </Card>
+
+          {formError ? <div className="notice rose" role="alert"><Icon name="alert" /><span>{formError}</span></div> : null}
+
+          <div className="row-wrap">
+            <Button variant="secondary" icon="save" onClick={saveDraft}>Save draft for this browser</Button>
+            {hasPreview ? <Button variant="ghost" icon="refresh" onClick={() => void discardDraft()}>Discard draft</Button> : null}
+            <Link href="/" className="btn btn-ghost btn-sm">Preview dashboard <Icon name="arrowRight" size={14} /></Link>
+            <Link href="/download/" className="btn btn-ghost btn-sm">Preview download page <Icon name="arrowRight" size={14} /></Link>
+          </div>
+        </div>
+
+        <aside className="stack sticky-side" style={{ gap: 16 }}>
+          <Card>
+            <div className="auth-mark" style={{ marginBottom: 8 }}><BrandMark size={54} /></div>
+            <h2 style={{ textAlign: "center", fontSize: "1.5rem" }}>Publish live</h2>
+            <p className="small muted" style={{ textAlign: "center", marginTop: 5, marginBottom: 12 }}>Publishing saves this config to the repository and starts the deploy workflow. Live visitors see it after the deploy finishes.</p>
+            <label className="field">
+              <span className="label">Studio admin key</span>
+              <input className="input" type="password" value={adminKey} onChange={(event) => setAdminKey(event.target.value)} placeholder="Enter the admin key" autoComplete="off" />
+            </label>
+            <div className="row" style={{ margin: "12px 0" }}>
+              <Toggle checked={deploy} onChange={setDeploy} label="Start deploy after publishing" />
+              <span className="small">Start the deploy workflow after publishing</span>
+            </div>
+            <Tooltip label="Commit the config and start the deploy">
+              <Button variant="primary" icon="rocket" className="btn-block" loading={publishing} onClick={() => void publish()}>Publish and deploy</Button>
+            </Tooltip>
+            <div className="ornament-divider" style={{ margin: "14px 0 10px" }}><Ornament size={22} /></div>
+            <p className="tiny muted" style={{ textAlign: "center" }}>The admin key is checked by the Worker and is never saved in this page or in the repository.</p>
+
+            {result ? (
+              <div className={result.error ? "notice rose" : "notice"} style={{ marginTop: 12 }} role="status">
+                <Icon name={result.error ? "alert" : "checkCircle"} />
+                <span>
+                  {result.error ? (
+                    <strong>{result.error}</strong>
+                  ) : (
+                    <>
+                      <strong style={{ display: "block" }}>Config saved{result.commit ? ` as commit ${String(result.commit).slice(0, 7)}` : ""}.</strong>
+                      <span className="tiny" style={{ display: "block", marginTop: 3 }}>{result.deployNote}</span>
+                      {result.commitUrl ? <a href={result.commitUrl} target="_blank" rel="noreferrer" className="link small" style={{ marginTop: 4 }}>View commit <Icon name="external" size={12} /></a> : null}
+                    </>
+                  )}
+                </span>
+              </div>
+            ) : null}
+          </Card>
+
+          <Card>
+            <h3>One time setup</h3>
+            <p className="small muted" style={{ marginTop: 6, marginBottom: 10 }}>Publishing needs these secrets on the Cloudflare Worker. Add them once from the project folder. Never put them in a file.</p>
+            <div className="code-box" style={{ marginBottom: 10 }}>{"npx wrangler secret put ADMIN_KEY\nnpx wrangler secret put GITHUB_TOKEN\nnpx wrangler secret put GITHUB_REPO\nnpx wrangler secret put GITHUB_ACTIONS_WORKFLOW"}</div>
+            <div className="stack-sm">
+              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>ADMIN_KEY:</strong> the passphrase you type above.</span></div>
+              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>GITHUB_TOKEN:</strong> a fine grained token for this repository with Contents read and write, and Actions read and write.</span></div>
+              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>GITHUB_REPO:</strong> owner/repository-name.</span></div>
+              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>GITHUB_ACTIONS_WORKFLOW:</strong> deploy.yml. Optional: the push alone can start the deploy.</span></div>
+            </div>
+          </Card>
+
+          <Card>
+            <h3>Current config</h3>
+            <p className="small muted" style={{ marginTop: 5, marginBottom: 8 }}>What visitors receive from /app-config.json right now.</p>
+            <div className="code-box">{JSON.stringify({ announcement: liveConfig.announcement, home: liveConfig.home, features: liveConfig.features, download: { ...liveConfig.download, notes: liveConfig.download.notes.length } }, null, 2)}</div>
+          </Card>
+        </aside>
+      </div>
+      <Toast message={toast.message} />
+    </div>
+  );
+}

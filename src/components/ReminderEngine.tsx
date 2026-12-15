@@ -1,0 +1,149 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useAppStore, useHydrated } from "@/lib/store";
+import { getNextPrayer, locationTimeZone, dateKeyInTimeZone, shiftDateKey } from "@/lib/prayer";
+import { getIslamicEvents } from "@/lib/calendar";
+import { formatTime, localDateKey } from "@/lib/utils";
+import { notificationsNative, scheduleAllReminders, showWebNotification } from "@/lib/notifications";
+
+const WEB_KEY = "deen-web-reminders-v1";
+
+interface WebLog {
+  date: string;
+  morning?: boolean;
+  evening?: boolean;
+  fasting?: string[];
+  prayers?: string[];
+}
+
+function readLog(today: string): WebLog {
+  try {
+    const raw = JSON.parse(localStorage.getItem(WEB_KEY) || "null") as WebLog | null;
+    if (raw && raw.date === today) return raw;
+  } catch {
+    /* ignore */
+  }
+  return { date: today };
+}
+
+function writeLog(log: WebLog): void {
+  try {
+    localStorage.setItem(WEB_KEY, JSON.stringify(log));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Schedules native reminders and runs web reminders while the browser tab stays open. */
+export function ReminderEngine() {
+  const hydrated = useHydrated();
+  const settings = useAppStore((state) => state.settings);
+  const calendar = useAppStore((state) => state.calendar);
+  const nativeTimer = useRef<number | null>(null);
+
+  const nativeDeps = JSON.stringify({
+    loc: settings.location,
+    method: settings.method,
+    madhab: settings.madhab,
+    prayerReminders: settings.prayerReminders,
+    preMinutes: settings.preMinutes,
+    adhkarReminders: settings.adhkarReminders,
+    morningTime: settings.morningTime,
+    eveningTime: settings.eveningTime,
+    reminders: calendar.reminders,
+    offset: settings.hijriOffset,
+  });
+
+  useEffect(() => {
+    if (!hydrated || !notificationsNative()) return;
+    if (nativeTimer.current) window.clearTimeout(nativeTimer.current);
+    nativeTimer.current = window.setTimeout(() => {
+      void scheduleAllReminders(useAppStore.getState());
+    }, 700);
+    return () => {
+      if (nativeTimer.current) window.clearTimeout(nativeTimer.current);
+    };
+  }, [hydrated, nativeDeps]);
+
+  useEffect(() => {
+    if (!hydrated || notificationsNative()) return;
+    if (typeof window === "undefined" || !("Notification" in window) || Notification.permission !== "granted") return;
+    let timer: number | null = null;
+
+    const scheduleNextPrayer = () => {
+      if (timer) window.clearTimeout(timer);
+      if (!settings.prayerReminders || !settings.location) return;
+      const now = new Date();
+      const next = getNextPrayer(settings.location, now, settings.method, settings.madhab);
+      const fireAt = next.time.getTime() - settings.preMinutes * 60000;
+      const delay = fireAt - now.getTime();
+      if (delay <= 0 || delay > 2147483000) return;
+      const key = `${next.dateKey}-${next.key}`;
+      timer = window.setTimeout(() => {
+        const log = readLog(localDateKey());
+        log.prayers = Array.from(new Set([...(log.prayers || []), key]));
+        writeLog(log);
+        const tz = locationTimeZone(settings.location);
+        const body =
+          settings.preMinutes > 0
+            ? `${next.name} enters at ${new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(next.time)}. That is in ${settings.preMinutes} minutes.`
+            : `${next.name} enters now.`;
+        showWebNotification(`${next.name} is coming`, body, "/salah/");
+        scheduleNextPrayer();
+      }, delay);
+    };
+
+    const checkDailyAndFasting = () => {
+      const now = new Date();
+      const today = localDateKey(now);
+      const log = readLog(today);
+      let changed = false;
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      if (settings.adhkarReminders) {
+        if (!log.morning && hhmm === settings.morningTime) {
+          log.morning = true;
+          changed = true;
+          showWebNotification("Morning adhkar", "Start your day with the morning adhkar. Open Deen to listen and read.", "/adhkar/?category=morning");
+        }
+        if (!log.evening && hhmm === settings.eveningTime) {
+          log.evening = true;
+          changed = true;
+          showWebNotification("Evening adhkar", "Close your day with the evening adhkar. Open Deen to listen and read.", "/adhkar/?category=evening");
+        }
+      }
+      if (settings.prayerReminders && settings.location) {
+        const timeZone = locationTimeZone(settings.location);
+        const tzKey = dateKeyInTimeZone(now, timeZone);
+        const todayLocal = shiftDateKey(tzKey, 0);
+        const events = getIslamicEvents(settings.hijriOffset, today).filter((event) => calendar.reminders.includes(event.id));
+        for (const event of events) {
+          const notifyAt = new Date(`${shiftDateKey(event.startDate, -1)}T20:00:00`);
+          if (todayLocal === shiftDateKey(event.startDate, -1) && Math.abs(now.getTime() - notifyAt.getTime()) < 65000) {
+            const fired = log.fasting || [];
+            if (!fired.includes(event.id)) {
+              log.fasting = [...fired, event.id];
+              changed = true;
+              showWebNotification(event.isFasting ? `Fast tomorrow: ${event.title}` : `Tomorrow: ${event.title}`, `${event.title} is on ${formatTime(new Date(`${event.startDate}T12:00:00`))}.`, "/calendar/");
+            }
+          }
+        }
+      }
+      if (changed) writeLog(log);
+    };
+
+    scheduleNextPrayer();
+    checkDailyAndFasting();
+    const interval = window.setInterval(() => {
+      scheduleNextPrayer();
+      checkDailyAndFasting();
+    }, 20000);
+
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      window.clearInterval(interval);
+    };
+  }, [hydrated, settings.prayerReminders, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.hijriOffset, calendar.reminders]);
+
+  return null;
+}

@@ -1,0 +1,39 @@
+{
+  "updatedAt": "2026-12-15T23:18:29.528Z",
+  "announcement": {
+    "active": false,
+    "text": "",
+    "href": "/download/",
+    "label": "Open"
+  },
+  "home": {
+    "heroLine": "Read, listen and remember, one calm step at a time.",
+    "featuredLessonId": "aqeedah-foundations"
+  },
+  "features": {
+    "quran": true,
+    "salah": true,
+    "adhkar": true,
+    "hadith": true,
+    "learn": true,
+    "tajweed": true,
+    "memorize": true,
+    "calendar": true,
+    "hajj": true,
+    "library": true,
+    "quizzes": true
+  },
+  "download": {
+    "version": "1.0.0",
+    "releaseDate": "2026-12-15",
+    "sizeBytes": 20199242,
+    "minAndroid": "Android 7.0 (API 24) or newer",
+    "apkUrl": "/downloads/deen-1.0.0.apk",
+    "sha256": "09c57f754fce1052216b3c31db80f45328ca8eecd34160730351bbe8123d6042",
+    "notes": [
+      "First public release of Deen.",
+      "Full Quran with English transliteration, translation and tafsir.",
+      "Prayer times, qibla, adhkar player and authentic hadith library."
+    ]
+  }
+}

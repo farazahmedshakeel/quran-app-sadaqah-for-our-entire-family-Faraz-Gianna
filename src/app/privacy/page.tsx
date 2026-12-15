@@ -1,0 +1,77 @@
+import Link from "next/link";
+import { BrandMark, Ornament } from "@/components/Brand";
+import { APP_NAME } from "@/lib/constants";
+
+export const metadata = { title: "Privacy and credits" };
+
+const SOURCES = [
+  { name: "Quran text, transliteration and translation", detail: "Quran JSON by Risan (quran-json.risanb.com), CC BY-SA 4.0. Arabic text: Tanzil and QPC Hafs through Quranpedia. Translation: Saheeh International. Transliteration: English transliteration dataset." },
+  { name: "Tafsir", detail: "Tafsir Al-Mukhtasar in English through the Tafsir API project (github.com/spa5k/tafsir_api), MIT repository licence." },
+  { name: "Hadith", detail: "HadithsJSONFormat (github.com/CheeseWithSauce/HadithsJSONFormat), MIT licence. Text and gradings follow the sunnah.com editions used by that dataset, including al-Albani and Darussalam gradings." },
+  { name: "Adhkar and duas", detail: "Daily Dhikr, Adhkar and Duas JSON Dataset (github.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset), used with attribution. Four narrations with known weakness were removed and one authentic entering home entry from Sahih Muslim 2018a was added." },
+  { name: "Quran audio", detail: "Islamic Network CDN (cdn.islamic.network). Recitations by Mishary Rashid Alafasy, Maher Al Muaiqly and Mahmoud Khalil Al-Husary." },
+  { name: "Typefaces", detail: "Manrope, Fraunces, Noto Sans Arabic and Amiri Quran, served from self-hosted open source font packages. No AI generated fonts are used." },
+];
+
+const PRIVACY = [
+  { title: "What stays on your device", text: "Your settings, prayer log, Quran reading position, saved items, folders, adhkar counts, memorization plans, notes, quiz attempts and calendar records are stored in your browser or app storage on this device. They are not sent anywhere unless you sign in and enable sync." },
+  { title: "What leaves your device", text: "Quran text, hadith, adhkar and tafsir files load from this website and are cached for offline use. Quran audio streams from the Islamic Network CDN, which receives your IP address and request as any audio stream does. If you sign in, your progress is stored in your own account on Supabase." },
+  { title: "No advertising or tracking", text: "Deen has no advertising, no analytics scripts and no third party trackers. No account is needed to use any part of the app." },
+  { title: "If you sign in", text: "Your email and a display name are stored by Supabase Auth. Your synced progress is stored in a private row that only your account can read or change under row level security. You can sign out and keep using the app as a guest, and you can export your local data from Settings." },
+  { title: "Reminders", text: "Prayer, adhkar and calendar reminders are computed on your device. In the Android app they are scheduled with the device's local notification system. No reminder data is sent to a server." },
+  { title: "Children", text: "Deen does not ask for personal information from anyone. If a child uses the app under an account, the account holder is responsible for it." },
+];
+
+export default function PrivacyPage() {
+  return (
+    <div style={{ maxWidth: 880, margin: "0 auto" }} className="page-enter">
+      <header style={{ textAlign: "center", marginBottom: 26 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><BrandMark size={58} /></div>
+        <div className="eyebrow" style={{ justifyContent: "center" }}>Privacy, sources and credits</div>
+        <h1 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)" }}>Built on trust and clear sources</h1>
+        <p className="page-desc" style={{ marginLeft: "auto", marginRight: "auto" }}>How {APP_NAME} handles your data, where every religious text comes from, and what is still waiting for scholarly review.</p>
+      </header>
+
+      <section className="card" style={{ marginBottom: 18 }}>
+        <h2 style={{ marginBottom: 10 }}>Privacy, in plain words</h2>
+        <div className="stack">
+          {PRIVACY.map((item) => (
+            <div key={item.title}>
+              <h3 style={{ fontSize: "1.05rem" }}>{item.title}</h3>
+              <p className="small muted" style={{ lineHeight: 1.75, marginTop: 4 }}>{item.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="card" style={{ marginBottom: 18 }}>
+        <h2 style={{ marginBottom: 10 }}>Sources and attribution</h2>
+        <div className="stack">
+          {SOURCES.map((source) => (
+            <div key={source.name}>
+              <h3 style={{ fontSize: "1.05rem" }}>{source.name}</h3>
+              <p className="small muted" style={{ lineHeight: 1.75, marginTop: 4 }}>{source.detail}</p>
+            </div>
+          ))}
+        </div>
+        <div className="ornament-divider" style={{ margin: "16px 0 8px" }}><Ornament size={24} /></div>
+        <p className="tiny muted" style={{ lineHeight: 1.7 }}>All icons, brand marks, ornaments, loading animations and interface components are original drawings made for {APP_NAME}. The app is not affiliated with any of the source projects listed above.</p>
+      </section>
+
+      <section className="card" style={{ marginBottom: 18 }}>
+        <h2 style={{ marginBottom: 10 }}>Religious content and review status</h2>
+        <div className="stack-sm">
+          <p className="small muted" style={{ lineHeight: 1.75 }}><strong>Scripture and narrations.</strong> The Quran text, translation, transliteration, tafsir, hadith and adhkar are stored from the credited sources with their references. Weak, da&apos;if and fabricated narrations were filtered out of the hadith library. From the four Sunan collections, only narrations the source grades Sahih or Hasan are included. Four adhkar narrations with known weakness were removed.</p>
+          <p className="small muted" style={{ lineHeight: 1.75 }}><strong>Authored lessons.</strong> The Islamic Learning lessons, Tajweed lessons, Hajj and Umrah guides and quizzes are study notes written for {APP_NAME}. They are marked as pending review by a qualified Sunni scholar. They are not fatwas and do not replace a scholar or teacher. For rulings on your personal situation, ask a qualified scholar.</p>
+          <p className="small muted" style={{ lineHeight: 1.75 }}><strong>Fiqh differences.</strong> Prayer times, Asr calculation, qibla and some rites have differences between schools of fiqh. The app follows the calculation you choose and states its assumptions. Follow your local mosque and scholars where they differ.</p>
+        </div>
+      </section>
+
+      <div className="row-wrap" style={{ justifyContent: "center" }}>
+        <Link href="/" className="btn btn-primary">Back to dashboard</Link>
+        <Link href="/settings/" className="btn btn-secondary">Settings</Link>
+        <Link href="/download/" className="btn btn-secondary">Download</Link>
+      </div>
+    </div>
+  );
+}

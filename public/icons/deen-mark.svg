@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    <defs>
+      <linearGradient id="gold" x1="96" y1="64" x2="420" y2="458" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#fbf0d3" /><stop offset=".52" stop-color="#e6c27e" /><stop offset="1" stop-color="#b98633" />
+      </linearGradient>
+      <radialGradient id="bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(154 104) rotate(50) scale(520)">
+        <stop stop-color="#1a5a49" /><stop offset=".55" stop-color="#0e3c32" /><stop offset="1" stop-color="#08231d" />
+      </radialGradient>
+    </defs>
+    <rect width="512" height="512" rx="118" fill="url(#bg)" />
+    <g transform="translate(256 256) scale(1) translate(-256 -256)">
+    <path d="M256 52 312 98 384 108 394 180 440 236 394 292 384 364 312 374 256 420 200 374 128 364 118 292 72 236 118 180 128 108 200 98Z" fill="none" stroke="url(#gold)" stroke-opacity=".24" stroke-width="5" stroke-linejoin="round" />
+    <circle cx="256" cy="236" r="158" fill="none" stroke="url(#gold)" stroke-opacity=".32" stroke-width="3" />
+    <path d="M182 126h48c86 0 148 46 148 128 0 76-58 132-144 132h-52V126zm52 48v164h6c52 0 86-30 86-86 0-52-34-78-86-78h-6z" fill="url(#gold)" />
+    <path d="M290 352c28-16 42-44 42-88 0-48-18-78-52-96" fill="none" stroke="#0b2d27" stroke-opacity=".5" stroke-width="10" stroke-linecap="round" />
+    <circle cx="196" cy="418" r="11" fill="url(#gold)" />
+    <path d="M148 418h-36M364 418h36" stroke="url(#gold)" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" /></g>
+  </svg>

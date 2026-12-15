@@ -1,0 +1,24 @@
+{
+  "name": "Deen",
+  "short_name": "Deen",
+  "description": "Your daily deen in one calm place. Quran with English transliteration, prayer times, qibla, adhkar, hadith and learning.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f4efe4",
+  "theme_color": "#0b2d27",
+  "categories": ["books", "lifestyle", "education"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Read Quran", "short_name": "Quran", "url": "/quran/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Prayer times", "short_name": "Salah", "url": "/salah/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Adhkar", "short_name": "Adhkar", "url": "/adhkar/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,288 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useAppStore, useHydrated } from "@/lib/store";
+import { useOnline } from "@/lib/hooks";
+import { useAppConfig } from "@/lib/config";
+import { getHijriParts } from "@/lib/calendar";
+import { formatDate, cn } from "@/lib/utils";
+import { BrandMark } from "./Brand";
+import { Icon, type IconName } from "./Icon";
+import { ReminderEngine } from "./ReminderEngine";
+import { SyncEngine } from "./SyncEngine";
+import { Button, Tooltip } from "./ui";
+import { isNativePlatform } from "@/lib/speech";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: IconName;
+  feature?: string;
+  group: "Worship" | "Learn" | "Personal" | "More";
+}
+
+const NAV: NavItem[] = [
+  { href: "/", label: "Dashboard", icon: "home", group: "Worship" },
+  { href: "/quran/", label: "Quran", icon: "book", feature: "quran", group: "Worship" },
+  { href: "/salah/", label: "Salah and Qibla", icon: "prayer", feature: "salah", group: "Worship" },
+  { href: "/adhkar/", label: "Adhkar and Duas", icon: "beads", feature: "adhkar", group: "Worship" },
+  { href: "/hadith/", label: "Hadith Library", icon: "scroll", feature: "hadith", group: "Worship" },
+  { href: "/learn/", label: "Islamic Learning", icon: "lamp", feature: "learn", group: "Learn" },
+  { href: "/tajweed/", label: "Tajweed", icon: "wave", feature: "tajweed", group: "Learn" },
+  { href: "/memorize/", label: "Memorization", icon: "memorize", feature: "memorize", group: "Learn" },
+  { href: "/calendar/", label: "Islamic Calendar", icon: "calendar", feature: "calendar", group: "Learn" },
+  { href: "/hajj/", label: "Hajj and Umrah", icon: "kaaba", feature: "hajj", group: "Learn" },
+  { href: "/library/", label: "Personal Library", icon: "bookmark", feature: "library", group: "Personal" },
+  { href: "/quizzes/", label: "Quizzes", icon: "quiz", feature: "quizzes", group: "Personal" },
+  { href: "/search/", label: "Search", icon: "search", group: "Personal" },
+  { href: "/settings/", label: "Settings", icon: "sliders", group: "Personal" },
+  { href: "/download/", label: "Get the Android app", icon: "download", group: "More" },
+  { href: "/admin/", label: "Deen Studio", icon: "layers", group: "More" },
+];
+
+const BOTTOM: { href: string; label: string; icon: IconName; feature?: string }[] = [
+  { href: "/", label: "Home", icon: "home" },
+  { href: "/quran/", label: "Quran", icon: "book", feature: "quran" },
+  { href: "/salah/", label: "Salah", icon: "prayer", feature: "salah" },
+  { href: "/adhkar/", label: "Adhkar", icon: "beads", feature: "adhkar" },
+];
+
+function isActive(pathname: string, href: string): boolean {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  if (href === "/") return clean === "";
+  return clean === href.replace(/\/+$/, "");
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname() || "/";
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const online = useOnline();
+  const config = useAppConfig();
+  const settings = useAppStore((state) => state.settings);
+  const cloud = useAppStore((state) => state.cloud);
+  const quran = useAppStore((state) => state.quran);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [dismissedAnnouncement, setDismissedAnnouncement] = useState("");
+  const [mounted, setMounted] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+
+  const visibleNav = useMemo(() => NAV.filter((item) => !item.feature || config.features[item.feature] !== false), [config.features]);
+  const hijri = useMemo(() => getHijriParts(new Date(), settings.hijriOffset), [settings.hijriOffset, mounted]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const effective = settings.theme === "system" ? (media.matches ? "dark" : "light") : settings.theme;
+      root.dataset.theme = effective;
+      root.style.colorScheme = effective;
+      root.dataset.motion = settings.reduceMotion ? "reduced" : "";
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [settings.theme, settings.reduceMotion]);
+
+  useEffect(() => {
+    setSheetOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (sheetOpen) {
+      const previous = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = previous;
+      };
+    }
+  }, [sheetOpen]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
+      if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing)) {
+        if (window.innerWidth > 980) {
+          event.preventDefault();
+          searchRef.current?.focus();
+        }
+      }
+      if (event.key === "Escape") setSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" && !isNativePlatform() && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+  }, []);
+
+  const submitSearch = (event: FormEvent) => {
+    event.preventDefault();
+    const value = query.trim();
+    if (!value) {
+      router.push("/search/");
+      return;
+    }
+    router.push(`/search/?q=${encodeURIComponent(value)}`);
+  };
+
+  const initial = (cloud.name || "G").trim().charAt(0).toUpperCase();
+  const showAnnouncement = config.announcement.active && config.announcement.text && dismissedAnnouncement !== config.announcement.text;
+
+  const groups: NavItem["group"][] = ["Worship", "Learn", "Personal", "More"];
+
+  return (
+    <div className="app-shell">
+      <a href="#main-content" className="sr-only">Skip to main content</a>
+      <aside className="sidebar" aria-label="Main navigation">
+        <Link href="/" className="brand" aria-label="Deen home">
+          <BrandMark size={44} />
+          <span>
+            <span className="brand-name">Deen</span>
+            <span className="brand-sub">Worship, with meaning</span>
+          </span>
+        </Link>
+        <nav className="side-nav" aria-label="Sections">
+          {groups.slice(0, 3).map((group) => (
+            <div key={group} className="stack-sm">
+              <div className="side-label">{group}</div>
+              {visibleNav.filter((item) => item.group === group).map((item) => (
+                <Link key={item.href} href={item.href} className={cn("side-link", isActive(pathname, item.href) && "active")} aria-current={isActive(pathname, item.href) ? "page" : undefined}>
+                  <Icon name={item.icon} />
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="side-foot">
+          <div className="side-date">
+            <strong>{hydrated ? hijri.formatted : "Hijri calendar"}</strong>
+            <span>{hydrated ? formatDate(new Date(), { weekday: "long" }) : "Today"}</span>
+          </div>
+          <div className="stack-sm">
+            <Link href="/download/" className={cn("side-link", isActive(pathname, "/download/") && "active")}>
+              <Icon name="smartphone" /> Get the Android app
+            </Link>
+            <Link href="/admin/" className={cn("side-link", isActive(pathname, "/admin/") && "active")}>
+              <Icon name="layers" /> Deen Studio
+            </Link>
+          </div>
+          <Link href={cloud.userId ? "/auth/" : "/auth/"} className="side-user">
+            <span className="avatar">{cloud.userId ? initial : <Icon name="user" size={16} />}</span>
+            <span className="grow">
+              <strong style={{ display: "block", fontSize: "0.82rem", fontWeight: 650 }}>{cloud.userId ? cloud.name || "Account" : "Sign in to sync"}</strong>
+              <span style={{ fontSize: "0.7rem", color: "var(--sidebar-muted)" }}>{cloud.userId ? (cloud.role === "admin" ? "Administrator" : "Synced account") : "Guest on this device"}</span>
+            </span>
+          </Link>
+        </div>
+      </aside>
+
+      <div className="main-area">
+        <div className="mobile-header">
+          <Link href="/" className="brand" aria-label="Deen home">
+            <BrandMark size={34} />
+            <span className="brand-name">Deen</span>
+          </Link>
+          <div className="row" style={{ gap: 6 }}>
+            <Tooltip label="Search all content">
+              <Link href="/search/" className="btn btn-secondary btn-icon btn-sm" aria-label="Search"><Icon name="search" size={16} /></Link>
+            </Tooltip>
+            <Tooltip label={cloud.userId ? "Your account" : "Sign in"}>
+              <Link href="/auth/" className="btn btn-secondary btn-icon btn-sm" aria-label="Account"><Icon name={cloud.userId ? "user" : "logout"} size={16} /></Link>
+            </Tooltip>
+          </div>
+        </div>
+
+        <header className="topbar hide-mobile">
+          <form className="search-box" onSubmit={submitSearch} role="search">
+            <Icon name="search" size={17} />
+            <input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Quran, hadith, duas and lessons" aria-label="Search all content" />
+            <kbd>/</kbd>
+          </form>
+          <div className="top-actions">
+            {!online ? <span className="top-chip"><Icon name="wifiOff" size={15} /> Offline, saved text still works</span> : null}
+            {hydrated && quran.lastRead ? (
+              <Tooltip label="Continue your Quran reading">
+                <Link href={`/quran/?surah=${quran.lastRead.surah}&ayah=${quran.lastRead.ayah}`} className="top-chip">
+                  <Icon name="book" size={15} /> {quran.lastRead.surah}:{quran.lastRead.ayah}
+                </Link>
+              </Tooltip>
+            ) : null}
+            <Tooltip label={cloud.userId ? "Account and sync" : "Sign in to sync across devices"}>
+              <Link href="/auth/" className="btn btn-secondary btn-icon btn-sm" aria-label="Account">
+                <Icon name={cloud.userId ? "user" : "logout"} size={16} />
+              </Link>
+            </Tooltip>
+          </div>
+        </header>
+
+        {showAnnouncement ? (
+          <div className="announce" role="status">
+            <span className="row"><Icon name="sparkle" size={15} style={{ color: "var(--gold-strong)" }} /> {config.announcement.text}</span>
+            <span className="row">
+              {config.announcement.href ? <Link href={config.announcement.href} className="link">{config.announcement.label || "Open"} <Icon name="arrowRight" size={13} /></Link> : null}
+              <Tooltip label="Hide this note">
+                <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Hide announcement" onClick={() => setDismissedAnnouncement(config.announcement.text)}><Icon name="close" size={15} /></button>
+              </Tooltip>
+            </span>
+          </div>
+        ) : null}
+
+        <main id="main-content" className="content page-enter" key={pathname}>
+          {children}
+        </main>
+
+        <nav className="bottom-nav" aria-label="Quick navigation">
+          {BOTTOM.filter((item) => (!item.feature || config.features[item.feature] !== false) && (!item.feature || config.features[item.feature] !== false)).map((item) => (
+            <Link key={item.href} href={item.href} className={cn("bottom-link", isActive(pathname, item.href) && "active")} aria-current={isActive(pathname, item.href) ? "page" : undefined}>
+              <Icon name={item.icon} />
+              {item.label}
+            </Link>
+          ))}
+          <button type="button" className={cn("bottom-link", sheetOpen && "active")} onClick={() => setSheetOpen(true)} aria-haspopup="dialog" aria-expanded={sheetOpen}>
+            <Icon name="menu" />
+            More
+          </button>
+        </nav>
+      </div>
+
+      {sheetOpen ? (
+        <div className="sheet-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSheetOpen(false); }}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="All sections">
+            <div className="sheet-handle" />
+            <div className="row-between" style={{ marginBottom: 12 }}>
+              <div className="row"><BrandMark size={32} /><strong style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem" }}>All sections</strong></div>
+              <Button variant="ghost" size="icon-sm" onClick={() => setSheetOpen(false)} aria-label="Close menu"><Icon name="close" size={17} /></Button>
+            </div>
+            <div className="sheet-grid">
+              {visibleNav.map((item) => (
+                <Link key={item.href} href={item.href} className={cn("sheet-link", isActive(pathname, item.href) && "active")} onClick={() => setSheetOpen(false)}>
+                  <Icon name={item.icon} />
+                  {item.label}
+                </Link>
+              ))}
+              <Link href="/auth/" className="sheet-link" onClick={() => setSheetOpen(false)}>
+                <Icon name="user" /> {cloud.userId ? "Account and sync" : "Sign in"}
+              </Link>
+              {!online ? <div className="notice" style={{ gridColumn: "1 / -1", marginTop: 8 }}><Icon name="wifiOff" /> You are offline. Saved Quran, hadith and adhkar text still works.</div> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <ReminderEngine />
+      <SyncEngine />
+    </div>
+  );
+}

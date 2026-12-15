@@ -1,0 +1,214 @@
+/**
+ * Deen Worker: serves the static export and exposes the small Deen Studio API.
+ *
+ * Secrets (set with `wrangler secret put`):
+ *   ADMIN_KEY              Studio admin passphrase (required for publishing)
+ *   GITHUB_TOKEN           Fine grained token with Contents: read/write and Actions: read/write
+ *   GITHUB_REPO            For example: owner/repo
+ *   GITHUB_BRANCH          Optional, defaults to main
+ *   GITHUB_ACTIONS_WORKFLOW Optional, for example deploy.yml (triggered after publishing)
+ */
+
+const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+}
+
+function safeEqual(a, b) {
+  const left = new TextEncoder().encode(String(a));
+  const right = new TextEncoder().encode(String(b));
+  let diff = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i += 1) diff |= (left[i] || 0) ^ (right[i] || 0);
+  return diff === 0;
+}
+
+function cleanText(value, max) {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+function safeLink(value) {
+  const text = cleanText(value, 400);
+  if (!text) return "";
+  if (text.startsWith("/") && !text.startsWith("//")) return text;
+  if (text.startsWith("https://")) return text;
+  return "";
+}
+
+function normalizeConfig(raw) {
+  if (!raw || typeof raw !== "object") return { error: "Config must be an object." };
+  const announcement = raw.announcement && typeof raw.announcement === "object" ? raw.announcement : {};
+  const home = raw.home && typeof raw.home === "object" ? raw.home : {};
+  const features = raw.features && typeof raw.features === "object" ? raw.features : {};
+  const download = raw.download && typeof raw.download === "object" ? raw.download : {};
+
+  const cleanFeatures = {};
+  const featureKeys = ["quran", "salah", "adhkar", "hadith", "learn", "tajweed", "memorize", "calendar", "hajj", "library", "quizzes"];
+  for (const key of featureKeys) cleanFeatures[key] = features[key] !== false;
+
+  const active = Boolean(announcement.active);
+  const text = cleanText(announcement.text, 200);
+  const href = safeLink(announcement.href);
+  if (active && text.length < 2) return { error: "Announcement text is required when the announcement is on." };
+
+  const version = cleanText(download.version, 24) || "1.0.0";
+  if (!/^[0-9A-Za-z._-]+$/.test(version)) return { error: "Version may only contain letters, numbers, dots, dashes and underscores." };
+  const releaseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(download.releaseDate || "")) ? String(download.releaseDate) : "";
+  const sizeBytes = Math.max(0, Math.min(500 * 1024 * 1024, Math.floor(Number(download.sizeBytes) || 0)));
+  const apkUrl = safeLink(download.apkUrl) || `/downloads/deen-${version}.apk`;
+  if (!apkUrl.toLowerCase().endsWith(".apk")) return { error: "The APK link must point to an .apk file." };
+  const sha256 = cleanText(download.sha256, 64).toLowerCase();
+  if (sha256 && !/^[a-f0-9]{64}$/.test(sha256)) return { error: "The SHA-256 fingerprint must be 64 hexadecimal characters, or empty." };
+  const notes = Array.isArray(download.notes)
+    ? download.notes.map((note) => cleanText(note, 280)).filter(Boolean).slice(0, 10)
+    : [];
+
+  const featuredLessonId = cleanText(home.featuredLessonId, 60);
+  return {
+    config: {
+      updatedAt: new Date().toISOString(),
+      announcement: {
+        active,
+        text,
+        href: href || "/",
+        label: cleanText(announcement.label, 28) || "Open",
+      },
+      home: {
+        heroLine: cleanText(home.heroLine, 160) || "Read, listen and remember, one calm step at a time.",
+        featuredLessonId: /^[a-z0-9-]+$/.test(featuredLessonId) ? featuredLessonId : "aqeedah-foundations",
+      },
+      features: cleanFeatures,
+      download: {
+        version,
+        releaseDate,
+        sizeBytes,
+        minAndroid: cleanText(download.minAndroid, 80) || "Android 7.0 (API 24) or newer",
+        apkUrl,
+        sha256,
+        notes,
+      },
+    },
+  };
+}
+
+function githubHeaders(env, extra = {}) {
+  return {
+    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "deen-studio",
+    ...extra,
+  };
+}
+
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function publishConfig(env, config, deploy) {
+  const repo = env.GITHUB_REPO;
+  const branch = env.GITHUB_BRANCH || "main";
+  const path = env.CONFIG_PATH || "public/app-config.json";
+  const api = `https://api.github.com/repos/${repo}/contents/${path}`;
+
+  let sha;
+  const current = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers: githubHeaders(env) });
+  if (current.ok) {
+    const existing = await current.json();
+    sha = existing.sha;
+  } else if (current.status !== 404) {
+    const detail = await current.text();
+    return { status: 502, body: { error: `GitHub refused the config lookup (${current.status}). Check the token and repository settings.`, detail: detail.slice(0, 300) } };
+  }
+
+  const content = `${JSON.stringify(config, null, 2)}\n`;
+  const put = await fetch(api, {
+    method: "PUT",
+    headers: githubHeaders(env, { "Content-Type": "application/json" }),
+    body: JSON.stringify({
+      message: `chore(studio): publish app config ${config.updatedAt}`,
+      content: toBase64(content),
+      branch,
+      ...(sha ? { sha } : {}),
+      committer: { name: "Deen Studio", email: "deen-studio@users.noreply.github.com" },
+    }),
+  });
+  if (!put.ok) {
+    const detail = await put.text();
+    return { status: 502, body: { error: `GitHub could not save the config (${put.status}). Check that the token can write to ${repo}.`, detail: detail.slice(0, 300) } };
+  }
+  const saved = await put.json();
+  const result = {
+    ok: true,
+    commit: saved.commit?.sha || null,
+    commitUrl: saved.commit?.html_url || null,
+    deployTriggered: false,
+    deployNote: "The commit is saved. The deploy workflow starts automatically when it is connected to this branch.",
+  };
+
+  if (deploy && env.GITHUB_ACTIONS_WORKFLOW) {
+    const dispatch = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${encodeURIComponent(env.GITHUB_ACTIONS_WORKFLOW)}/dispatches`, {
+      method: "POST",
+      headers: githubHeaders(env, { "Content-Type": "application/json" }),
+      body: JSON.stringify({ ref: branch }),
+    });
+    if (dispatch.ok || dispatch.status === 204) {
+      result.deployTriggered = true;
+      result.deployNote = `Deploy workflow "${env.GITHUB_ACTIONS_WORKFLOW}" started on ${branch}. Live updates usually finish in two to four minutes.`;
+    } else {
+      result.deployNote = `Config saved, but the deploy workflow could not be started (${dispatch.status}). The push itself may still trigger it if the workflow listens for pushes.`;
+    }
+  }
+  return { status: 200, body: result };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/health") {
+      return json({ ok: true, studio: Boolean(env.ADMIN_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), workflow: Boolean(env.GITHUB_ACTIONS_WORKFLOW) });
+    }
+
+    if (url.pathname === "/api/admin/publish" || url.pathname === "/api/admin/deploy") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!env.ADMIN_KEY) return json({ error: "Studio publishing is not switched on. Add the ADMIN_KEY secret to the Worker first." }, 503);
+      const header = request.headers.get("Authorization") || "";
+      const token = header.replace(/^Bearer\s+/i, "").trim();
+      if (!token || !safeEqual(token, env.ADMIN_KEY)) return json({ error: "The admin key is not correct." }, 401);
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: "GitHub publishing is not connected. Add GITHUB_TOKEN and GITHUB_REPO as Worker secrets." }, 503);
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(env.GITHUB_REPO)) return json({ error: "GITHUB_REPO must look like owner/repo." }, 503);
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "The request body is not valid JSON." }, 400);
+      }
+
+      if (url.pathname === "/api/admin/publish") {
+        const normalized = normalizeConfig(body?.config);
+        if (normalized.error) return json({ error: normalized.error }, 400);
+        const result = await publishConfig(env, normalized.config, body?.deploy !== false);
+        return json(result.body, result.status);
+      }
+
+      if (!env.GITHUB_ACTIONS_WORKFLOW) return json({ error: "No deploy workflow is configured on the Worker. Set GITHUB_ACTIONS_WORKFLOW, for example deploy.yml." }, 503);
+      const branch = env.GITHUB_BRANCH || "main";
+      const dispatch = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${encodeURIComponent(env.GITHUB_ACTIONS_WORKFLOW)}/dispatches`, {
+        method: "POST",
+        headers: githubHeaders(env, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ ref: branch }),
+      });
+      if (!dispatch.ok && dispatch.status !== 204) return json({ error: `GitHub could not start the deploy workflow (${dispatch.status}).` }, 502);
+      return json({ ok: true, deployTriggered: true, deployNote: `Deploy workflow started on ${branch}. Live updates usually finish in two to four minutes.` });
+    }
+
+    if (url.pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
+    return env.ASSETS ? env.ASSETS.fetch(request) : new Response("Not found", { status: 404 });
+  },
+};
