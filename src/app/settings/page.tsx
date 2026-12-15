@@ -338,7 +338,6 @@ export default function SettingsPage() {
             </p>
             <div className="row-wrap">
               <Link href="/download/" className="btn btn-secondary btn-sm"><Icon name="download" size={15} /> Get the Android app</Link>
-              <Link href="/admin/" className="btn btn-secondary btn-sm"><Icon name="layers" size={15} /> Deen Studio</Link>
               <Link href="/privacy/" className="btn btn-ghost btn-sm">Privacy and credits</Link>
             </div>
             <p className="tiny muted" style={{ marginTop: 12 }}>Authored lessons, tajweed notes, quizzes and Hajj guides are marked as pending qualified scholarly review. Scripture and cited narrations keep their original references. Built {formatDate(new Date())}.</p>

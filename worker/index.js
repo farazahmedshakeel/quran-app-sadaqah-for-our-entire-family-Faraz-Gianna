@@ -174,6 +174,15 @@ export default {
       return json({ ok: true, studio: Boolean(env.ADMIN_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), workflow: Boolean(env.GITHUB_ACTIONS_WORKFLOW) });
     }
 
+    if (url.pathname === "/api/admin/verify") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!env.ADMIN_KEY) return json({ error: "Deen Studio is not switched on. Add the ADMIN_KEY secret to the Worker first." }, 503);
+      const header = request.headers.get("Authorization") || "";
+      const token = header.replace(/^Bearer\s+/i, "").trim();
+      if (!token || !safeEqual(token, env.ADMIN_KEY)) return json({ error: "The admin password is not correct." }, 401);
+      return json({ ok: true });
+    }
+
     if (url.pathname === "/api/admin/publish" || url.pathname === "/api/admin/deploy") {
       if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
       if (!env.ADMIN_KEY) return json({ error: "Studio publishing is not switched on. Add the ADMIN_KEY secret to the Worker first." }, 503);

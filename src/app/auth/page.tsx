@@ -155,7 +155,6 @@ export default function AuthPage() {
               <Tooltip label="Compare this device with your account and sync">
                 <Button variant="primary" icon="refresh" loading={syncingNow} onClick={() => void runSync()}>Sync now</Button>
               </Tooltip>
-              {cloud.role === "admin" ? <Link href="/admin/" className="btn btn-gold btn-sm"><Icon name="layers" size={15} /> Open Deen Studio</Link> : null}
               <Button variant="secondary" icon="logout" onClick={() => void signOut()}>Sign out</Button>
             </div>
             <p className="tiny muted" style={{ textAlign: "center", marginTop: 12 }}>Signing out keeps a copy on this device. Your cloud copy stays in your account.</p>

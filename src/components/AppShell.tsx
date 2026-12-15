@@ -39,7 +39,6 @@ const NAV: NavItem[] = [
   { href: "/search/", label: "Search", icon: "search", group: "Personal" },
   { href: "/settings/", label: "Settings", icon: "sliders", group: "Personal" },
   { href: "/download/", label: "Get the Android app", icon: "download", group: "More" },
-  { href: "/admin/", label: "Deen Studio", icon: "layers", group: "More" },
 ];
 
 const BOTTOM: { href: string; label: string; icon: IconName; feature?: string }[] = [
@@ -174,9 +173,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="stack-sm">
             <Link href="/download/" className={cn("side-link", isActive(pathname, "/download/") && "active")}>
               <Icon name="smartphone" /> Get the Android app
-            </Link>
-            <Link href="/admin/" className={cn("side-link", isActive(pathname, "/admin/") && "active")}>
-              <Icon name="layers" /> Deen Studio
             </Link>
           </div>
           <Link href={cloud.userId ? "/auth/" : "/auth/"} className="side-user">

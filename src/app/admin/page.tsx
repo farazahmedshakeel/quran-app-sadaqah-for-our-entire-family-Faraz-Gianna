@@ -7,7 +7,17 @@ import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { DEFAULT_APP_CONFIG, fetchAppConfig, formatBytes, getPreviewConfig, setPreviewConfig, useAppConfig, type AppConfig } from "@/lib/config";
 import { LESSONS } from "@/content/learning";
-import { useAppStore } from "@/lib/store";
+
+const STUDIO_KEY_STORAGE = "deen-studio-key";
+
+async function checkAdminKey(key: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/admin/verify", { method: "POST", headers: { Authorization: `Bearer ${key}` } });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
 
 const FEATURE_LABELS: { key: string; label: string; note: string }[] = [
   { key: "quran", label: "Quran reader", note: "Full mushaf, transliteration, translation, tafsir and audio." },
@@ -50,8 +60,12 @@ function validateForm(form: AppConfig): string | null {
 export default function AdminPage() {
   const liveConfig = useAppConfig();
   const toast = useToast();
-  const cloudRole = useAppStore((state) => state.cloud.role);
   const [loaded, setLoaded] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [keyChecked, setKeyChecked] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [lockError, setLockError] = useState("");
   const [form, setForm] = useState<AppConfig>(DEFAULT_APP_CONFIG);
   const [notesText, setNotesText] = useState(DEFAULT_APP_CONFIG.download.notes.join("\n"));
   const [hasPreview, setHasPreview] = useState(false);
@@ -68,6 +82,57 @@ export default function AdminPage() {
     setHasPreview(Boolean(getPreviewConfig()));
     setLoaded(true);
   }, [liveConfig, loaded]);
+
+  useEffect(() => {
+    if (keyChecked) return;
+    const saved = typeof window !== "undefined" ? window.sessionStorage.getItem(STUDIO_KEY_STORAGE) : null;
+    if (!saved) {
+      setKeyChecked(true);
+      return;
+    }
+    let active = true;
+    void checkAdminKey(saved).then((ok) => {
+      if (!active) return;
+      if (ok) {
+        setAdminKey(saved);
+        setUnlocked(true);
+      } else {
+        window.sessionStorage.removeItem(STUDIO_KEY_STORAGE);
+      }
+      setKeyChecked(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [keyChecked]);
+
+  const unlock = async () => {
+    const key = keyInput.trim();
+    if (!key) {
+      setLockError("Enter the Studio password.");
+      return;
+    }
+    setUnlocking(true);
+    setLockError("");
+    const ok = await checkAdminKey(key);
+    setUnlocking(false);
+    if (!ok) {
+      setLockError("The password is not correct. Try again.");
+      return;
+    }
+    window.sessionStorage.setItem(STUDIO_KEY_STORAGE, key);
+    setAdminKey(key);
+    setKeyInput("");
+    setUnlocked(true);
+  };
+
+  const lock = () => {
+    window.sessionStorage.removeItem(STUDIO_KEY_STORAGE);
+    setAdminKey("");
+    setUnlocked(false);
+    setResult(null);
+    setLockError("");
+  };
 
   const setAnnouncement = (patch: Partial<AppConfig["announcement"]>) => setForm((prev) => ({ ...prev, announcement: { ...prev.announcement, ...patch } }));
   const setHome = (patch: Partial<AppConfig["home"]>) => setForm((prev) => ({ ...prev, home: { ...prev.home, ...patch } }));
@@ -162,7 +227,7 @@ export default function AdminPage() {
     }
   };
 
-  if (!loaded) {
+  if (!keyChecked || !loaded) {
     return (
       <div role="status" aria-label="Loading Deen Studio">
         <Skeleton style={{ height: 100, borderRadius: 24, marginBottom: 20 }} />
@@ -170,6 +235,38 @@ export default function AdminPage() {
           <div className="stack">{[0, 1, 2].map((i) => <Skeleton key={i} style={{ height: 190, borderRadius: 24 }} />)}</div>
           <Skeleton style={{ height: 420, borderRadius: 24 }} />
         </div>
+      </div>
+    );
+  }
+
+  if (!unlocked) {
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Deen Studio"
+          icon="lock"
+          title="Deen Studio is private"
+          description="This page is only for the site owners. Enter the Studio password to edit the app and release settings."
+        />
+        <div className="auth-wrap">
+          <Card>
+            <div className="auth-mark"><BrandMark size={60} /></div>
+            <h2 style={{ textAlign: "center" }}>Enter the Studio password</h2>
+            <p className="small muted" style={{ textAlign: "center", marginTop: 8, marginBottom: 16 }}>
+              The Cloudflare Worker checks the password. The browser tab keeps it until the tab closes.
+            </p>
+            <form onSubmit={(event) => { event.preventDefault(); void unlock(); }} className="stack-sm">
+              <label className="field">
+                <span className="label">Studio password</span>
+                <input className="input" type="password" value={keyInput} onChange={(event) => setKeyInput(event.target.value)} placeholder="Enter the password" autoComplete="current-password" maxLength={200} />
+              </label>
+              {lockError ? <div className="notice rose" role="alert"><Icon name="alert" /><span>{lockError}</span></div> : null}
+              <Button type="submit" variant="primary" icon="lock" className="btn-block" loading={unlocking} style={{ marginTop: 6 }}>Unlock Studio</Button>
+            </form>
+            <p className="tiny muted" style={{ textAlign: "center", marginTop: 14 }}>The Studio is not listed in the app navigation. Open it only by typing /admin/ in the address bar.</p>
+          </Card>
+        </div>
+        <Toast message={toast.message} />
       </div>
     );
   }
@@ -184,7 +281,7 @@ export default function AdminPage() {
         actions={
           <>
             {hasPreview ? <Badge tone="gold" icon="edit">Draft preview is on for this browser</Badge> : <Badge tone="green" icon="checkCircle">Showing the live config</Badge>}
-            {cloudRole === "admin" ? <Badge tone="violet" icon="shield">Signed in as administrator</Badge> : null}
+            <Button variant="secondary" size="sm" icon="lock" onClick={lock}>Lock Studio</Button>
           </>
         }
       />
@@ -296,10 +393,7 @@ export default function AdminPage() {
             <div className="auth-mark" style={{ marginBottom: 8 }}><BrandMark size={54} /></div>
             <h2 style={{ textAlign: "center", fontSize: "1.5rem" }}>Publish live</h2>
             <p className="small muted" style={{ textAlign: "center", marginTop: 5, marginBottom: 12 }}>Publishing saves this config to the repository and starts the deploy workflow. Live visitors see it after the deploy finishes.</p>
-            <label className="field">
-              <span className="label">Studio admin key</span>
-              <input className="input" type="password" value={adminKey} onChange={(event) => setAdminKey(event.target.value)} placeholder="Enter the admin key" autoComplete="off" />
-            </label>
+            <div className="notice" style={{ marginBottom: 12 }}><Icon name="lock" /><span className="small">Studio is unlocked for this browser tab.</span></div>
             <div className="row" style={{ margin: "12px 0" }}>
               <Toggle checked={deploy} onChange={setDeploy} label="Start deploy after publishing" />
               <span className="small">Start the deploy workflow after publishing</span>
@@ -308,7 +402,7 @@ export default function AdminPage() {
               <Button variant="primary" icon="rocket" className="btn-block" loading={publishing} onClick={() => void publish()}>Publish and deploy</Button>
             </Tooltip>
             <div className="ornament-divider" style={{ margin: "14px 0 10px" }}><Ornament size={22} /></div>
-            <p className="tiny muted" style={{ textAlign: "center" }}>The admin key is checked by the Worker and is never saved in this page or in the repository.</p>
+            <p className="tiny muted" style={{ textAlign: "center" }}>The Worker checks the Studio password. It is never saved in the repository.</p>
 
             {result ? (
               <div className={result.error ? "notice rose" : "notice"} style={{ marginTop: 12 }} role="status">
@@ -326,18 +420,6 @@ export default function AdminPage() {
                 </span>
               </div>
             ) : null}
-          </Card>
-
-          <Card>
-            <h3>One time setup</h3>
-            <p className="small muted" style={{ marginTop: 6, marginBottom: 10 }}>Publishing needs these secrets on the Cloudflare Worker. Add them once from the project folder. Never put them in a file.</p>
-            <div className="code-box" style={{ marginBottom: 10 }}>{"npx wrangler secret put ADMIN_KEY\nnpx wrangler secret put GITHUB_TOKEN\nnpx wrangler secret put GITHUB_REPO\nnpx wrangler secret put GITHUB_ACTIONS_WORKFLOW"}</div>
-            <div className="stack-sm">
-              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>ADMIN_KEY:</strong> the passphrase you type above.</span></div>
-              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>GITHUB_TOKEN:</strong> a fine grained token for this repository with Contents read and write, and Actions read and write.</span></div>
-              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>GITHUB_REPO:</strong> owner/repository-name.</span></div>
-              <div className="row" style={{ alignItems: "flex-start" }}><Icon name="key" size={15} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="tiny muted"><strong>GITHUB_ACTIONS_WORKFLOW:</strong> deploy.yml. Optional: the push alone can start the deploy.</span></div>
-            </div>
           </Card>
 
           <Card>

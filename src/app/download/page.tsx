@@ -165,7 +165,7 @@ export default function DownloadPage() {
             {download.notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
           <div className="ornament-divider" style={{ margin: "16px 0 8px" }}><Ornament size={24} /></div>
-          <p className="tiny muted">This page is updated from Deen Studio. The APK is built from the same code and content as this website. To check a download, compare the SHA-256 fingerprint shown above with the file on your device.</p>
+          <p className="tiny muted">This page is updated by the site owners. The APK is built from the same code and content as this website. To check a download, compare the SHA-256 fingerprint shown above with the file on your device.</p>
         </Card>
         <Card className="col-5">
           <SectionHead title="Before you install" description="A few honest notes." />
@@ -175,7 +175,6 @@ export default function DownloadPage() {
             <div className="row" style={{ alignItems: "flex-start" }}><Icon name="checkCircle" size={16} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="small muted">Quran recitation audio streams from the internet. Text, tafsir, adhkar and hadith are included offline.</span></div>
             <div className="row" style={{ alignItems: "flex-start" }}><Icon name="checkCircle" size={16} style={{ color: "var(--brand-2)", flex: "none", marginTop: 3 }} /><span className="small muted">Authored lessons and guides are pending qualified scholarly review. Source texts keep their references.</span></div>
           </div>
-          <Link href="/admin/" className="btn btn-secondary btn-sm" style={{ marginTop: 14 }}><Icon name="layers" size={15} /> Edit release in Studio</Link>
         </Card>
       </div>
       <Toast message={toast.message} />
