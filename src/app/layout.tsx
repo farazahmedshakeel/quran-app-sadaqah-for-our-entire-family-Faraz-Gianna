@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   title: { default: `${APP_NAME} | ${APP_TAGLINE}`, template: `%s | ${APP_NAME}` },
   description: "Deen is a calm daily worship app with the full Quran, English transliteration and translation, prayer times, qibla, adhkar with audio, hadith, learning and memorization tools.",
   applicationName: APP_NAME,
+  authors: [{ name: "Faraz and Gianna" }],
+  creator: "Faraz and Gianna",
+  publisher: "Faraz and Gianna",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
   icons: {

@@ -216,7 +216,7 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="meta"><strong>Reciter</strong><small>The voice used for ayah audio. Audio streams from the Islamic Network CDN.</small></div>
-              <select className="select" style={{ width: 230 }} value={settings.reciterId} onChange={(event) => updateSettings({ reciterId: event.target.value })} aria-label="Reciter" disabled={!reciters.length}>
+              <select className="select" style={{ width: 280, maxWidth: "100%" }} value={settings.reciterId} onChange={(event) => updateSettings({ reciterId: event.target.value })} aria-label="Reciter" disabled={!reciters.length}>
                 {reciters.length ? reciters.map((reciter) => <option key={reciter.id} value={reciter.id}>{reciter.name} · {reciter.style}</option>) : <option value={settings.reciterId}>Loading reciters</option>}
               </select>
             </div>
@@ -340,7 +340,7 @@ export default function SettingsPage() {
               <Link href="/download/" className="btn btn-secondary btn-sm"><Icon name="download" size={15} /> Get the Android app</Link>
               <Link href="/privacy/" className="btn btn-ghost btn-sm">Privacy and credits</Link>
             </div>
-            <p className="tiny muted" style={{ marginTop: 12 }}>Authored lessons, tajweed notes, quizzes and Hajj guides are marked as pending qualified scholarly review. Scripture and cited narrations keep their original references. Built {formatDate(new Date())}.</p>
+            <p className="tiny muted" style={{ marginTop: 12 }}>Authored lessons, tajweed notes, quizzes and Hajj guides are marked as pending qualified scholarly review. Scripture and cited narrations keep their original references. Built by Faraz and Gianna. Updated {formatDate(new Date())}.</p>
           </Card>
         </div>
       </div>

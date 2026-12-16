@@ -14,6 +14,15 @@ import { cn, copyText } from "@/lib/utils";
 
 type ListFilter = "all" | "juz30" | "short";
 
+function cleanTranslation(text: string): string {
+  return text
+    .replace(/^\(\d+\)\s*/, "")
+    .replace(/\[\d+\]/g, "")
+    .replace(/\s+-\s*$/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function SurahSkeleton() {
   return (
     <div aria-label="Loading surah" role="status">
@@ -337,10 +346,7 @@ function QuranReader() {
 
               <article style={{ ["--arabic-size" as string]: settings.arabicFontSize } as CSSProperties}>
                 {surah.basmala ? (
-                  <div className="basmala">
-                    {surah.basmala}
-                    <div className="tiny muted" style={{ fontFamily: "var(--font-sans)", letterSpacing: "0.08em", textTransform: "uppercase", marginTop: 4 }}>Basmala · Quran 1:1</div>
-                  </div>
+                  <div className="basmala">{surah.basmala}</div>
                 ) : surah.id === 9 ? (
                   <div className="notice" style={{ marginTop: 16 }}><Icon name="info" /><span>Surah At-Tawbah does not open with the basmala.</span></div>
                 ) : null}
@@ -361,8 +367,13 @@ function QuranReader() {
                       </div>
                       <div className="ayah-ar" lang="ar" dir="rtl">{verse.ar}</div>
                       {showTranslit ? <p className="ayah-translit" lang="en">{verse.translit || "Transliteration is not available for this ayah."}</p> : null}
-                      {settings.translation ? <p className="ayah-en">{verse.en}</p> : null}
-                      {settings.translation && verse.footnotes ? <p className="ayah-foot"><strong>Footnote from the translation:</strong> {verse.footnotes}</p> : null}
+                      {settings.translation ? <p className="ayah-en">{cleanTranslation(verse.en)}</p> : null}
+                      {settings.translation && verse.footnotes ? (
+                        <details className="ayah-notes">
+                          <summary>Translation notes</summary>
+                          <p>{verse.footnotes}</p>
+                        </details>
+                      ) : null}
 
                       <div className="ayah-actions">
                         <Tooltip label={isCurrentAudio && isPlaying ? "Pause recitation" : "Listen to this ayah"}>

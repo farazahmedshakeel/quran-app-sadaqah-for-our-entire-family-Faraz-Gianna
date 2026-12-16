@@ -1,5 +1,7 @@
 # Deen
 
+Built by Faraz and Gianna.
+
 Deen is a calm daily worship companion. It brings the Quran, prayer times and qibla, adhkar and duas, an authentic hadith library, structured learning, tajweed, memorization, the Hijri calendar, Hajj and Umrah guidance, a personal library, quizzes, search and settings into one app. The same static site runs as a website, an installable PWA and a Capacitor Android app.
 
 ## Stack
@@ -59,7 +61,9 @@ Worker secrets for Deen Studio are not build variables:
 
 ## Deen Studio
 
-Open `/admin/` on the deployed site. Deen Studio is a single small form:
+Deen Studio is private. It is not linked in the app navigation. Owners open `/admin/` directly and enter the `ADMIN_KEY` password. The full guide is in `docs/ADMIN.md`.
+
+The Studio is a single small form:
 
 1. Turn the announcement on or off, write its line, link and label.
 2. Edit the home hero line and the featured lesson.
@@ -96,9 +100,9 @@ The APK is copied to `public/downloads/deen-<version>.apk`, and the SHA-256, byt
 
 Release signing uses `android/keystore.properties` and the keystore file it points to. Both are ignored by git. Keep a backup of the keystore: Android needs the same key for every future update.
 
-## Cloud sync (optional)
+## Cloud sync
 
-Create a Supabase project, run `supabase/schema.sql` in the SQL editor, then set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the build. Without these values the app shows a guest notice on `/auth/` and all progress stays on the device.
+Cloud sync is switched off. Deen runs fully on Cloudflare and keeps all progress on the device. The optional Supabase code stays in the project for later use. To turn it on, run `supabase/schema.sql` in a Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the build.
 
 ## Deploy
 
@@ -111,10 +115,20 @@ The Worker name is `deen` and the assets directory is `./out` in `wrangler.jsonc
 
 GitHub Actions deploys on pushes to `main` and on manual dispatch once these repository secrets exist: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optionally `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
-## Content and verification
+## Documentation
+
+Owners:
+
+- `docs/ADMIN.md`: how Deen Studio works, the password gate, publishing and troubleshooting.
+- `CREDENTIALS.local.md`: private list of live URLs, keys and release details. This file is ignored by git. Keep it safe.
+
+Content:
 
 - `docs/VERIFICATION-REPORT.md`: what was checked, what was removed, what still needs qualified scholarly review.
 - `docs/CONTENT-SOURCES.md`: datasets, filters and source credits.
+
+Build and release:
+
 - `docs/ARCHITECTURE.md`: app structure and data flow.
 - `docs/RELEASE.md`: release checklist.
 

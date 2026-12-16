@@ -56,6 +56,7 @@ export default function PrivacyPage() {
         </div>
         <div className="ornament-divider" style={{ margin: "16px 0 8px" }}><Ornament size={24} /></div>
         <p className="tiny muted" style={{ lineHeight: 1.7 }}>All icons, brand marks, ornaments, loading animations and interface components are original drawings made for {APP_NAME}. The app is not affiliated with any of the source projects listed above.</p>
+        <p className="tiny muted" style={{ lineHeight: 1.7, marginTop: 8 }}>Deen is built by Faraz and Gianna.</p>
       </section>
 
       <section className="card" style={{ marginBottom: 18 }}>

@@ -1,0 +1,1013 @@
+{
+  "generatedAt": "2026-12-16T00:01:47.741Z",
+  "source": {
+    "name": "OpenDua Hisn al-Muslim audio",
+    "url": "https://opendua.hdfund.org/downloads",
+    "licence": "CC BY 4.0. Recitation by Muhammad Jumah for OpenDua.",
+    "quranAudio": "Quran ayah audio from the Islamic Network CDN, recited by Mishary Alafasy."
+  },
+  "counts": {
+    "total": 176,
+    "recitations": 140,
+    "quran": 26,
+    "deviceVoice": 10
+  },
+  "items": {
+    "dhikr-30": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-27": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-31": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-067.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-32": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-022.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-1": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-2": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-3": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-031.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-33": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-29": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-34": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-28": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-059.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-35": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-060.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-36": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-104.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-38": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-073.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-39": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-40": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-41": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-077-1.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-42": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-078-1.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-43": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-079.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-44": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-085.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-26": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-084.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-45": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-082.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-24": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-23": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-087.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-46": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-088.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-47": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-090-1.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-48": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-18": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-49": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-50": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-51": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-52": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-011.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-53": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-077-2.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-54": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-078-1.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-55": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-079.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-56": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-085.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-57": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-084.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-58": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-082.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-59": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-60": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-087.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-61": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-088.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-62": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-090-2.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-64": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-25": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-097.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-65": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-4": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-6": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-7": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-11": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-12": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-002.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-14": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-020.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-15": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-16": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-17": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-5": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-13": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-079.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-19": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-20": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-9": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-098.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-10": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-053.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dhikr-8": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-128.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-1": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-105.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-2": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-102.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-3": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-104.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-4": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-5": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-020.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-6": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-016.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-7": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-017.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-9": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-010.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-10": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-011.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-11": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-12": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-13": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-014.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-14": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-020.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-15": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-021.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-16": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-025.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-17": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-028.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-18": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-033.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-19": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-197.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-20": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-041.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-21": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-048.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-22": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-057.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-23": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-055.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-24": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1790.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 14:40"
+    },
+    "dua-25": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-26": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-27": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-28": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-29": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-182.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-30": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-183.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-31": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-32": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-006.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-33": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-206.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-34": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-35": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-207-2.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-36": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-212.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-37": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-211.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-38": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-39": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-088.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-40": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-123.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-41": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-121.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-42": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-154.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-43": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-139.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-44": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-125.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-45": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-136.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-46": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3276.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 28:24"
+    },
+    "dua-47": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-124.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-50": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-262-2.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-51": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/977.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 7:23"
+    },
+    "dua-52": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2791.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 23:118"
+    },
+    "dua-53": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2462.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 20:114"
+    },
+    "dua-54": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-073.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-58": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/301.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 3:8"
+    },
+    "dua-59": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2373.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 20:25"
+    },
+    "dua-60": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2150.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 18:10"
+    },
+    "dua-61": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3015.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 26:83"
+    },
+    "dua-62": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-074.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-63": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2053.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 17:24"
+    },
+    "dua-64": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1791.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 14:41"
+    },
+    "dua-65": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2929.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 25:74"
+    },
+    "dua-66": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/331.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 3:38"
+    },
+    "dua-67": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2572.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 21:89"
+    },
+    "dua-68": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/4525.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 46:15"
+    },
+    "dua-69": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-190.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-70": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-146.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-71": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-147.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-72": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-148.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-74": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-243.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-75": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2566.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 21:83"
+    },
+    "dua-77": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-172.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-78": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-173.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-79": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-174.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-80": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-167.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-81": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-168.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-82": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-175.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-83": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-176.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-84": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-184.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-85": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-186.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-87": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-203.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-88": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-126.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-89": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2770.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 23:97"
+    },
+    "dua-90": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-075.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-91": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-001.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-92": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-188-2.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-93": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-188-3.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-94": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-145-2.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-95": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-015.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-96": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-98": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-99": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-100": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-156.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-101": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-162-1.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-102": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-165.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-103": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-235.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-104": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/134.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 2:127"
+    },
+    "dua-105": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/257.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 2:250"
+    },
+    "dua-106": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-101.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-107": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/309.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 3:16"
+    },
+    "dua-108": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/440.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 3:147"
+    },
+    "dua-109": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-004.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-110": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1080.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 7:126"
+    },
+    "dua-111": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/5154.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 60:4"
+    },
+    "dua-112": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2920.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 25:65"
+    },
+    "dua-113": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/5136.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 59:10"
+    },
+    "dua-114": {
+      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/5237.mp3",
+      "kind": "quran",
+      "label": "Mishary Alafasy",
+      "source": "Quran 66:8"
+    },
+    "dhikr-curated-entering-home": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    }
+  }
+}

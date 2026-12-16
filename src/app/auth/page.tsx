@@ -128,6 +128,7 @@ export default function AuthPage() {
                 <Link href="/settings/" className="btn btn-primary btn-sm"><Icon name="shield" size={15} /> Open your data settings</Link>
                 <Link href="/download/" className="btn btn-secondary btn-sm"><Icon name="download" size={15} /> Get the Android app</Link>
               </div>
+              <p className="tiny muted" style={{ textAlign: "center", marginTop: 12 }}>Built by Faraz and Gianna.</p>
             </Card>
           </>
         ) : cloud.userId ? (

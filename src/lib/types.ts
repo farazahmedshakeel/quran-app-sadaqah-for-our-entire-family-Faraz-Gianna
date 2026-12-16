@@ -252,6 +252,20 @@ export interface AdhkarFile {
   source: { name: string; url: string; license: string; note: string };
 }
 
+export interface AdhkarAudioEntry {
+  url: string;
+  kind: "recitation" | "quran";
+  label: string;
+  source: string;
+}
+
+export interface AdhkarAudioFile {
+  generatedAt: string;
+  source: { name: string; url: string; licence: string; quranAudio: string };
+  counts: { total: number; recitations: number; quran: number; deviceVoice: number };
+  items: Record<string, AdhkarAudioEntry>;
+}
+
 export interface Hadith {
   id: string;
   seq: number;

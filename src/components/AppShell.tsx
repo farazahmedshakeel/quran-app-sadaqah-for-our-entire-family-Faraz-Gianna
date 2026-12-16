@@ -170,6 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <strong>{hydrated ? hijri.formatted : "Hijri calendar"}</strong>
             <span>{hydrated ? formatDate(new Date(), { weekday: "long" }) : "Today"}</span>
           </div>
+          <p className="side-credit">Built by Faraz and Gianna</p>
           <div className="stack-sm">
             <Link href="/download/" className={cn("side-link", isActive(pathname, "/download/") && "active")}>
               <Icon name="smartphone" /> Get the Android app
@@ -240,6 +241,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
+        <footer className="app-footer">Deen · Built by Faraz and Gianna</footer>
+
         <nav className="bottom-nav" aria-label="Quick navigation">
           {BOTTOM.filter((item) => (!item.feature || config.features[item.feature] !== false) && (!item.feature || config.features[item.feature] !== false)).map((item) => (
             <Link key={item.href} href={item.href} className={cn("bottom-link", isActive(pathname, item.href) && "active")} aria-current={isActive(pathname, item.href) ? "page" : undefined}>
@@ -274,6 +277,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
               {!online ? <div className="notice" style={{ gridColumn: "1 / -1", marginTop: 8 }}><Icon name="wifiOff" /> You are offline. Saved Quran, hadith and adhkar text still works.</div> : null}
             </div>
+            <p className="sheet-credit">Deen · Built by Faraz and Gianna</p>
           </div>
         </div>
       ) : null}

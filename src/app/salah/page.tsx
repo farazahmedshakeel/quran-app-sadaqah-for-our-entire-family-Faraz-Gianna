@@ -331,7 +331,7 @@ export default function SalahPage() {
               </div>
               <div className="setting-row">
                 <div className="meta"><strong>Remind me before</strong><small>How early the reminder arrives.</small></div>
-                <select className="select" style={{ width: 132 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
+                <select className="select" style={{ width: 170 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
                   {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
                 </select>
               </div>

@@ -1,4 +1,5 @@
 import type {
+  AdhkarAudioFile,
   AdhkarFile,
   HadithCollectionFile,
   HadithIndex,
@@ -32,6 +33,7 @@ export const dataUrl = {
   surah: (id: number) => `/data/quran/${id}.json`,
   tafsir: (id: number) => `/data/tafsir/${id}.json`,
   adhkar: "/data/adhkar.json",
+  adhkarAudio: "/data/adhkar-audio.json",
   hadithIndex: "/data/hadith/index.json",
   hadithCollection: (id: string) => `/data/hadith/collections/${id}.json`,
 };
@@ -50,6 +52,10 @@ export function getTafsir(id: number): Promise<TafsirFile> {
 
 export function getAdhkar(): Promise<AdhkarFile> {
   return loadJson<AdhkarFile>(dataUrl.adhkar);
+}
+
+export function getAdhkarAudio(): Promise<AdhkarAudioFile> {
+  return loadJson<AdhkarAudioFile>(dataUrl.adhkarAudio);
 }
 
 export function getHadithIndex(): Promise<HadithIndex> {

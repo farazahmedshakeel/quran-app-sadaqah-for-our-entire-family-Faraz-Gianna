@@ -160,12 +160,13 @@ export default function DownloadPage() {
 
       <div className="grid">
         <Card className="col-7">
-          <SectionHead title={`What is new in ${download.version}`} description="Release notes, updated from Deen Studio." />
+          <SectionHead title={`What is new in ${download.version}`} description="Release notes, updated by the site owners." />
           <ul style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 8, color: "var(--ink-2)", fontSize: "0.9rem", lineHeight: 1.65 }}>
             {download.notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
           <div className="ornament-divider" style={{ margin: "16px 0 8px" }}><Ornament size={24} /></div>
           <p className="tiny muted">This page is updated by the site owners. The APK is built from the same code and content as this website. To check a download, compare the SHA-256 fingerprint shown above with the file on your device.</p>
+          <p className="tiny muted" style={{ marginTop: 8 }}>Built by Faraz and Gianna.</p>
         </Card>
         <Card className="col-5">
           <SectionHead title="Before you install" description="A few honest notes." />

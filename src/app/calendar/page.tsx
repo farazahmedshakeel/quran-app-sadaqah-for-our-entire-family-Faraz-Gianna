@@ -230,7 +230,7 @@ export default function CalendarPage() {
 
           <Card>
             <SectionHead title="Calendar adjustment" description="Shift Hijri dates if your local authority is a day ahead or behind." />
-            <div className="row-between">
+            <div className="setting-row">
               <div className="meta"><strong>Date offset</strong><small>Currently {offset === 0 ? "no adjustment" : `${offset > 0 ? "+" : ""}${offset} ${Math.abs(offset) === 1 ? "day" : "days"}`}.</small></div>
               <div className="row" style={{ gap: 5 }}>
                 <Tooltip label="One day earlier"><Button variant="secondary" size="icon-sm" aria-label="One day earlier" onClick={() => updateSettings({ hijriOffset: Math.max(-2, offset - 1) })}><Icon name="minus" size={15} /></Button></Tooltip>

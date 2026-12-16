@@ -5,11 +5,11 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Ornament } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icon";
 import { Badge, Button, Card, EmptyState, ErrorBlock, PageHeader, SaveButton, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
-import { getAdhkar } from "@/lib/data";
+import { getAdhkar, getAdhkarAudio } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
-import { SpeechPlayer, type SpeechStatus } from "@/lib/speech";
+import { SpeechPlayer } from "@/lib/speech";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
-import type { AdhkarCategory, AdhkarFile, AdhkarItem } from "@/lib/types";
+import type { AdhkarAudioFile, AdhkarCategory, AdhkarFile, AdhkarItem } from "@/lib/types";
 import { cn, copyText, normalizeText, pct } from "@/lib/utils";
 
 const CATEGORY_ICONS: Record<string, IconName> = {
@@ -54,6 +54,7 @@ function AdhkarReader() {
   const today = useTodayKey();
   const toast = useToast();
   const state = useAsync<AdhkarFile>(getAdhkar, []);
+  const audioState = useAsync<AdhkarAudioFile>(getAdhkarAudio, []);
   const counts = useAppStore((store) => store.adhkar.counts[today]) ?? EMPTY_COUNTS;
   const doneToday = useAppStore((store) => store.adhkar.done[today]) ?? EMPTY_DONE;
   const incrementAdhkar = useAppStore((store) => store.incrementAdhkar);
@@ -64,9 +65,13 @@ function AdhkarReader() {
   const paramCategory = params.get("category");
   const [category, setCategory] = useState(paramCategory || "morning");
   const [query, setQuery] = useState("");
-  const [speechIndex, setSpeechIndex] = useState(-1);
-  const [speechStatus, setSpeechStatus] = useState<SpeechStatus>("idle");
+  const [playingIndex, setPlayingIndex] = useState(-1);
   const playerRef = useRef<SpeechPlayer | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const queueRef = useRef<number[]>([]);
+  const queuePosRef = useRef(0);
+  const speechFallbackRef = useRef(false);
+  const nextRef = useRef<() => void>(() => undefined);
   const toastRef = useRef(toast.show);
   toastRef.current = toast.show;
 
@@ -77,11 +82,16 @@ function AdhkarReader() {
   useEffect(() => {
     const player = new SpeechPlayer(
       {
-        onStatus: (status) => setSpeechStatus(status),
-        onIndex: (index) => setSpeechIndex(index),
+        onStatus: (status) => {
+          if (status === "idle" && speechFallbackRef.current) {
+            speechFallbackRef.current = false;
+            nextRef.current();
+          }
+        },
         onError: (message) => {
+          speechFallbackRef.current = false;
           toastRef.current(message);
-          setSpeechIndex(-1);
+          nextRef.current();
         },
       },
       { lang: "ar-SA", rate: 0.78 },
@@ -90,6 +100,26 @@ function AdhkarReader() {
     return () => {
       player.stop();
       playerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = new Audio();
+    audio.preload = "auto";
+    audioRef.current = audio;
+    const onEnded = () => nextRef.current();
+    const onError = () => {
+      toastRef.current("Audio did not load. Check your connection and try again.");
+      nextRef.current();
+    };
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+    return () => {
+      audio.pause();
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
+      audio.src = "";
+      audioRef.current = null;
     };
   }, []);
 
@@ -110,9 +140,77 @@ function AdhkarReader() {
     return data.items.filter((item) => item.categories.includes(activeId));
   }, [data, query, activeId]);
 
-  useEffect(() => {
+  const stopAll = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+    }
+    speechFallbackRef.current = false;
     playerRef.current?.stop();
-    setSpeechIndex(-1);
+    queueRef.current = [];
+    queuePosRef.current = 0;
+    setPlayingIndex(-1);
+  };
+
+  const playAt = (index: number) => {
+    const item = visibleItems[index];
+    if (!item) {
+      stopAll();
+      return;
+    }
+    const audio = audioRef.current;
+    const entry = audioState.data?.items[item.id];
+    setPlayingIndex(index);
+    if (entry && audio) {
+      playerRef.current?.stop();
+      speechFallbackRef.current = false;
+      audio.src = entry.url;
+      void audio.play().catch(() => {
+        toastRef.current("Audio did not load. Check your connection and try again.");
+        stopAll();
+      });
+      return;
+    }
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+    }
+    const player = playerRef.current;
+    if (!player) {
+      setPlayingIndex(-1);
+      return;
+    }
+    speechFallbackRef.current = true;
+    void player.playQueue([item.arabic || item.transliteration || item.translation], 0);
+  };
+
+  const nextInQueue = () => {
+    const queue = queueRef.current;
+    const nextPos = queuePosRef.current + 1;
+    if (nextPos >= queue.length) {
+      stopAll();
+      return;
+    }
+    queuePosRef.current = nextPos;
+    playAt(queue[nextPos]);
+  };
+  nextRef.current = nextInQueue;
+
+  const startQueue = (startIndex = 0) => {
+    if (!visibleItems.length) return;
+    if (playingIndex === startIndex) {
+      stopAll();
+      return;
+    }
+    queueRef.current = visibleItems.map((_, index) => index).slice(startIndex);
+    queuePosRef.current = 0;
+    playAt(startIndex);
+  };
+
+  useEffect(() => {
+    stopAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, query]);
 
   if (state.loading) {
@@ -141,18 +239,7 @@ function AdhkarReader() {
   const valueOf = (item: AdhkarItem) => counts[item.id] || 0;
   const completeCount = visibleItems.filter((item) => valueOf(item) >= targetOf(item)).length;
   const sessionDone = doneToday.includes(activeId);
-  const isPlaying = speechStatus === "playing";
-
-  const startQueue = (startIndex = 0) => {
-    const player = playerRef.current;
-    if (!player || visibleItems.length === 0) return;
-    if (isPlaying && (speechIndex === startIndex || (startIndex === 0 && speechIndex === 0))) {
-      player.stop();
-      return;
-    }
-    const texts = visibleItems.map((item) => item.arabic || item.transliteration || item.translation);
-    void player.playQueue(texts, startIndex);
-  };
+  const isPlaying = playingIndex >= 0;
 
   const copyItem = async (item: AdhkarItem) => {
     const text = `${item.title}\n\n${item.arabic}\n\n${item.transliteration}\n\n${item.translation}\n\n${item.reference}`;
@@ -182,7 +269,7 @@ function AdhkarReader() {
       <div className="notice" style={{ marginBottom: 16 }}>
         <Icon name="info" />
         <span>
-          Entries come from the cited collections and duas from the Quran and Sunnah. Four narrations with known weakness were removed from this library: the ten times tahlil after Fajr and Maghrib, two copies of the seven times &quot;Hasbiyallahu&quot; narration, and the longer entering home dua. Audio uses your device&apos;s Arabic text to speech voice.
+          Entries come from the cited collections and duas from the Quran and Sunnah. Four narrations with known weakness were removed from this library: the ten times tahlil after Fajr and Maghrib, two copies of the seven times &quot;Hasbiyallahu&quot; narration, and the longer entering home dua. Audio uses real recitations by Muhammad Jumah for OpenDua (CC BY 4.0) and Quran ayahs by Mishary Alafasy. Ten duas use your device&apos;s Arabic voice.
         </span>
       </div>
 
@@ -250,8 +337,9 @@ function AdhkarReader() {
                 const target = targetOf(item);
                 const value = valueOf(item);
                 const complete = value >= target;
-                const isCurrent = isPlaying && speechIndex === index;
-                const playingThis = isCurrent && isPlaying;
+                const isCurrent = playingIndex === index;
+                const playingThis = isCurrent;
+                const audioEntry = audioState.data?.items[item.id];
                 const topCategory = item.categories[0] || activeId;
                 return (
                   <article key={item.id} className={cn("adhkar-card", isCurrent && "current")} aria-current={isCurrent ? "true" : undefined}>
@@ -291,10 +379,13 @@ function AdhkarReader() {
                     <p className="arabic" lang="ar" dir="rtl">{item.arabic}</p>
                     {item.transliteration ? <p className="small" style={{ fontWeight: 600, lineHeight: 1.75, marginBottom: 8 }}>{item.transliteration}</p> : null}
                     <p className="small muted" style={{ lineHeight: 1.75 }}>{item.translation}</p>
+                    <p className="tiny muted" style={{ marginTop: 6 }}>
+                      {audioEntry ? `${audioEntry.kind === "quran" ? "Quran recitation" : "Recitation"}: ${audioEntry.label} · ${audioEntry.source}` : "Audio: device voice"}
+                    </p>
 
                     <div className="row-between" style={{ marginTop: 16, alignItems: "center" }}>
                       <div className="adhkar-meta">
-                        <Badge icon="scroll">{item.reference || "Reference in source"}</Badge>
+                        <Badge icon="scroll" className="pill-ref">{item.reference || "Reference in source"}</Badge>
                         {item.grading.startsWith("Authentic") ? <Badge tone="green" icon="shield">Authentic</Badge> : null}
                       </div>
                       <div className="row" style={{ gap: 8 }}>
