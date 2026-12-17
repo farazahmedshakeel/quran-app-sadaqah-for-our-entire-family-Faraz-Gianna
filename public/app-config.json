@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T03:25:00.000Z",
+  "updatedAt": "2026-12-17T04:00:37.305Z",
   "announcement": {
     "active": false,
     "text": "Please do your own research for Authentic Hadiths.",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.7",
-    "message": "Deen 1.0.7 is ready with the home screen widget, live announcements and reward popups.",
+    "version": "1.0.8",
+    "message": "Deen 1.0.8 is ready with two home screen widgets and six beautiful templates.",
     "href": "/download/"
   },
   "design": {
@@ -52,19 +52,18 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.7",
+    "version": "1.0.8",
     "releaseDate": "2026-12-17",
-    "sizeBytes": 21263267,
+    "sizeBytes": 21276640,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.7.apk",
-    "sha256": "3bede898fb121e0125f163482194ff01bac993acb4b773b29f6046be5d5a5f71",
+    "apkUrl": "/downloads/deen-1.0.8.apk",
+    "sha256": "0da2c7519f9398293e9e8105ed296c719de2827ff7ea752d1fc951013263469b",
     "notes": [
-      "First-run name card with the clean Deen logo and a simple name question.",
-      "Real Android home screen widget with next prayer, daily adhkar, prayer times and Hijri events.",
-      "Authentic hadith reward popups that say your name.",
-      "Live announcement pop up card for online users with realtime updates.",
-      "Studio preview: click anything, change the logo, app name, colors, hero, cards and modules, save or publish live.",
-      "Fixed SVG sizing, clipping and missing icons. Only the latest APK is kept on the site."
+      "Two Deen home screen widgets: Auto slideshow and Tap for next.",
+      "Six widget templates: Emerald, Cream, Midnight, Sand, Rose and Ocean.",
+      "Clean new widget design with the Deen mark, slide counter, prayer time rows and a clear Next button.",
+      "Offline saving now includes all hadith collections.",
+      "Ayah reward popup no longer repeats for every ayah during audio playback."
     ]
   }
 }
