@@ -1,5 +1,5 @@
 /* Deen service worker. Offline-first for content, network-first for pages and config. */
-const VERSION = "deen-v1.0.5";
+const VERSION = "deen-v1.0.6";
 const SHELL = `${VERSION}-shell`;
 const DATA = `${VERSION}-data`;
 const CORE = ["/", "/quran/", "/salah/", "/adhkar/", "/hadith/", "/settings/", "/offline/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
