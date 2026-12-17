@@ -37,7 +37,7 @@ export function AnnouncementLive() {
     const handle = (item: LiveAnnouncement) => {
       if (!item || !item.id) return;
       if (!item.active || !item.text) {
-        setPopup((current) => (current && current.id === item.id ? null : current));
+        setPopup(null);
         return;
       }
       let seen = "";
