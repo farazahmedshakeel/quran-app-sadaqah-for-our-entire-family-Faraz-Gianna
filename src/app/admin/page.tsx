@@ -168,6 +168,16 @@ export default function AdminPage() {
       return { ...prev, design: { ...prev.design, homeOrder: order } };
     });
   };
+  const moveWidgetById = (id: string, direction: number) => {
+    setForm((prev) => {
+      const order = [...prev.design.homeOrder];
+      const index = order.indexOf(id);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= order.length) return prev;
+      [order[index], order[target]] = [order[target], order[index]];
+      return { ...prev, design: { ...prev.design, homeOrder: order } };
+    });
+  };
   const toggleHiddenWidget = (id: string) => {
     setForm((prev) => ({
       ...prev,
@@ -639,7 +649,16 @@ export default function AdminPage() {
 
         <aside className="stack sticky-side" style={{ gap: 16 }}>
           <Card className="studio-preview-card">
-            <AdminPhonePreview config={form} />
+            <AdminPhonePreview
+              config={form}
+              onChangeAnnouncement={setAnnouncement}
+              onChangeUpdateNotice={setUpdateNotice}
+              onChangeHome={setHome}
+              onChangeDesign={setDesign}
+              onChangeFeature={setFeature}
+              onMoveWidget={moveWidgetById}
+              onToggleHiddenWidget={toggleHiddenWidget}
+            />
           </Card>
           <Card>
             <div className="auth-mark" style={{ marginBottom: 8 }}><BrandMark size={54} /></div>

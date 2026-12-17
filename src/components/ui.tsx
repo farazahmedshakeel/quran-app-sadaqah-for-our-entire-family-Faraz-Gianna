@@ -293,7 +293,7 @@ export function Modal({ open, onClose, title, children, footer, size }: { open: 
   }, [open, onClose]);
 
   if (!open) return null;
-  return (
+  const content = (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className={cn("modal", size === "lg" && "modal-lg")} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head">
@@ -309,6 +309,8 @@ export function Modal({ open, onClose, title, children, footer, size }: { open: 
       </div>
     </div>
   );
+  // Render in a portal so a transformed page wrapper cannot move the dialog off screen.
+  return typeof document !== "undefined" ? createPortal(content, document.body) : content;
 }
 
 export function SaveButton({ item, compact = true, label }: { item: Omit<SavedItem, "addedAt">; compact?: boolean; label?: string }) {

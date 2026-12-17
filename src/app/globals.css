@@ -916,3 +916,54 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
   .design-palettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .design-colors { grid-template-columns: 1fr; }
 }
+
+/* Quick tap counter, reminder row and interactive Studio preview */
+.quick-counter { display: flex; flex-direction: column; gap: 10px; }
+.quick-counter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.quick-counter-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); font-size: 0.76rem; font-weight: 650; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.quick-counter-pill:hover { border-color: var(--brand-3); }
+.quick-counter-pill.active { background: var(--brand); color: #fdf8ef; border-color: var(--brand); }
+[data-theme="dark"] .quick-counter-pill.active { color: #08201a; }
+.quick-counter-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; padding: 20px 16px 18px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(160deg, var(--surface-2), var(--surface)); color: var(--ink); text-align: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden; transition: transform 0.08s ease, border-color 0.16s ease, background 0.16s ease; }
+.quick-counter-btn:hover { border-color: var(--brand-3); }
+.quick-counter-btn:active { transform: scale(0.985); border-color: var(--brand-2); }
+.quick-counter-btn.done { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--surface)); }
+.quick-counter-ar { font-family: var(--font-arabic); font-size: 2rem; line-height: 1.65; color: var(--ink); }
+.quick-counter-btn strong { font-size: 0.92rem; }
+.quick-counter-btn small { font-size: 0.72rem; color: var(--muted); }
+.quick-counter-num { font-family: var(--font-display); font-size: 2.35rem; line-height: 1.1; color: var(--brand-2); margin-top: 5px; }
+.quick-counter-num em { font-style: normal; font-family: var(--font-sans); font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.quick-counter-progress { width: min(260px, 100%); height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 3px; }
+.quick-counter-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-2), var(--brand-3)); transition: width 0.25s ease; }
+.quick-counter-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.reminder-mini { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 9px 10px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface-2); }
+.reminder-mini .meta { display: flex; flex-direction: column; min-width: 0; }
+.reminder-mini strong { font-size: 0.78rem; }
+.reminder-mini small { font-size: 0.68rem; color: var(--muted); line-height: 1.35; }
+.reminder-mini-icon { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--surface); border: 1px solid var(--line); color: var(--brand-2); }
+.reminder-mini-select { width: 88px; padding: 6px 8px; font-size: 0.72rem; }
+.phone-zone { cursor: pointer; transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+.phone-zone:hover { box-shadow: 0 0 0 2px var(--gold); }
+.phone-zone:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.phone-zone.active { box-shadow: 0 0 0 2px var(--brand-3); }
+.phone-banner.phone-zone, .phone-card.phone-zone { border-radius: var(--radius-sm); }
+.phone-editor { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-2); }
+.phone-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phone-editor-head strong { font-size: 0.8rem; }
+.phone-editor-head button { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.phone-editor-head button:hover { color: var(--brand-2); border-color: var(--brand-3); }
+.phone-editor-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.phone-editor-row strong { font-size: 0.76rem; }
+.phone-editor-list { display: flex; flex-direction: column; gap: 7px; max-height: 250px; overflow-y: auto; padding-right: 3px; scrollbar-width: thin; }
+.phone-editor-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.phone-editor .field { gap: 4px; }
+.phone-editor .label { font-size: 0.68rem; }
+.phone-editor .input, .phone-editor .select { padding: 8px 10px; font-size: 0.78rem; }
+.phone-palettes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phone-palettes .design-palette { padding: 7px; gap: 4px; }
+.phone-palettes .design-palette strong { font-size: 0.68rem; }
+.phone-palettes .design-swatches span { width: 14px; height: 14px; }
+.phone-hint { font-size: 0.68rem; color: var(--muted); text-align: center; }
+@media (min-width: 981px) {
+  .sticky-side { max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}

@@ -11,6 +11,7 @@ import { useAppConfig } from "@/lib/config";
 import { useNow } from "@/lib/hooks";
 import { DASHBOARD_WIDGETS, PRAYER_STATUS_LABELS, PRAYERS } from "@/lib/constants";
 import { currentDateKeyFor, formatPrayerDateTime, getNextPrayer, getPrayerDay, locationTimeZone } from "@/lib/prayer";
+import { notificationsNative, requestNotificationPermission } from "@/lib/notifications";
 import { getHijriParts, daysUntil, nextIslamicEvent } from "@/lib/calendar";
 import { LESSONS } from "@/content/learning";
 import { addDaysKey, cn, formatLongDate, formatTime, localDateKey, pct, secondsToClock } from "@/lib/utils";
@@ -72,6 +73,8 @@ export default function DashboardPage() {
   const resetAdhkarCount = useAppStore((state) => state.resetAdhkarCount);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [prayerModal, setPrayerModal] = useState<{ key: PrayerKey; name: string } | null>(null);
+  const [quickIndex, setQuickIndex] = useState(0);
+  const [reminderNote, setReminderNote] = useState("");
 
   const location = settings.location;
   const timeZone = location ? locationTimeZone(location) : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -116,6 +119,21 @@ export default function DashboardPage() {
     const dayIndex = Math.floor(new Date(greetingKey).getTime() / 86400000) % LESSONS.length;
     return LESSONS[dayIndex];
   }, [config.home.featuredLessonId, greetingKey]);
+
+  const togglePrayerReminders = async (checked: boolean) => {
+    if (!checked) {
+      setReminderNote("");
+      updateSettings({ prayerReminders: false });
+      return;
+    }
+    const allowed = await requestNotificationPermission();
+    if (!allowed) {
+      setReminderNote(notificationsNative() ? "Allow notifications in your device settings to receive prayer reminders." : "Notifications are blocked in this browser. Allow them in site settings to receive prayer reminders.");
+      return;
+    }
+    setReminderNote("");
+    updateSettings({ prayerReminders: true });
+  };
 
   const widgets = new Set(settings.dashboardWidgets);
   const hiddenWidgets = new Set(config.design.homeHidden);
@@ -205,35 +223,51 @@ export default function DashboardPage() {
 
       <Card className="quick-dhikr-card">
         <SectionHead
-          title="Quick adhkar counter"
-          description="Tap a card to count. Your count is saved for today on this device."
-          action={<Link href="/adhkar/" className="link small">All adhkar <Icon name="arrowRight" size={13} /></Link>}
+          title="Quick dhikr counter"
+          description="Tap the big button to count. Full adhkar live in their own Adhkar section."
+          action={<Link href="/adhkar/" className="link small">Full adhkar <Icon name="arrowRight" size={13} /></Link>}
         />
-        <div className="quick-dhikr-grid">
-          {QUICK_ADHKAR.map((item) => {
+        <div className="quick-counter">
+          <div className="quick-counter-pills" role="tablist" aria-label="Choose a dhikr">
+            {QUICK_ADHKAR.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={quickIndex === index}
+                className={cn("quick-counter-pill", quickIndex === index && "active")}
+                onClick={() => setQuickIndex(index)}
+              >
+                {item.tr}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const item = QUICK_ADHKAR[quickIndex];
             const count = todayCounts[item.id] || 0;
             const done = count >= item.target;
             return (
-              <div key={item.id} className={cn("quick-dhikr", done && "done")}>
+              <>
                 <button
                   type="button"
-                  className="quick-dhikr-tap"
+                  className={cn("quick-counter-btn", done && "done")}
                   onClick={() => incrementAdhkar(item.id)}
                   aria-label={`Count ${item.tr}, ${count} of ${item.target}`}
                 >
-                  <span className="quick-dhikr-ar" lang="ar" dir="rtl">{item.ar}</span>
+                  <span className="quick-counter-ar" lang="ar" dir="rtl">{item.ar}</span>
                   <strong>{item.tr}</strong>
                   <small>{item.meaning}</small>
-                  <span className="quick-dhikr-count">{count} <em>/ {item.target}</em></span>
+                  <span className="quick-counter-num">{count} <em>/ {item.target}</em></span>
+                  <span className="quick-counter-progress"><span style={{ width: `${Math.min(100, (count / item.target) * 100)}%` }} /></span>
+                  <small>Tap to count</small>
                 </button>
-                {count > 0 ? (
-                  <button type="button" className="quick-dhikr-reset" onClick={() => resetAdhkarCount(item.id)} aria-label={`Reset ${item.tr} count`}>
-                    <Icon name="refresh" size={12} /> Reset
-                  </button>
-                ) : null}
-              </div>
+                <div className="quick-counter-foot">
+                  <span className="tiny muted">{done ? "Target reached. Keep going if you wish." : `${item.target - count} left to reach ${item.target}.`}</span>
+                  <Button variant="ghost" size="sm" icon="refresh" onClick={() => resetAdhkarCount(item.id)} disabled={count === 0}>Reset</Button>
+                </div>
+              </>
             );
-          })}
+          })()}
         </div>
       </Card>
 
@@ -262,6 +296,24 @@ export default function DashboardPage() {
                     </div>
                   );
                 })}
+                <div className="reminder-mini">
+                  <span className="row" style={{ gap: 8 }}>
+                    <span className="reminder-mini-icon"><Icon name="bell" size={14} /></span>
+                    <span className="meta">
+                      <strong>Prayer reminders</strong>
+                      <small>{settings.prayerReminders ? (settings.preMinutes === 0 ? "On, at prayer time." : `On, ${settings.preMinutes} minutes before.`) : "Get a quiet nudge before each prayer."}</small>
+                    </span>
+                  </span>
+                  <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                    {settings.prayerReminders ? (
+                      <select className="select reminder-mini-select" value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
+                        {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At time" : `${minutes} min`}</option>)}
+                      </select>
+                    ) : null}
+                    <Toggle checked={settings.prayerReminders} onChange={(checked) => void togglePrayerReminders(checked)} label="Prayer reminders" />
+                  </span>
+                </div>
+                {reminderNote ? <p className="tiny muted" style={{ marginTop: 6 }}>{reminderNote}</p> : null}
               </div>
             ) : (
               <div className="empty" style={{ padding: "28px 16px" }}>

@@ -8,7 +8,7 @@ import { QiblaCompass } from "@/components/QiblaCompass";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { CALC_METHODS, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, type CityOption } from "@/lib/constants";
 import { useNow } from "@/lib/hooks";
-import { notificationPermission, notificationsNative, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
+import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, nearestCity, shiftDateKey } from "@/lib/prayer";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { PrayerKey } from "@/lib/types";
@@ -64,6 +64,7 @@ export default function SalahPage() {
   const [locating, setLocating] = useState(false);
   const [permission, setPermission] = useState<string>("default");
   const [testing, setTesting] = useState(false);
+  const [exactAlarm, setExactAlarm] = useState("unsupported");
   const [cityQuery, setCityQuery] = useState("");
   const [statusModal, setStatusModal] = useState<{ key: PrayerKey; name: string } | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
@@ -83,6 +84,7 @@ export default function SalahPage() {
   useEffect(() => {
     if (!hydrated) return;
     void notificationPermission().then(setPermission);
+    if (notificationsNative()) void exactAlarmPermission().then(setExactAlarm);
   }, [hydrated]);
 
   const next = useMemo(() => (location ? getNextPrayer(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab]);
@@ -245,12 +247,20 @@ export default function SalahPage() {
         return;
       }
       const allowed = await requestNotificationPermission();
-      setPermission(allowed ? "granted" : "denied");
+      void notificationPermission().then(setPermission);
       if (!allowed) {
         toast.show(notificationsNative() ? "Allow notifications in your device settings to receive reminders." : "Notifications are blocked in this browser. Allow them in site settings to receive reminders.");
+      } else {
+        toast.show(notificationsNative() ? "Prayer reminders are on. They are scheduled on this device." : "Prayer reminders are on while this tab stays open. Install the Android app for reminders when it is closed.");
       }
     }
     updateSettings({ prayerReminders: checked });
+  };
+
+  const allowExactAlarms = async () => {
+    const status = await openExactAlarmSettings();
+    setExactAlarm(status);
+    toast.show(status === "granted" ? "Exact reminders are allowed." : "Allow Deen in Alarms and reminders so prayer alerts arrive on time.");
   };
 
   const runTest = async () => {
@@ -492,7 +502,7 @@ export default function SalahPage() {
               )}
             </Card>
 
-            <Card>
+            <Card id="prayer-reminders">
               <SectionHead title="Reminders" description="A quiet nudge before each prayer enters." />
               <div className="setting-row">
                 <div className="meta"><strong>Prayer reminders</strong><small>{notificationsNative() ? "Scheduled on this device by the app." : "On the website, reminders show while a Deen tab is open."}</small></div>
@@ -504,6 +514,12 @@ export default function SalahPage() {
                   {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
                 </select>
               </div>
+              {notificationsNative() && exactAlarm !== "unsupported" && exactAlarm !== "granted" ? (
+                <div className="setting-row">
+                  <div className="meta"><strong>Exact reminders</strong><small>Android asks for this separately. Without it, reminders can arrive late.</small></div>
+                  <Button size="sm" variant="secondary" icon="clock" onClick={() => void allowExactAlarms()}>Allow exact reminders</Button>
+                </div>
+              ) : null}
               <div className="setting-row">
                 <div className="meta"><strong>Calculation method</strong><small>Matches your local authority when possible.</small></div>
                 <select className="select" style={{ width: 180 }} value={settings.method} onChange={(event) => updateSettings({ method: event.target.value })} aria-label="Calculation method">
