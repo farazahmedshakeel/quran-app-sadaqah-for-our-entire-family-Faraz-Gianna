@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T00:39:58.090Z",
+  "updatedAt": "2026-12-17T01:04:32.276Z",
   "announcement": {
     "active": false,
     "text": "",
@@ -7,9 +7,9 @@
     "label": "Open"
   },
   "updateNotice": {
-    "active": false,
-    "version": "1.0.1",
-    "message": "",
+    "active": true,
+    "version": "1.0.2",
+    "message": "Deen 1.0.2 is ready with a smoother splash screen, a quick adhkar counter, missed prayer tracking and update notices.",
     "href": "/download/"
   },
   "home": {
@@ -30,17 +30,18 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.1",
-    "releaseDate": "2026-12-16",
-    "sizeBytes": 20163464,
+    "version": "1.0.2",
+    "releaseDate": "2026-12-17",
+    "sizeBytes": 21255594,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.1.apk",
-    "sha256": "a8305b03451a1a62014417aed9989753cc1803dcde1374617b4fc17ad1e5d6c3",
+    "apkUrl": "/downloads/deen-1.0.2.apk",
+    "sha256": "0f6d3e640b56b35839d02d13fce6f810840c674f4abade75b8ca6f716dd7d160",
     "notes": [
-      "Full Quran with English transliteration, translation and tafsir.",
-      "Real adhkar recitation audio, cleaner Quran text and a new About page.",
-      "Prayer times, qibla, authentic hadith library and offline content.",
-      "No accounts and no sign in. Everything stays private on your device."
+      "Smooth vector splash and loading animation.",
+      "Quick adhkar counter on the main screen.",
+      "Register missed prayers and mark them as made up.",
+      "Update notifications sent from Deen Studio.",
+      "Build and release new APKs from Deen Studio."
     ]
   }
 }
