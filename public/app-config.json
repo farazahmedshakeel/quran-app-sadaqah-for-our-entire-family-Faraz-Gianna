@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T01:48:05.219Z",
+  "updatedAt": "2026-12-17T02:21:12.550Z",
   "announcement": {
     "active": false,
     "text": "",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.4",
-    "message": "Deen 1.0.4 is ready with a new home slideshow, faster dhikr counter and prayer reminders.",
+    "version": "1.0.5",
+    "message": "Deen 1.0.5 is ready with the home screen widget, quick dhikr counter and daily rewards.",
     "href": "/download/"
   },
   "design": {
@@ -20,7 +20,15 @@
     "logo": "deen",
     "brandName": "Deen",
     "brandTagline": "Worship, with meaning",
-    "homeOrder": ["prayer", "routine", "activity", "calendar", "continue", "learning", "library"],
+    "homeOrder": [
+      "prayer",
+      "routine",
+      "activity",
+      "calendar",
+      "continue",
+      "learning",
+      "library"
+    ],
     "homeHidden": []
   },
   "home": {
@@ -44,19 +52,19 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.4",
+    "version": "1.0.5",
     "releaseDate": "2026-12-17",
-    "sizeBytes": 21266258,
+    "sizeBytes": 21283835,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.4.apk",
-    "sha256": "7bb72fe82e3ee0de9dfeaa275f29c6369ca27042b7b64350cad7ef78c178dcc4",
+    "apkUrl": "/downloads/deen-1.0.5.apk",
+    "sha256": "cde5f5baf90b67dfceaf651d5ebde848e7e9a7749bf387ce5583536a719d100a",
     "notes": [
-      "Home slideshow widget with random adhkar, next prayer, today times and Hijri events.",
-      "Quick tap dhikr counter with one big button.",
-      "Prayer reminder control on the home screen and Salah page.",
-      "Missed prayer dialog now stays centered.",
-      "Studio phone preview is clickable and editable.",
-      "Fixed tooltips and sidebar scrollbar."
+      "Real Android home screen widget with next prayer, daily adhkar, prayer times and Hijri events.",
+      "Quick dhikr counter, first-run name prompt and name personalization.",
+      "Authentic hadith reward popups when adhkar and daily actions are completed.",
+      "Studio preview: click anything, change the logo, app name, colors, hero, cards and modules, save changes or publish live.",
+      "Fixed SVG sizing, clipping and missing icons.",
+      "Only the latest APK is kept on the site to save storage."
     ]
   }
 }

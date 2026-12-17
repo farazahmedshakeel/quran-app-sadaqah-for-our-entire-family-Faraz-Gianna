@@ -2,7 +2,7 @@ import type { PrayerKey } from "./types";
 
 export const APP_NAME = "Deen";
 export const APP_TAGLINE = "Your daily deen, in one calm place.";
-export const APP_VERSION = "1.0.4";
+export const APP_VERSION = "1.0.5";
 export const APP_RELEASE_DATE = "2026-12-17";
 export const APP_ID = "com.deen.app";
 
