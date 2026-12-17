@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T01:21:58.384Z",
+  "updatedAt": "2026-12-17T01:48:05.219Z",
   "announcement": {
     "active": false,
     "text": "",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.3",
-    "message": "Deen 1.0.3 is ready with a new design studio, live theme colors and a smoother app screen.",
+    "version": "1.0.4",
+    "message": "Deen 1.0.4 is ready with a new home slideshow, faster dhikr counter and prayer reminders.",
     "href": "/download/"
   },
   "design": {
@@ -17,7 +17,16 @@
     "brand": "#104a3d",
     "gold": "#b48336",
     "radius": 24,
-        "homeOrder": ["slideshow", "prayer", "routine", "activity", "calendar", "continue", "learning", "library"],
+    "homeOrder": [
+      "slideshow",
+      "prayer",
+      "routine",
+      "activity",
+      "calendar",
+      "continue",
+      "learning",
+      "library"
+    ],
     "homeHidden": []
   },
   "home": {
@@ -38,18 +47,19 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.3",
+    "version": "1.0.4",
     "releaseDate": "2026-12-17",
-    "sizeBytes": 21259798,
+    "sizeBytes": 21266258,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.3.apk",
-    "sha256": "257450f132cde026c464b5a0d0a75b8e6e555c7bf9e0e8a40ca4a4cf5b8e1b3b",
+    "apkUrl": "/downloads/deen-1.0.4.apk",
+    "sha256": "7bb72fe82e3ee0de9dfeaa275f29c6369ca27042b7b64350cad7ef78c178dcc4",
     "notes": [
-      "Live design controls in Deen Studio: palettes, custom colors, corner roundness and card order.",
-      "Android preview screen in Studio that changes as you edit.",
-      "Tooltips now stay inside the screen.",
-      "New slim sidebar scrollbar.",
-      "Installed apps read the live config so future design changes arrive without a new APK."
+      "Home slideshow widget with random adhkar, next prayer, today times and Hijri events.",
+      "Quick tap dhikr counter with one big button.",
+      "Prayer reminder control on the home screen and Salah page.",
+      "Missed prayer dialog now stays centered.",
+      "Studio phone preview is clickable and editable.",
+      "Fixed tooltips and sidebar scrollbar."
     ]
   }
 }
