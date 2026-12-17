@@ -1,0 +1,120 @@
+name: Build and release Deen Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, for example 1.0.2"
+        required: true
+        type: string
+      notes:
+        description: "Release notes, one item per line"
+        required: false
+        type: string
+      notify_message:
+        description: "Update notification message for installed apps"
+        required: false
+        type: string
+
+concurrency:
+  group: deen-android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set version
+        run: node scripts/set-version.mjs "${{ inputs.version }}"
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Sync Android icons and splash
+        run: node scripts/sync-android-assets.mjs
+
+      - name: Prepare signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Android signing secrets are missing. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD to the repository secrets."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/deen-release.keystore
+          cat > android/keystore.properties <<EOF
+          storeFile=deen-release.keystore
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=${ANDROID_KEY_ALIAS:-deen}
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+
+      - name: Build signed release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Register APK and update config
+        env:
+          RELEASE_NOTES: ${{ inputs.notes }}
+          NOTIFY_MESSAGE: ${{ inputs.notify_message }}
+        run: |
+          ARGS=(android/app/build/outputs/apk/release/app-release.apk --version "${{ inputs.version }}")
+          if [ -n "$RELEASE_NOTES" ]; then
+            ARGS+=(--notes "$RELEASE_NOTES")
+          fi
+          if [ -n "$NOTIFY_MESSAGE" ]; then
+            ARGS+=(--notify "$NOTIFY_MESSAGE")
+          fi
+          node scripts/register-apk.mjs "${ARGS[@]}"
+
+      - name: Commit and push release
+        run: |
+          git config user.name "Deen Studio"
+          git config user.email "deen-studio@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+          git commit -m "release: Deen Android ${{ inputs.version }}"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -7,7 +7,7 @@ import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toas
 import { APP_VERSION, CALC_METHODS } from "@/lib/constants";
 import { getHadithIndex, getQuranIndex } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
-import { notificationPermission, notificationsNative, sendTestNotification } from "@/lib/notifications";
+import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, scheduleAllReminders, sendTestNotification } from "@/lib/notifications";
 import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
 import { isNativePlatform } from "@/lib/speech";
 import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
@@ -37,7 +37,6 @@ export default function SettingsPage() {
   const toast = useToast();
   const settings = useAppStore((state) => state.settings);
   const quran = useAppStore((state) => state.quran);
-  const cloud = useAppStore((state) => state.cloud);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const setQuranGoal = useAppStore((state) => state.setQuranGoal);
   const resetAll = useAppStore((state) => state.resetAll);
@@ -45,6 +44,7 @@ export default function SettingsPage() {
 
   const [active, setActive] = useState<SectionId>("appearance");
   const [permission, setPermission] = useState("default");
+  const [exactAlarm, setExactAlarm] = useState("unsupported");
   const [testing, setTesting] = useState(false);
   const [offlineInfo, setOfflineInfo] = useState<OfflineInfo | null>(null);
   const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
@@ -52,6 +52,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!hydrated) return;
     void notificationPermission().then(setPermission);
+    if (notificationsNative()) void exactAlarmPermission().then(setExactAlarm);
     try {
       const raw = localStorage.getItem(OFFLINE_KEY);
       if (raw) setOfflineInfo(JSON.parse(raw) as OfflineInfo);
@@ -67,6 +68,17 @@ export default function SettingsPage() {
     setActive(id);
     const element = document.getElementById(`settings-${id}`);
     if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const allowExactAlarms = async () => {
+    const status = await openExactAlarmSettings();
+    setExactAlarm(status);
+    if (status === "granted") {
+      const report = await scheduleAllReminders(useAppStore.getState());
+      toast.show(report.message);
+    } else {
+      toast.show("Allow Deen in Alarms and reminders so prayer alerts arrive on time.");
+    }
   };
 
   const runTest = async () => {
@@ -96,7 +108,7 @@ export default function SettingsPage() {
       const hadithIndex = await getHadithIndex();
       const urls: string[] = ["/data/quran/index.json", "/data/adhkar.json", "/data/hadith/index.json"];
       for (const chapter of index.chapters) {
-        urls.push(`/data/quran/${chapter.id}.json`, `/data/tafsir/${chapter.id}.json`);
+        urls.push(`/data/quran/${chapter.id}.json`, `/data/words/${chapter.id}.json`, `/data/tafsir/${chapter.id}.json`);
       }
       for (const collection of hadithIndex.collections) urls.push(`/${collection.file}`);
       setOfflineProgress({ active: true, done: 0, total: urls.length, error: null });
@@ -256,6 +268,12 @@ export default function SettingsPage() {
                 {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
               </select>
             </div>
+            {native && exactAlarm !== "unsupported" && exactAlarm !== "granted" ? (
+              <div className="row-wrap" style={{ marginTop: 12, gap: 10 }}>
+                <div className="meta grow"><strong>Exact alarm permission</strong><small>Android asks for this separately from notifications. Without it, reminders can arrive late.</small></div>
+                <Button size="sm" icon="clock" onClick={() => void allowExactAlarms()}>Allow exact reminders</Button>
+              </div>
+            ) : null}
             <div className="setting-row">
               <div className="meta"><strong>Today&apos;s sample times</strong><small>{sampleTimes ? `Fajr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.fajr)} · Dhuhr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.dhuhr)} · Asr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.asr)} · Maghrib ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.maghrib)} · Isha ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.isha)}` : "Set a location to see today's times here."}</small></div>
               <span className="pill">{location ? location.label.split(",")[0] : "No location"}</span>
@@ -288,7 +306,7 @@ export default function SettingsPage() {
           <Card id="settings-offline" className="settings-section">
             <SectionHead title="Offline content" description="Save every file so the Quran, tafsir, adhkar and hadith work without internet." />
             {native ? (
-              <div className="notice"><Icon name="checkCircle" /><span>The Android app includes the full Quran, tafsir, adhkar and hadith library inside the app. Reading and searching work without internet. Only Quran audio and account sync need a connection.</span></div>
+              <div className="notice"><Icon name="checkCircle" /><span>The Android app includes the full Quran, tafsir, adhkar and hadith library inside the app. Reading and searching work without internet. Only audio streaming needs a connection.</span></div>
             ) : (
               <>
                 <p className="small muted" style={{ marginBottom: 12 }}>Deen saves pages and content as you browse. Use this button to save the complete library in advance. The total download is about 60 to 75 MB and is stored in your browser.</p>
@@ -311,15 +329,15 @@ export default function SettingsPage() {
           <Card id="settings-data" className="settings-section">
             <SectionHead title="Your data" description="Your worship record stays yours. Export a backup or start fresh." />
             <div className="setting-row">
-              <div className="meta"><strong>Account and sync</strong><small>{cloud.userId ? `Signed in as ${cloud.email || "your account"}${cloud.lastSyncAt ? ` · last synced ${timeAgo(cloud.lastSyncAt)}` : ""}.` : "You are using Deen as a guest. Your data stays on this device."}</small></div>
-              <Link href="/auth/" className="btn btn-secondary btn-sm"><Icon name={cloud.userId ? "cloud" : "logout"} size={15} /> {cloud.userId ? "Manage account" : "Sign in"}</Link>
+              <div className="meta"><strong>Stored on this device</strong><small>Deen has no accounts and no sign in. Your progress stays in this browser or app.</small></div>
+              <Link href="/about/" className="btn btn-secondary btn-sm"><Icon name="info" size={15} /> About Deen</Link>
             </div>
             <div className="setting-row">
               <div className="meta"><strong>Export a backup</strong><small>Download a JSON file with your saved items, reading log, prayer log, memorization plans and settings. Keep it private.</small></div>
               <Button variant="secondary" size="sm" icon="download" onClick={exportData}>Export backup</Button>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Reset Deen on this device</strong><small>Removes everything stored locally. This cannot be undone. If you are signed in, your account copy is not deleted here.</small></div>
+              <div className="meta"><strong>Reset Deen on this device</strong><small>Removes everything stored locally. This cannot be undone. Export a backup first if you want to keep your record.</small></div>
               <Button variant="danger" size="sm" icon="trash" onClick={confirmReset}>Reset local data</Button>
             </div>
             <p className="tiny muted" style={{ marginTop: 10 }}>Deen does not sell or share your data. There are no ads and no tracking scripts.</p>
@@ -333,10 +351,14 @@ export default function SettingsPage() {
               <Badge icon="smartphone">Android and web</Badge>
               <Badge icon="lock">Private by default</Badge>
             </div>
+            <p className="small muted" style={{ lineHeight: 1.75, marginBottom: 10 }}>
+              Deen is made by Faraz and Gianna. It is a free daily worship companion for Muslims who want to read, pray, remember and learn in a calm place without ads, accounts or tracking.
+            </p>
             <p className="small muted" style={{ lineHeight: 1.75, marginBottom: 12 }}>
-              Deen brings the Quran, prayer times, adhkar, authentic hadith and structured learning into one quiet place. The Quran text, translation, transliteration and tafsir are stored from open, credited sources. Hadith text and gradings come from the HadithsJSONFormat dataset of sunnah.com texts. Adhkar and duas come from the Daily Adhkar and Duas dataset, with weak entries removed.
+              The Quran text, translation, transliteration and tafsir come from open, credited sources. Word by word meanings come from the Quran.com word by word translation. Hadith text and gradings come from the HadithsJSONFormat dataset of sunnah.com texts. Adhkar and duas come from the Daily Adhkar and Duas dataset, with weak entries removed. Adhkar audio comes from OpenDua and the Quran audio from the Islamic Network CDN.
             </p>
             <div className="row-wrap">
+              <Link href="/about/" className="btn btn-primary btn-sm"><Icon name="info" size={15} /> Read about Deen</Link>
               <Link href="/download/" className="btn btn-secondary btn-sm"><Icon name="download" size={15} /> Get the Android app</Link>
               <Link href="/privacy/" className="btn btn-ghost btn-sm">Privacy and credits</Link>
             </div>

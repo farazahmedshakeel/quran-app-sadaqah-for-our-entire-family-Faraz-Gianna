@@ -124,7 +124,7 @@ Important limit: the authored lessons, tajweed lessons, Hajj and Umrah guides, q
 ## 6. Prayer times, qibla and calendar calculations
 
 - Prayer times use the `adhan` library. The user selects a calculation method and Asr madhab (Shafi'i, Maliki, Hanbali or Hanafi). The app states that local mosque timings and high latitude rules can differ.
-- Qibla direction is calculated from device coordinates to the Kaaba with the `qibla` function in the `adhan` library and drawn on a custom compass. Location is optional and stays on the device unless the user turns on cloud sync.
+- Qibla direction is calculated from device coordinates to the Kaaba with the `qibla` function in the `adhan` library and drawn on a custom compass. Location is optional and stays on the device.
 - The Hijri calendar uses the browser `Intl` Umm al-Qura calendar with a user adjustable day offset of plus or minus two days. The offset control is shown because moon sighting and local authority dates can differ.
 - None of these calculated values is presented as revelation or as a binding fatwa.
 

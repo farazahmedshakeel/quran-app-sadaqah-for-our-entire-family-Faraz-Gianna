@@ -39,6 +39,7 @@ function safeLink(value) {
 function normalizeConfig(raw) {
   if (!raw || typeof raw !== "object") return { error: "Config must be an object." };
   const announcement = raw.announcement && typeof raw.announcement === "object" ? raw.announcement : {};
+  const updateNotice = raw.updateNotice && typeof raw.updateNotice === "object" ? raw.updateNotice : {};
   const home = raw.home && typeof raw.home === "object" ? raw.home : {};
   const features = raw.features && typeof raw.features === "object" ? raw.features : {};
   const download = raw.download && typeof raw.download === "object" ? raw.download : {};
@@ -54,6 +55,12 @@ function normalizeConfig(raw) {
 
   const version = cleanText(download.version, 24) || "1.0.0";
   if (!/^[0-9A-Za-z._-]+$/.test(version)) return { error: "Version may only contain letters, numbers, dots, dashes and underscores." };
+  const noticeActive = Boolean(updateNotice.active);
+  const noticeMessage = cleanText(updateNotice.message, 240);
+  const noticeVersion = cleanText(updateNotice.version, 24) || version;
+  if (!/^[0-9A-Za-z._-]+$/.test(noticeVersion)) return { error: "Update notice version may only contain letters, numbers, dots, dashes and underscores." };
+  if (noticeActive && noticeMessage.length < 2) return { error: "Update notification message is required when it is on." };
+  const noticeHref = safeLink(updateNotice.href) || "/download/";
   const releaseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(download.releaseDate || "")) ? String(download.releaseDate) : "";
   const sizeBytes = Math.max(0, Math.min(500 * 1024 * 1024, Math.floor(Number(download.sizeBytes) || 0)));
   const apkUrl = safeLink(download.apkUrl) || `/downloads/deen-${version}.apk`;
@@ -73,6 +80,12 @@ function normalizeConfig(raw) {
         text,
         href: href || "/",
         label: cleanText(announcement.label, 28) || "Open",
+      },
+      updateNotice: {
+        active: noticeActive,
+        version: noticeVersion,
+        message: noticeMessage,
+        href: noticeHref,
       },
       home: {
         heroLine: cleanText(home.heroLine, 160) || "Read, listen and remember, one calm step at a time.",
@@ -181,6 +194,38 @@ export default {
       const token = header.replace(/^Bearer\s+/i, "").trim();
       if (!token || !safeEqual(token, env.ADMIN_KEY)) return json({ error: "The admin password is not correct." }, 401);
       return json({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/android-release") {
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!env.ADMIN_KEY) return json({ error: "Studio is not switched on. Add the ADMIN_KEY secret to the Worker first." }, 503);
+      const header = request.headers.get("Authorization") || "";
+      const token = header.replace(/^Bearer\s+/i, "").trim();
+      if (!token || !safeEqual(token, env.ADMIN_KEY)) return json({ error: "The admin key is not correct." }, 401);
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: "GitHub is not connected. Add GITHUB_TOKEN and GITHUB_REPO as Worker secrets." }, 503);
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(env.GITHUB_REPO)) return json({ error: "GITHUB_REPO must look like owner/repo." }, 503);
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "The request body is not valid JSON." }, 400);
+      }
+      const version = cleanText(body?.version, 24);
+      if (!/^[0-9A-Za-z._-]+$/.test(version)) return json({ error: "Version may only contain letters, numbers, dots, dashes and underscores." }, 400);
+      const notes = cleanText(body?.notes, 2000);
+      const notifyMessage = cleanText(body?.notifyMessage, 240);
+      const workflow = env.GITHUB_ANDROID_WORKFLOW || "android-release.yml";
+      const branch = env.GITHUB_BRANCH || "main";
+      const dispatch = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`, {
+        method: "POST",
+        headers: githubHeaders(env, { "Content-Type": "application/json" }),
+        body: JSON.stringify({ ref: branch, inputs: { version, notes, notify_message: notifyMessage } }),
+      });
+      if (!dispatch.ok && dispatch.status !== 204) {
+        const detail = await dispatch.text();
+        return json({ error: `GitHub could not start the Android build (${dispatch.status}). Check that the workflow exists and the token can run workflows.`, detail: detail.slice(0, 300) }, 502);
+      }
+      return json({ ok: true, message: `Android build ${version} started on GitHub Actions. It usually takes 6 to 10 minutes. The download page and update notice go live after the deploy finishes.` });
     }
 
     if (url.pathname === "/api/admin/publish" || url.pathname === "/api/admin/deploy") {

@@ -5,6 +5,7 @@ import type {
   HadithIndex,
   QuranIndex,
   QuranSurah,
+  QuranWordsFile,
   TafsirFile,
 } from "./types";
 
@@ -31,6 +32,7 @@ export const dataUrl = {
   manifest: "/data/manifest.json",
   quranIndex: "/data/quran/index.json",
   surah: (id: number) => `/data/quran/${id}.json`,
+  words: (id: number) => `/data/words/${id}.json`,
   tafsir: (id: number) => `/data/tafsir/${id}.json`,
   adhkar: "/data/adhkar.json",
   adhkarAudio: "/data/adhkar-audio.json",
@@ -44,6 +46,10 @@ export function getQuranIndex(): Promise<QuranIndex> {
 
 export function getSurah(id: number): Promise<QuranSurah> {
   return loadJson<QuranSurah>(dataUrl.surah(id));
+}
+
+export function getSurahWords(id: number): Promise<QuranWordsFile> {
+  return loadJson<QuranWordsFile>(dataUrl.words(id));
 }
 
 export function getTafsir(id: number): Promise<TafsirFile> {

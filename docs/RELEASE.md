@@ -34,14 +34,11 @@ npx wrangler secret put GITHUB_ACTIONS_WORKFLOW
 
 Then open `/admin/`, type the admin key, edit the release details and press Publish.
 
-For GitHub Actions, add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` only when cloud sync is enabled.
+For GitHub Actions, add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 
-## Cloud sync
+## Accounts
 
-1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the SQL editor.
-3. Add the two `NEXT_PUBLIC_SUPABASE_*` secrets or `.env.local` values.
-4. Sign up on `/auth/` and confirm that progress appears on a second device after signing in.
+Deen has no accounts and no sign in. All progress stays on the device.
 
 ## Content review gate
 

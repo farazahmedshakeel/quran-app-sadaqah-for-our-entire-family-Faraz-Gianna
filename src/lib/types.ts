@@ -90,6 +90,7 @@ export interface LearningState {
 
 export type SavedType =
   | "ayah"
+  | "word"
   | "hadith"
   | "dua"
   | "adhkar"
@@ -193,6 +194,15 @@ export interface QuranSurah extends Omit<QuranChapter, "startGlobal" | "endGloba
   endGlobal: number;
   basmala: string | null;
   verses: QuranVerse[];
+}
+
+/** [Arabic word, transliteration, English meaning] */
+export type QuranWord = [ar: string, translit: string, meaning: string];
+
+export interface QuranWordsFile {
+  surah: number;
+  edition: string;
+  verses: Record<string, QuranWord[]>;
 }
 
 export interface Reciter {

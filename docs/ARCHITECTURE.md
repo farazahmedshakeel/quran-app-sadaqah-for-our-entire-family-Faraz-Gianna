@@ -29,7 +29,8 @@ There is no server rendering at request time. All pages are client components th
 | `/search/` | Unified search over Quran, adhkar, hadith and authored lessons |
 | `/settings/` | Appearance, Quran, prayer, adhkar, offline save, data export and reset |
 | `/download/` | Android release details, install steps, PWA install and release notes |
-| `/auth/` | Optional Supabase sign in, sign up and sync controls |
+| `/about/` | Who made Deen, why it exists, what it does and who it serves |
+| `/auth/` | Sends old account links to About Deen; there is no sign in |
 | `/admin/` | Deen Studio for announcement, home, modules and Android release config |
 | `/privacy/` | Privacy, sources and review status |
 | `/offline/` | Cached offline fallback |
@@ -72,7 +73,7 @@ Tooltips render their bubble only on hover or focus. That avoids hidden bubbles 
 
 `src/components/AppShell.tsx` renders the sidebar, top bar, announcement, mobile header, bottom navigation and More sheet. `ReminderEngine` schedules prayer, adhkar and calendar reminders. In the browser this uses the Notification API while a tab is open. On Android it uses Capacitor Local Notifications and schedules the next eight days.
 
-`SyncEngine` keeps local and Supabase state aligned after sign in. `src/lib/sync.ts` merges guest progress with remote data on the first sign in and pushes later changes with a debounce. Without Supabase environment values, the account page explains that the app is running as a guest and all features remain local.
+Deen has no accounts and no cloud sync. All progress stays in local storage on the device. `/settings/` provides backup export and reset controls.
 
 `src/lib/speech.ts` uses the web Speech Synthesis API on the web and Capacitor Text To Speech on Android. The native plugin is imported lazily so static prerendering never evaluates plugin code on the server. Quran audio streams from `cdn.islamic.network`.
 

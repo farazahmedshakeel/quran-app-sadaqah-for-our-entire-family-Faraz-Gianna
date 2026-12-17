@@ -39,11 +39,14 @@ interface PublishResult {
   commitUrl?: string | null;
   deployTriggered?: boolean;
   deployNote?: string;
+  message?: string;
   error?: string;
 }
 
 function validateForm(form: AppConfig): string | null {
   if (form.announcement.active && form.announcement.text.trim().length < 2) return "Add announcement text before turning the announcement on.";
+  if (!/^[0-9A-Za-z._-]+$/.test(form.updateNotice.version.trim())) return "Update notice version may only contain letters, numbers, dots, dashes and underscores.";
+  if (form.updateNotice.active && form.updateNotice.message.trim().length < 2) return "Add an update notification message before sending it.";
   if (!form.home.heroLine.trim()) return "The dashboard hero line cannot be empty.";
   if (!form.home.featuredLessonId) return "Choose a featured lesson for the dashboard.";
   if (!/^[0-9A-Za-z._-]+$/.test(form.download.version.trim())) return "Version may only contain letters, numbers, dots, dashes and underscores.";
@@ -74,11 +77,18 @@ export default function AdminPage() {
   const [publishing, setPublishing] = useState(false);
   const [result, setResult] = useState<PublishResult | null>(null);
   const [formError, setFormError] = useState("");
+  const [releaseVersion, setReleaseVersion] = useState(DEFAULT_APP_CONFIG.download.version);
+  const [releaseNotes, setReleaseNotes] = useState(DEFAULT_APP_CONFIG.download.notes.join("\n"));
+  const [releaseNotify, setReleaseNotify] = useState("");
+  const [building, setBuilding] = useState(false);
+  const [releaseResult, setReleaseResult] = useState<PublishResult | null>(null);
 
   useEffect(() => {
     if (loaded) return;
     setForm(liveConfig);
     setNotesText(liveConfig.download.notes.join("\n"));
+    setReleaseVersion(liveConfig.download.version);
+    setReleaseNotes(liveConfig.download.notes.join("\n"));
     setHasPreview(Boolean(getPreviewConfig()));
     setLoaded(true);
   }, [liveConfig, loaded]);
@@ -135,6 +145,7 @@ export default function AdminPage() {
   };
 
   const setAnnouncement = (patch: Partial<AppConfig["announcement"]>) => setForm((prev) => ({ ...prev, announcement: { ...prev.announcement, ...patch } }));
+  const setUpdateNotice = (patch: Partial<AppConfig["updateNotice"]>) => setForm((prev) => ({ ...prev, updateNotice: { ...prev.updateNotice, ...patch } }));
   const setHome = (patch: Partial<AppConfig["home"]>) => setForm((prev) => ({ ...prev, home: { ...prev.home, ...patch } }));
   const setDownload = (patch: Partial<AppConfig["download"]>) => setForm((prev) => ({ ...prev, download: { ...prev.download, ...patch } }));
   const setFeature = (key: string, value: boolean) => setForm((prev) => ({ ...prev, features: { ...prev.features, [key]: value } }));
@@ -143,6 +154,7 @@ export default function AdminPage() {
     ...form,
     updatedAt: new Date().toISOString(),
     announcement: { ...form.announcement, text: form.announcement.text.trim(), href: form.announcement.href.trim(), label: form.announcement.label.trim() || "Open" },
+    updateNotice: { ...form.updateNotice, version: form.updateNotice.version.trim(), message: form.updateNotice.message.trim(), href: form.updateNotice.href.trim() || "/download/" },
     home: { ...form.home, heroLine: form.home.heroLine.trim() },
     download: {
       ...form.download,
@@ -224,6 +236,88 @@ export default function AdminPage() {
       toast.show(failure.error);
     } finally {
       setPublishing(false);
+    }
+  };
+
+  const sendUpdateNotice = async () => {
+    const payload = buildPayload();
+    payload.updateNotice = { ...payload.updateNotice, active: true };
+    const error = validateForm(payload);
+    if (error) {
+      setFormError(error);
+      toast.show(error);
+      return;
+    }
+    if (!adminKey.trim()) {
+      toast.show("Enter the Studio admin key to send the notification.");
+      return;
+    }
+    setFormError("");
+    setPublishing(true);
+    setResult(null);
+    try {
+      const response = await fetch("/api/admin/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminKey.trim()}` },
+        body: JSON.stringify({ config: payload, deploy: true }),
+      });
+      let data: PublishResult;
+      try {
+        data = (await response.json()) as PublishResult;
+      } catch {
+        data = { error: "The publishing service returned an unreadable response. Check the Worker logs." };
+      }
+      if (!response.ok) {
+        setResult(data);
+        toast.show(data.error || "The update notification was not sent.");
+        return;
+      }
+      setResult(data);
+      setPreviewConfig(null);
+      setHasPreview(false);
+      setForm({ ...payload, updatedAt: new Date().toISOString() });
+      toast.show("Update notification sent. Installed apps show it on next launch or resume.");
+    } catch {
+      const failure = { error: "The Studio service could not be reached. Check your connection and try again." };
+      setResult(failure);
+      toast.show(failure.error);
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const buildAndroid = async () => {
+    const version = releaseVersion.trim();
+    if (!/^[0-9A-Za-z._-]+$/.test(version)) {
+      toast.show("Version may only contain letters, numbers, dots, dashes and underscores.");
+      return;
+    }
+    if (!adminKey.trim()) {
+      toast.show("Enter the Studio admin key to start the build.");
+      return;
+    }
+    setBuilding(true);
+    setReleaseResult(null);
+    try {
+      const response = await fetch("/api/admin/android-release", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminKey.trim()}` },
+        body: JSON.stringify({ version, notes: releaseNotes, notifyMessage: releaseNotify.trim() }),
+      });
+      let data: PublishResult;
+      try {
+        data = (await response.json()) as PublishResult;
+      } catch {
+        data = { error: "The build service returned an unreadable response. Check the Worker logs." };
+      }
+      setReleaseResult(data);
+      toast.show(data.error || data.message || "Android build started.");
+    } catch {
+      const failure = { error: "The Studio service could not be reached. Check your connection and try again." };
+      setReleaseResult(failure);
+      toast.show(failure.error);
+    } finally {
+      setBuilding(false);
     }
   };
 
@@ -314,6 +408,35 @@ export default function AdminPage() {
           </Card>
 
           <Card>
+            <SectionHead title="Update notification" description="Tell people with the Android app installed that a new version is ready. Installed apps check this on launch and resume, show a banner and send a device notification when allowed." />
+            <div className="setting-row" style={{ paddingTop: 0 }}>
+              <div className="meta"><strong>Send update notifications</strong><small>Each new message is shown once per device.</small></div>
+              <Toggle checked={form.updateNotice.active} onChange={(checked) => setUpdateNotice({ active: checked })} label="Update notification on" />
+            </div>
+            <div className="stack-sm" style={{ marginTop: 10 }}>
+              <div className="grid grid-2" style={{ gap: 10 }}>
+                <label className="field">
+                  <span className="label">Version</span>
+                  <input className="input" value={form.updateNotice.version} onChange={(event) => setUpdateNotice({ version: event.target.value })} placeholder="1.0.2" maxLength={24} disabled={!form.updateNotice.active} />
+                </label>
+                <label className="field">
+                  <span className="label">Link</span>
+                  <input className="input" value={form.updateNotice.href} onChange={(event) => setUpdateNotice({ href: event.target.value })} placeholder="/download/" maxLength={400} disabled={!form.updateNotice.active} />
+                </label>
+              </div>
+              <label className="field">
+                <span className="label">Message</span>
+                <input className="input" value={form.updateNotice.message} onChange={(event) => setUpdateNotice({ message: event.target.value })} placeholder="For example: A new version is ready with faster prayer times and a smoother splash screen." maxLength={240} disabled={!form.updateNotice.active} />
+              </label>
+              <div className="row-wrap">
+                <Button variant="primary" icon="bell" loading={publishing} onClick={() => void sendUpdateNotice()}>Send update notification</Button>
+                <Button variant="ghost" icon="close" onClick={() => setUpdateNotice({ active: false })}>Turn off</Button>
+              </div>
+              <p className="tiny muted">Sending publishes the config and starts the deploy. Installed apps see the notice after the deploy finishes. Apps that are fully closed need to be opened once to check.</p>
+            </div>
+          </Card>
+
+          <Card>
             <SectionHead title="Home page" description="The dashboard greeting line and the featured lesson card." />
             <div className="stack-sm">
               <label className="field">
@@ -342,7 +465,37 @@ export default function AdminPage() {
           </Card>
 
           <Card>
-            <SectionHead title="Android release" description="These details power the download page, the SHA-256 fingerprint and the release notes." />
+            <SectionHead title="Build and release Android app" description="Build a new signed APK on GitHub Actions from this page. No computer needed." />
+            <div className="stack-sm">
+              <div className="grid grid-2" style={{ gap: 10 }}>
+                <label className="field">
+                  <span className="label">New version</span>
+                  <input className="input" value={releaseVersion} onChange={(event) => setReleaseVersion(event.target.value)} placeholder="1.0.2" maxLength={24} />
+                </label>
+                <label className="field">
+                  <span className="label">Notification message (optional)</span>
+                  <input className="input" value={releaseNotify} onChange={(event) => setReleaseNotify(event.target.value)} placeholder="A new version is ready." maxLength={240} />
+                </label>
+              </div>
+              <label className="field">
+                <span className="label">Release notes (one item per line)</span>
+                <textarea className="textarea" value={releaseNotes} onChange={(event) => setReleaseNotes(event.target.value)} rows={4} />
+              </label>
+              <div className="row-wrap">
+                <Button variant="primary" icon="rocket" loading={building} onClick={() => void buildAndroid()}>Build and release APK</Button>
+              </div>
+              <p className="tiny muted">The build runs on GitHub Actions and takes about 6 to 10 minutes. It bumps the app version, builds and signs the APK, updates the download page and release notes, then deploys the site. If you add a notification message, it is sent to installed apps after the deploy. The repository needs the Android signing secrets for the build to succeed.</p>
+              {releaseResult ? (
+                <div className={releaseResult.error ? "notice rose" : "notice"} role="status">
+                  <Icon name={releaseResult.error ? "alert" : "checkCircle"} />
+                  <span>{releaseResult.error ? <strong>{releaseResult.error}</strong> : <>{releaseResult.message}</>}</span>
+                </div>
+              ) : null}
+            </div>
+          </Card>
+
+          <Card>
+            <SectionHead title="Android release details" description="These details power the download page, the SHA-256 fingerprint and the release notes. The cloud build updates them automatically." />
             <div className="grid grid-2" style={{ gap: 10 }}>
               <label className="field">
                 <span className="label">Version</span>
@@ -425,7 +578,7 @@ export default function AdminPage() {
           <Card>
             <h3>Current config</h3>
             <p className="small muted" style={{ marginTop: 5, marginBottom: 8 }}>What visitors receive from /app-config.json right now.</p>
-            <div className="code-box">{JSON.stringify({ announcement: liveConfig.announcement, home: liveConfig.home, features: liveConfig.features, download: { ...liveConfig.download, notes: liveConfig.download.notes.length } }, null, 2)}</div>
+            <div className="code-box">{JSON.stringify({ announcement: liveConfig.announcement, updateNotice: liveConfig.updateNotice, home: liveConfig.home, features: liveConfig.features, download: { ...liveConfig.download, notes: liveConfig.download.notes.length } }, null, 2)}</div>
           </Card>
         </aside>
       </div>

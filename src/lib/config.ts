@@ -6,6 +6,7 @@ import { APP_RELEASE_DATE, APP_VERSION } from "./constants";
 export interface AppConfig {
   updatedAt: string;
   announcement: { active: boolean; text: string; href: string; label: string };
+  updateNotice: { active: boolean; version: string; message: string; href: string };
   home: { heroLine: string; featuredLessonId: string };
   features: Record<string, boolean>;
   download: {
@@ -36,6 +37,7 @@ export const DEFAULT_FEATURES: Record<string, boolean> = {
 export const DEFAULT_APP_CONFIG: AppConfig = {
   updatedAt: "",
   announcement: { active: false, text: "", href: "/download/", label: "Open" },
+  updateNotice: { active: false, version: APP_VERSION, message: "", href: "/download/" },
   home: { heroLine: "Read, listen and remember, one calm step at a time.", featuredLessonId: "aqeedah-foundations" },
   features: DEFAULT_FEATURES,
   download: {
@@ -59,6 +61,7 @@ function mergeConfig(raw: Partial<AppConfig> | null | undefined): AppConfig {
     ...DEFAULT_APP_CONFIG,
     ...raw,
     announcement: { ...DEFAULT_APP_CONFIG.announcement, ...(raw?.announcement || {}) },
+    updateNotice: { ...DEFAULT_APP_CONFIG.updateNotice, ...(raw?.updateNotice || {}) },
     home: { ...DEFAULT_APP_CONFIG.home, ...(raw?.home || {}) },
     features: { ...DEFAULT_FEATURES, ...(raw?.features || {}) },
     download: { ...DEFAULT_APP_CONFIG.download, ...(raw?.download || {}), notes: raw?.download?.notes || DEFAULT_APP_CONFIG.download.notes },

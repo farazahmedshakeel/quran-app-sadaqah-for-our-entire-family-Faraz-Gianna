@@ -125,15 +125,26 @@ export function GeometricBand({ className, style }: { className?: string; style?
   );
 }
 
-/** Loading bead animation used during route and data loading. */
-export function LoadingMark({ size = 46 }: { size?: number }) {
+/** Smooth loading mark: a crisp vector D monogram with a rotating gold ring. */
+export function LoadingMark({ size = 54 }: { size?: number }) {
+  const uid = useId().replace(/:/g, "");
   return (
     <div className="loading-mark" style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 64 64" width={size} height={size}>
-        <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeOpacity=".12" strokeWidth="2" />
-        <circle cx="32" cy="32" r="28" fill="none" stroke="var(--gold)" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="44 132" style={{ transformOrigin: "32px 32px", animation: "spin 1.4s linear infinite" }} />
-        <path d="M22.5 42.5V29.5c0-5 4-9 9.5-9s9.5 4 9.5 9v13" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
-        <path d="M18.5 42.5c4.5-1.5 9-1.2 13 .9 4-2.1 8.5-2.4 13-.9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <svg viewBox="0 0 512 512" width={size} height={size}>
+        <defs>
+          <linearGradient id={`load-${uid}`} x1="96" y1="64" x2="420" y2="458" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#fbf0d3" />
+            <stop offset=".52" stopColor="#e6c27e" />
+            <stop offset="1" stopColor="#b98633" />
+          </linearGradient>
+        </defs>
+        <circle cx="256" cy="256" r="224" fill="none" stroke="currentColor" strokeOpacity=".1" strokeWidth="14" />
+        <g className="loading-ring">
+          <circle cx="256" cy="256" r="224" fill="none" stroke={`url(#load-${uid})`} strokeWidth="16" strokeLinecap="round" strokeDasharray="430 978" />
+        </g>
+        <path d="M256 92 300 128 356 136 364 192 400 236 364 280 356 336 300 344 256 380 212 344 156 336 148 280 112 236 148 192 156 136 212 128Z" fill="none" stroke={`url(#load-${uid})`} strokeOpacity=".3" strokeWidth="7" strokeLinejoin="round" />
+        <path d="M182 126h48c86 0 148 46 148 128 0 76-58 132-144 132h-52V126zm52 48v164h6c52 0 86-30 86-86 0-52-34-78-86-78h-6z" fill={`url(#load-${uid})`} />
+        <path d="M290 352c28-16 42-44 42-88 0-48-18-78-52-96" fill="none" stroke="#0b2d27" strokeOpacity=".45" strokeWidth="12" strokeLinecap="round" />
       </svg>
     </div>
   );

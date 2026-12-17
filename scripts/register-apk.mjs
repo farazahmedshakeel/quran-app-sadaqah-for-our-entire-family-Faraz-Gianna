@@ -9,7 +9,7 @@
  * byte size, release date and download URL are written to public/app-config.json.
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -56,11 +56,19 @@ mkdirSync(outDir, { recursive: true });
 const fileName = `deen-${version}.apk`;
 const outFile = join(outDir, fileName);
 copyFileSync(source, outFile);
+for (const entry of readdirSync(outDir)) {
+  if (entry.endsWith(".apk") && entry !== fileName) {
+    rmSync(join(outDir, entry), { force: true });
+    console.log(`Removed old APK public/downloads/${entry}`);
+  }
+}
 
 const bytes = readFileSync(outFile);
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const sizeBytes = statSync(outFile).size;
 
+const notesFlag = flags.get("notes");
+const notifyFlag = flags.get("notify");
 config.updatedAt = new Date().toISOString();
 config.download = {
   ...(config.download || {}),
@@ -71,6 +79,20 @@ config.download = {
   sha256,
   minAndroid: config.download?.minAndroid || "Android 7.0 (API 24) or newer",
 };
+if (notesFlag && notesFlag !== "true") {
+  const notes = String(notesFlag).split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 10);
+  if (notes.length) config.download.notes = notes;
+}
+if (notifyFlag && notifyFlag !== "true" && String(notifyFlag).trim().length >= 2) {
+  config.updateNotice = {
+    active: true,
+    version,
+    message: String(notifyFlag).trim().slice(0, 240),
+    href: "/download/",
+  };
+} else if (!config.updateNotice) {
+  config.updateNotice = { active: false, version, message: "", href: "/download/" };
+}
 writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 
 console.log(`Registered ${fileName}`);

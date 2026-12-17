@@ -10,6 +10,7 @@ import { cn, copyText } from "@/lib/utils";
 
 const TYPE_LABELS: Record<SavedType, string> = {
   ayah: "Quran ayah",
+  word: "Quran word",
   hadith: "Hadith",
   dua: "Dua",
   adhkar: "Dhikr",
@@ -24,6 +25,7 @@ const TYPE_LABELS: Record<SavedType, string> = {
 
 const TYPE_ICONS: Record<SavedType, IconName> = {
   ayah: "book",
+  word: "book",
   hadith: "scroll",
   dua: "beads",
   adhkar: "beads",
@@ -189,7 +191,7 @@ export default function LibraryPage() {
               {folderError ? <p className="small" style={{ color: "var(--err)" }}>{folderError}</p> : null}
             </form>
           </Card>
-          <div className="notice"><Icon name="shield" /><span>Your library is stored on this device. Sign in on the Account page if you want it synced privately across your devices.</span></div>
+          <div className="notice"><Icon name="shield" /><span>Your library is stored privately on this device. No account is needed.</span></div>
         </aside>
 
         <div className="col-8 stack">

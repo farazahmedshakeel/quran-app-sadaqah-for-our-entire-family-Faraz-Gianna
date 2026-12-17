@@ -8,52 +8,53 @@ import { PILGRIM_GUIDES } from "@/content/hajj";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { GuideStep, PilgrimGuide } from "@/lib/types";
 
-function smoothPath(points: { x: number; y: number }[]): string {
+function routePath(points: { x: number; y: number }[]): string {
   if (points.length === 0) return "";
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 1; i < points.length; i += 1) {
-    const prev = points[i - 1];
-    const cur = points[i];
-    const midX = (prev.x + cur.x) / 2;
-    const midY = (prev.y + cur.y) / 2;
-    d += ` Q ${prev.x} ${prev.y} ${midX} ${midY} T ${cur.x} ${cur.y}`;
-  }
-  return d;
+  return points.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
 }
 
+/** Clean numbered route for the rites in order. Layout is schematic, not geographic. */
 function RouteMap({ guide, active, onSelect }: { guide: PilgrimGuide; active: number; onSelect: (index: number) => void }) {
-  const points = guide.steps.map((step) => ({ x: step.mapX, y: step.mapY }));
+  const perRow = guide.steps.length <= 6 ? 3 : 5;
+  const rows = Math.ceil(guide.steps.length / perRow);
+  const rowGap = 34;
+  const topY = rows === 1 ? 32 : (64 - rowGap * (rows - 1)) / 2;
+  const points = guide.steps.map((_, index) => {
+    const row = Math.floor(index / perRow);
+    const col = index % perRow;
+    const inRow = Math.min(perRow, guide.steps.length - row * perRow);
+    const stepX = inRow === 1 ? 50 : 76 / (inRow - 1);
+    const startX = inRow === 1 ? 50 : 12;
+    const visualCol = row % 2 === 0 ? col : inRow - 1 - col;
+    return { x: startX + visualCol * stepX, y: topY + row * rowGap };
+  });
   return (
-    <svg viewBox="0 0 100 100" className="pilgrim-map" role="img" aria-label={`Route map for ${guide.title}`}>
+    <svg viewBox="0 0 100 64" className="pilgrim-map" role="img" aria-label={`Route map for ${guide.title}`}>
       <defs>
-        <pattern id={`grid-${guide.id}`} width="8" height="8" patternUnits="userSpaceOnUse">
-          <path d="M8 0H0V8" fill="none" stroke="var(--line)" strokeWidth="0.25" />
+        <pattern id={`grid-${guide.id}`} width="10" height="10" patternUnits="userSpaceOnUse">
+          <path d="M10 0H0V10" fill="none" stroke="var(--line)" strokeWidth="0.25" />
         </pattern>
-        <linearGradient id={`route-${guide.id}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`route-${guide.id}`} x1="0" y1="0" x2="100" y2="64" gradientUnits="userSpaceOnUse">
           <stop stopColor="var(--gold)" />
           <stop offset="1" stopColor="var(--brand-2)" />
         </linearGradient>
       </defs>
-      <rect width="100" height="100" fill={`url(#grid-${guide.id})`} />
-      <circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" strokeWidth="0.35" strokeDasharray="1.5 2" />
-      <path d={smoothPath(points)} fill="none" stroke={`url(#route-${guide.id})`} strokeWidth="1.1" strokeLinecap="round" strokeDasharray="2.2 2" opacity="0.85" />
+      <rect width="100" height="64" fill={`url(#grid-${guide.id})`} />
+      <path d={routePath(points)} fill="none" stroke={`url(#route-${guide.id})`} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" opacity="0.72" />
       {guide.steps.map((step, index) => {
+        const point = points[index];
         const isActive = index === active;
         const done = index < active;
         return (
           <g key={step.id} onClick={() => onSelect(index)} style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Step ${index + 1}: ${step.title}`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(index); } }}>
-            <circle cx={step.mapX} cy={step.mapY} r="9.5" fill="transparent" />
-            {isActive ? <circle cx={step.mapX} cy={step.mapY} r="7.4" fill="color-mix(in srgb, var(--gold) 22%, transparent)" /> : null}
-            <circle cx={step.mapX} cy={step.mapY} r={isActive ? 4.7 : 3.9} fill={isActive ? "var(--gold)" : done ? "var(--brand-2)" : "var(--surface)"} stroke={isActive ? "var(--surface)" : done ? "var(--brand-2)" : "var(--line-strong)"} strokeWidth="1.1" />
-            <text x={step.mapX} y={step.mapY + 0.3} textAnchor="middle" dominantBaseline="central" fontSize={isActive ? 4.4 : 3.8} fontWeight="750" fill={isActive || done ? "#fffaf0" : "var(--ink-2)"} style={{ pointerEvents: "none", fontFamily: "var(--font-sans)" }}>{index + 1}</text>
+            <title>{`Step ${index + 1}: ${step.title}`}</title>
+            <circle cx={point.x} cy={point.y} r="6.4" fill="transparent" />
+            {isActive ? <circle cx={point.x} cy={point.y} r="5.6" fill="color-mix(in srgb, var(--gold) 22%, transparent)" /> : null}
+            <circle cx={point.x} cy={point.y} r={isActive ? 4.2 : 3.5} fill={isActive ? "var(--gold)" : done ? "var(--brand-2)" : "var(--surface)"} stroke={isActive ? "var(--surface)" : done ? "var(--brand-2)" : "var(--line-strong)"} strokeWidth="1.1" />
+            <text x={point.x} y={point.y + 0.25} textAnchor="middle" dominantBaseline="central" fontSize={isActive ? 4 : 3.4} fontWeight="750" fill={isActive || done ? "#fffaf0" : "var(--ink-2)"} style={{ pointerEvents: "none", fontFamily: "var(--font-sans)" }}>{index + 1}</text>
           </g>
         );
       })}
-      <g transform="translate(77 12)" opacity="0.8">
-        <circle cx="0" cy="0" r="7.5" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="0.4" />
-        <path d="M0-5 4.8 0 0 5-4.8 0Z" fill="none" stroke="var(--brand-2)" strokeWidth="0.7" />
-        <text x="0" y="-5.6" textAnchor="middle" fontSize="3" fontWeight="750" fill="var(--muted)" style={{ fontFamily: "var(--font-sans)" }}>N</text>
-      </g>
     </svg>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BrandMark, GeometricBand, HeroPattern, Ornament } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icon";
+import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { Badge, Button, Card, Modal, ProgressBar, SectionHead, Skeleton, Toggle, Tooltip } from "@/components/ui";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { useAppConfig } from "@/lib/config";
@@ -13,7 +14,7 @@ import { currentDateKeyFor, formatPrayerDateTime, getNextPrayer, getPrayerDay, l
 import { getHijriParts, daysUntil, nextIslamicEvent } from "@/lib/calendar";
 import { LESSONS } from "@/content/learning";
 import { addDaysKey, cn, formatLongDate, formatTime, localDateKey, pct, secondsToClock } from "@/lib/utils";
-import type { PrayerStatus } from "@/lib/types";
+import type { PrayerKey, PrayerStatus } from "@/lib/types";
 
 function greeting(hour: number): string {
   if (hour < 5) return "Peaceful night";
@@ -45,7 +46,12 @@ function SkeletonDashboard() {
   );
 }
 
-const STATUS_CYCLE: (PrayerStatus | null)[] = [null, "ontime", "jamaah", "qada", "missed"];
+const QUICK_ADHKAR: { id: string; ar: string; tr: string; meaning: string; target: number }[] = [
+  { id: "quick-subhanallah", ar: "سُبْحَانَ اللَّهِ", tr: "SubhanAllah", meaning: "Glory be to Allah", target: 33 },
+  { id: "quick-alhamdulillah", ar: "الْحَمْدُ لِلَّهِ", tr: "Alhamdulillah", meaning: "All praise is for Allah", target: 33 },
+  { id: "quick-allahuakbar", ar: "اللَّهُ أَكْبَرُ", tr: "Allahu Akbar", meaning: "Allah is the Greatest", target: 33 },
+  { id: "quick-astaghfirullah", ar: "أَسْتَغْفِرُ اللَّهَ", tr: "Astaghfirullah", meaning: "I seek Allah's forgiveness", target: 100 },
+];
 
 export default function DashboardPage() {
   const hydrated = useHydrated();
@@ -60,10 +66,12 @@ export default function DashboardPage() {
   const memorize = useAppStore((state) => state.memorize);
   const learning = useAppStore((state) => state.learning);
   const library = useAppStore((state) => state.library);
-  const cloud = useAppStore((state) => state.cloud);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const logPrayer = useAppStore((state) => state.logPrayer);
+  const incrementAdhkar = useAppStore((state) => state.incrementAdhkar);
+  const resetAdhkarCount = useAppStore((state) => state.resetAdhkarCount);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [prayerModal, setPrayerModal] = useState<{ key: PrayerKey; name: string } | null>(null);
 
   const location = settings.location;
   const timeZone = location ? locationTimeZone(location) : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -121,17 +129,14 @@ export default function DashboardPage() {
 
   const greetingText = greeting(now.getHours());
   const countdown = next ? Math.floor(next.remainingMs / 1000) : 0;
-  const cycleStatus = (key: keyof typeof dayPrayers) => {
-    const currentIndex = STATUS_CYCLE.indexOf(dayPrayers[key] || null);
-    logPrayer(prayerDateKey, key, STATUS_CYCLE[(currentIndex + 1) % STATUS_CYCLE.length]);
-  };
+  const todayCounts = adhkar.counts[today] || {};
 
   return (
     <div className="stack" style={{ gap: 22 }}>
       <section className="hero page-enter">
         <HeroPattern />
         <div className="hero-content">
-          <div className="greet">{greetingText}{cloud.name ? `, ${cloud.name.split(" ")[0]}` : ""}</div>
+          <div className="greet">{greetingText}</div>
           <h1>{nextEvent && eventDays === 0 ? `Today is ${nextEvent.title}` : "Your daily deen, in one calm place."}</h1>
           <p>{config.home.heroLine || "Read, listen and remember, one calm step at a time."} {hijri.formatted}.</p>
           <div className="hero-cta">
@@ -183,6 +188,49 @@ export default function DashboardPage() {
         </Tooltip>
       </div>
 
+      <nav className="quick-links" aria-label="Quick links">
+        <Link href="/salah/" className="quick-link"><Icon name="compass" size={15} /> Qibla</Link>
+        <Link href="/hadith/" className="quick-link"><Icon name="scroll" size={15} /> Hadith</Link>
+        <Link href="/learn/" className="quick-link"><Icon name="lamp" size={15} /> Learn</Link>
+        <Link href="/calendar/" className="quick-link"><Icon name="calendar" size={15} /> Calendar</Link>
+        <Link href="/quizzes/" className="quick-link"><Icon name="quiz" size={15} /> Quizzes</Link>
+        <Link href="/about/" className="quick-link"><Icon name="info" size={15} /> About</Link>
+      </nav>
+
+      <Card className="quick-dhikr-card">
+        <SectionHead
+          title="Quick adhkar counter"
+          description="Tap a card to count. Your count is saved for today on this device."
+          action={<Link href="/adhkar/" className="link small">All adhkar <Icon name="arrowRight" size={13} /></Link>}
+        />
+        <div className="quick-dhikr-grid">
+          {QUICK_ADHKAR.map((item) => {
+            const count = todayCounts[item.id] || 0;
+            const done = count >= item.target;
+            return (
+              <div key={item.id} className={cn("quick-dhikr", done && "done")}>
+                <button
+                  type="button"
+                  className="quick-dhikr-tap"
+                  onClick={() => incrementAdhkar(item.id)}
+                  aria-label={`Count ${item.tr}, ${count} of ${item.target}`}
+                >
+                  <span className="quick-dhikr-ar" lang="ar" dir="rtl">{item.ar}</span>
+                  <strong>{item.tr}</strong>
+                  <small>{item.meaning}</small>
+                  <span className="quick-dhikr-count">{count} <em>/ {item.target}</em></span>
+                </button>
+                {count > 0 ? (
+                  <button type="button" className="quick-dhikr-reset" onClick={() => resetAdhkarCount(item.id)} aria-label={`Reset ${item.tr} count`}>
+                    <Icon name="refresh" size={12} /> Reset
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
       <div className="widget-grid">
         {widgets.has("prayer") ? (
           <Card className="col-4">
@@ -199,10 +247,11 @@ export default function DashboardPage() {
                       <span className={cn("prayer-dot", isNext && "next", passed && !isNext && "past")} />
                       <div className="prayer-name">{item.name}<small>{status ? PRAYER_STATUS_LABELS[status] : item.hint}</small></div>
                       <span className="prayer-time">{formatPrayerDateTime(time, timeZone)}</span>
-                      <Tooltip label={status ? "Change prayer status" : "Log this prayer"}>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Log ${item.name}`} onClick={() => cycleStatus(item.key)}>
-                          <Icon name={status ? "checkCircle" : "plus"} size={16} style={status ? { color: "var(--brand-2)" } : undefined} />
-                        </Button>
+                      <Tooltip label={status ? `${PRAYER_STATUS_LABELS[status]}. Tap to change.` : "Tap to log this prayer"}>
+                        <button type="button" className={cn("status-chip", status && "logged", passed && !status && "soft")} onClick={() => setPrayerModal({ key: item.key, name: item.name })} aria-label={`Log ${item.name}`}>
+                          {status ? <Icon name="checkCircle" size={14} /> : <Icon name="plus" size={14} />}
+                          {status ? PRAYER_STATUS_LABELS[status] : "Log"}
+                        </button>
                       </Tooltip>
                     </div>
                   );
@@ -223,38 +272,38 @@ export default function DashboardPage() {
           <Card className={widgets.has("prayer") ? "col-8" : "col-12"}>
             <SectionHead title="Daily rhythm" description="Small acts, kept with consistency." action={<Link href="/settings/" className="link small">Goals <Icon name="arrowRight" size={13} /></Link>} />
             <div className="grid grid-2 keep-2" style={{ gap: 14 }}>
-              <div className="card-soft">
+              <Link href="/salah/" className="card-soft card-link">
                 <div className="row-between" style={{ marginBottom: 10 }}>
                   <span className="row small" style={{ fontWeight: 700 }}><Icon name="prayer" size={16} style={{ color: "var(--brand-2)" }} /> Prayers</span>
                   <strong className="small">{prayersDone}/5</strong>
                 </div>
                 <div className="progress" aria-hidden="true"><span style={{ width: `${pct(prayersDone, 5)}%` }} /></div>
                 <p className="tiny muted" style={{ marginTop: 7 }}>{prayersDone === 5 ? "All five prayers logged today." : "Tap a prayer in the card to log it."}</p>
-              </div>
-              <div className="card-soft">
+              </Link>
+              <Link href="/quran/" className="card-soft card-link">
                 <div className="row-between" style={{ marginBottom: 10 }}>
                   <span className="row small" style={{ fontWeight: 700 }}><Icon name="book" size={16} style={{ color: "var(--brand-2)" }} /> Quran</span>
                   <strong className="small">{quranToday}/{quran.dailyGoal} ayahs</strong>
                 </div>
                 <div className="progress"><span style={{ width: `${pct(quranToday, quran.dailyGoal)}%` }} /></div>
                 <p className="tiny muted" style={{ marginTop: 7 }}>{quranToday >= quran.dailyGoal ? "Daily reading goal complete." : "Mark ayahs as read in the Quran reader."}</p>
-              </div>
-              <div className="card-soft">
+              </Link>
+              <Link href="/adhkar/" className="card-soft card-link">
                 <div className="row-between" style={{ marginBottom: 10 }}>
                   <span className="row small" style={{ fontWeight: 700 }}><Icon name="beads" size={16} style={{ color: "var(--brand-2)" }} /> Adhkar</span>
                   <strong className="small">{adhkarDone.length}/2 sessions</strong>
                 </div>
                 <div className="progress gold"><span style={{ width: `${pct(adhkarDone.length, 2)}%` }} /></div>
                 <p className="tiny muted" style={{ marginTop: 7 }}>{adhkarDone.length === 2 ? "Morning and evening adhkar complete." : adhkarDone.length === 1 ? "One session complete. Keep going." : "Morning and evening sessions are ready."}</p>
-              </div>
-              <div className="card-soft">
+              </Link>
+              <Link href="/memorize/" className="card-soft card-link">
                 <div className="row-between" style={{ marginBottom: 10 }}>
                   <span className="row small" style={{ fontWeight: 700 }}><Icon name="memorize" size={16} style={{ color: "var(--brand-2)" }} /> Memorization</span>
                   <strong className="small">{dueReviews} due</strong>
                 </div>
                 <div className="progress gold"><span style={{ width: `${dueReviews ? 35 : 100}%` }} /></div>
                 <p className="tiny muted" style={{ marginTop: 7 }}>{memorize.plans.length ? (dueReviews ? "Review due ayahs to keep them strong." : "No reviews due today.") : "Create your first hifz plan."}</p>
-              </div>
+              </Link>
             </div>
           </Card>
         ) : null}
@@ -338,12 +387,12 @@ export default function DashboardPage() {
               <div className="empty" style={{ padding: "24px 16px" }}>
                 <Icon name="bookmark" size={28} />
                 <h3>Your saved items will appear here</h3>
-                <p>Use the bookmark icon on any ayah, hadith, dua or lesson. Group them into folders and sync them to your account.</p>
+                <p>Use the bookmark icon on any ayah, hadith, dua or lesson. Group them into folders and keep them private on this device.</p>
               </div>
             ) : (
               <div className="grid grid-2 keep-2" style={{ gap: 10 }}>
                 {library.saved.slice(0, 4).map((item) => (
-                  <Link key={item.id} href={item.href || "/library/"} className="card-soft" style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
+                  <Link key={item.id} href={item.href || "/library/"} className="card-soft card-link" style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
                     <span className="routine-icon"><Icon name={item.type === "ayah" ? "book" : item.type === "hadith" ? "scroll" : item.type === "lesson" ? "lamp" : "bookmark"} /></span>
                     <span className="grow">
                       <strong style={{ display: "block", fontSize: "0.86rem", lineHeight: 1.35 }}>{item.title}</strong>
@@ -359,8 +408,17 @@ export default function DashboardPage() {
 
       <div className="row-wrap tiny muted" style={{ justifyContent: "center" }}>
         <span className="row"><BrandMark size={18} /> Deen keeps your progress on this device.</span>
-        <span>{cloud.userId ? "Your account sync is active." : <Link href="/auth/" className="link">Sign in to sync across devices</Link>}</span>
+        <Link href="/about/" className="link">Built by Faraz and Gianna</Link>
       </div>
+
+      <PrayerStatusModal
+        open={Boolean(prayerModal)}
+        prayerName={prayerModal?.name || ""}
+        dateLabel={formatLongDate(now)}
+        current={prayerModal ? dayPrayers[prayerModal.key] || null : null}
+        onSelect={(status) => { if (prayerModal) logPrayer(prayerDateKey, prayerModal.key, status); }}
+        onClose={() => setPrayerModal(null)}
+      />
 
       <Modal open={customizeOpen} onClose={() => setCustomizeOpen(false)} title="Customize your dashboard" footer={<Button variant="primary" onClick={() => setCustomizeOpen(false)}>Done</Button>}>
         <p className="small muted" style={{ marginBottom: 12 }}>Choose the cards you want to see. The next prayer countdown always stays at the top.</p>

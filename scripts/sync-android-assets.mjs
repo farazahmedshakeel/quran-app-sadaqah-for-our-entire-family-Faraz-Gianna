@@ -76,7 +76,21 @@ for (const [relative, width, height] of splashTargets) {
     <circle cx="${cx}" cy="${cy + ring * 1.05}" r="${Math.max(2, min * 0.007)}" fill="#e8c885" fill-opacity=".55" />
     <path d="M${cx - ring * 0.62} ${cy + ring * 1.05} H${cx - ring * 0.98} M${cx + ring * 0.62} ${cy + ring * 1.05} H${cx + ring * 0.98}" stroke="#e8c885" stroke-opacity=".35" stroke-width="${Math.max(1.2, min * 0.003)}" stroke-linecap="round" />
   </svg>`;
-  const mark = await sharp(iconForeground).resize(markSize, markSize).png().toBuffer();
+  // Draw the monogram from vector paths at the exact target size so the splash stays crisp.
+  const monogram = `<svg xmlns="http://www.w3.org/2000/svg" width="${markSize}" height="${markSize}" viewBox="0 0 512 512">
+    <defs>
+      <linearGradient id="mg" x1="96" y1="64" x2="420" y2="458" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#fbf0d3"/><stop offset=".52" stop-color="#e6c27e"/><stop offset="1" stop-color="#b98633"/>
+      </linearGradient>
+    </defs>
+    <path d="M256 52 312 98 384 108 394 180 440 236 394 292 384 364 312 374 256 420 200 374 128 364 118 292 72 236 118 180 128 108 200 98Z" fill="none" stroke="url(#mg)" stroke-opacity=".28" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="256" cy="236" r="158" fill="none" stroke="url(#mg)" stroke-opacity=".35" stroke-width="3"/>
+    <path d="M182 126h48c86 0 148 46 148 128 0 76-58 132-144 132h-52V126zm52 48v164h6c52 0 86-30 86-86 0-52-34-78-86-78h-6z" fill="url(#mg)"/>
+    <path d="M290 352c28-16 42-44 42-88 0-48-18-78-52-96" fill="none" stroke="#0b2d27" stroke-opacity=".5" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="196" cy="418" r="11" fill="url(#mg)"/>
+    <path d="M148 418h-36M364 418h36" stroke="url(#mg)" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+  const mark = await sharp(Buffer.from(monogram)).png().toBuffer();
   const out = path.join(res, relative);
   await mkdir(path.dirname(out), { recursive: true });
   await sharp(Buffer.from(svg))

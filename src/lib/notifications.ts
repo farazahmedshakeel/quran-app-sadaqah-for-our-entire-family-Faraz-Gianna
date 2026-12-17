@@ -19,6 +19,26 @@ export function notificationsNative(): boolean {
   }
 }
 
+export async function exactAlarmPermission(): Promise<"granted" | "denied" | "prompt" | "unsupported"> {
+  if (!notificationsNative()) return "unsupported";
+  try {
+    const status = await LocalNotifications.checkExactNotificationSetting();
+    return status.exact_alarm === "granted" ? "granted" : status.exact_alarm === "denied" ? "denied" : "prompt";
+  } catch {
+    return "unsupported";
+  }
+}
+
+export async function openExactAlarmSettings(): Promise<"granted" | "denied" | "prompt" | "unsupported"> {
+  if (!notificationsNative()) return "unsupported";
+  try {
+    const status = await LocalNotifications.changeExactNotificationSetting();
+    return status.exact_alarm === "granted" ? "granted" : status.exact_alarm === "denied" ? "denied" : "prompt";
+  } catch {
+    return "unsupported";
+  }
+}
+
 export async function notificationPermission(): Promise<NotificationPermission | "unsupported"> {
   if (notificationsNative()) {
     try {
@@ -144,7 +164,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
       items.forEach((item) => {
         const [hour, minute] = item.time.split(":").map(Number);
         if (Number.isNaN(hour) || Number.isNaN(minute)) return;
-        const at = zonedWallTimeToInstant(dateKey, hour, minute, Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+        const at = zonedWallTimeToInstant(dateKey, hour, minute, tz);
         if (at.getTime() <= now.getTime() + 15000) return;
         notifications.push({
           id: 720000000 + day * 10 + item.id,

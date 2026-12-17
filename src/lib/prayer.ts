@@ -1,5 +1,6 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, type CalculationParameters } from "adhan";
 import type { GeoLocation, PrayerKey } from "./types";
+import { CITIES, type CityOption } from "./cities";
 import { localDateKey } from "./utils";
 
 export const PRAYER_ORDER: PrayerKey[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
@@ -118,21 +119,19 @@ export interface PrayerDay {
 export function getPrayerDay(location: GeoLocation, dateKey: string, method: string, madhab: "shafi" | "hanafi"): PrayerDay {
   const timeZone = locationTimeZone(location);
   const [y, m, d] = dateKey.split("-").map(Number);
-  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  // Noon on the requested calendar date. Adhan returns the correct UTC instants for the coordinates.
   const date = new Date(y, m - 1, d, 12, 0, 0);
   const coordinates = new Coordinates(location.lat, location.lng);
   const times = new PrayerTimes(coordinates, date, getCalculationParams(method, madhab));
-  const convert = (value: Date) => zonedWallTimeToInstant(dateKey, value.getHours(), value.getMinutes(), timeZone);
-  void weekday;
   return {
     dateKey,
     timeZone,
-    fajr: convert(times.fajr),
-    sunrise: convert(times.sunrise),
-    dhuhr: convert(times.dhuhr),
-    asr: convert(times.asr),
-    maghrib: convert(times.maghrib),
-    isha: convert(times.isha),
+    fajr: times.fajr,
+    sunrise: times.sunrise,
+    dhuhr: times.dhuhr,
+    asr: times.asr,
+    maghrib: times.maghrib,
+    isha: times.isha,
   };
 }
 
@@ -209,15 +208,29 @@ export function compassPoint(degrees: number): string {
   return points[Math.round((((degrees % 360) + 360) % 360) / 45) % 8];
 }
 
-export function getCityLocation(city: { name: string; country: string; lat: number; lng: number; label: string }): GeoLocation {
+export function getCityLocation(city: Pick<CityOption, "name" | "country" | "lat" | "lng" | "label" | "timeZone">): GeoLocation {
   return {
     lat: city.lat,
     lng: city.lng,
     label: city.label,
     city: city.name,
     country: city.country,
-    timeZone: CITY_TIMEZONES[city.name] || deviceTimeZone(),
+    timeZone: city.timeZone || CITY_TIMEZONES[city.name] || deviceTimeZone(),
   };
+}
+
+/** Closest known city to a coordinate. Used to label a device location without sending it anywhere. */
+export function nearestCity(lat: number, lng: number): { city: CityOption; distanceKm: number } {
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  let best: { city: CityOption; distanceKm: number } | null = null;
+  for (const city of CITIES) {
+    const dLat = toRad(city.lat - lat);
+    const dLng = toRad(city.lng - lng);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat)) * Math.cos(toRad(city.lat)) * Math.sin(dLng / 2) ** 2;
+    const distanceKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    if (!best || distanceKm < best.distanceKm) best = { city, distanceKm };
+  }
+  return best as { city: CityOption; distanceKm: number };
 }
 
 export function formatPrayerDateTime(date: Date, timeZone: string): string {

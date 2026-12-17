@@ -1,19 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { QiblaCompass } from "@/components/QiblaCompass";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
-import { CALC_METHODS, CITIES, PRAYER_STATUS_LABELS, PRAYERS } from "@/lib/constants";
+import { CALC_METHODS, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, type CityOption } from "@/lib/constants";
 import { useNow } from "@/lib/hooks";
 import { notificationPermission, notificationsNative, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
-import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, shiftDateKey } from "@/lib/prayer";
+import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, nearestCity, shiftDateKey } from "@/lib/prayer";
 import { useAppStore, useHydrated } from "@/lib/store";
-import type { PrayerKey, PrayerStatus } from "@/lib/types";
+import type { PrayerKey } from "@/lib/types";
 import { cn, formatDate, parseDateKey, secondsToClock } from "@/lib/utils";
-
-const STATUS_CYCLE: (PrayerStatus | null)[] = [null, "ontime", "jamaah", "qada", "missed"];
 
 type TimeKey = "fajr" | "sunrise" | "dhuhr" | "asr" | "maghrib" | "isha";
 
@@ -65,6 +64,12 @@ export default function SalahPage() {
   const [locating, setLocating] = useState(false);
   const [permission, setPermission] = useState<string>("default");
   const [testing, setTesting] = useState(false);
+  const [cityQuery, setCityQuery] = useState("");
+  const [statusModal, setStatusModal] = useState<{ key: PrayerKey; name: string } | null>(null);
+  const [heading, setHeading] = useState<number | null>(null);
+  const [compassState, setCompassState] = useState<"idle" | "active" | "unsupported" | "denied">("idle");
+  const compassHandler = useRef<((event: Event) => void) | null>(null);
+  const compassTimer = useRef<number | null>(null);
 
   const location = settings.location;
   const timeZone = location ? locationTimeZone(location) : deviceTimeZone();
@@ -89,21 +94,86 @@ export default function SalahPage() {
   const isToday = dayKey === todayKey;
   const countdown = next ? Math.floor(next.remainingMs / 1000) : 0;
 
+  const stopCompass = () => {
+    if (compassHandler.current) {
+      window.removeEventListener("deviceorientationabsolute", compassHandler.current, true);
+      window.removeEventListener("deviceorientation", compassHandler.current, true);
+      compassHandler.current = null;
+    }
+    if (compassTimer.current) window.clearTimeout(compassTimer.current);
+    compassTimer.current = null;
+    setHeading(null);
+    setCompassState("idle");
+  };
+
+  useEffect(() => () => {
+    if (compassHandler.current) {
+      window.removeEventListener("deviceorientationabsolute", compassHandler.current, true);
+      window.removeEventListener("deviceorientation", compassHandler.current, true);
+    }
+    if (compassTimer.current) window.clearTimeout(compassTimer.current);
+  }, []);
+
+  const startCompass = async () => {
+    if (typeof window === "undefined") return;
+    const Orientation = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> }) | undefined;
+    if (!Orientation) {
+      setCompassState("unsupported");
+      return;
+    }
+    if (typeof Orientation.requestPermission === "function") {
+      try {
+        const result = await Orientation.requestPermission();
+        if (result !== "granted") {
+          setCompassState("denied");
+          return;
+        }
+      } catch {
+        setCompassState("denied");
+        return;
+      }
+    }
+    stopCompass();
+    let gotReading = false;
+    const handler = (event: Event) => {
+      const orientation = event as DeviceOrientationEvent & { webkitCompassHeading?: number };
+      const webkit = orientation.webkitCompassHeading;
+      let value: number | null = null;
+      if (typeof webkit === "number" && Number.isFinite(webkit) && webkit >= 0) value = webkit % 360;
+      else if (typeof orientation.alpha === "number" && Number.isFinite(orientation.alpha)) value = (360 - orientation.alpha) % 360;
+      if (value == null) return;
+      gotReading = true;
+      if (compassTimer.current) window.clearTimeout(compassTimer.current);
+      setHeading(value);
+      setCompassState("active");
+    };
+    compassHandler.current = handler;
+    window.addEventListener("deviceorientationabsolute", handler, true);
+    window.addEventListener("deviceorientation", handler, true);
+    compassTimer.current = window.setTimeout(() => {
+      if (!gotReading) stopCompass();
+      setCompassState((current) => (current === "active" ? current : "unsupported"));
+    }, 2500);
+  };
+
   const useMyLocation = () => {
     setLocating(true);
     const apply = (lat: number, lng: number, accuracy?: number) => {
       const roundedLat = Math.round(lat * 10000) / 10000;
       const roundedLng = Math.round(lng * 10000) / 10000;
+      const near = nearestCity(roundedLat, roundedLng);
+      const close = near.distanceKm <= 250;
+      const label = close ? near.city.label : `My location (${roundedLat.toFixed(2)}, ${roundedLng.toFixed(2)})`;
       setLocation({
         lat: roundedLat,
         lng: roundedLng,
-        label: "My current location",
-        city: "Current location",
-        country: "",
-        timeZone: deviceTimeZone(),
+        label,
+        city: close ? near.city.name : "Current location",
+        country: close ? near.city.country : "",
+        timeZone: close ? near.city.timeZone : deviceTimeZone(),
       });
       setLocating(false);
-      toast.show(accuracy ? `Location set. Accuracy about ${Math.round(accuracy)} metres.` : "Location set to where you are now.");
+      toast.show(`${label} set for prayer times.${accuracy ? ` Accuracy about ${Math.round(accuracy)} metres.` : ""}`);
     };
     const fail = (message: string) => {
       setLocating(false);
@@ -113,14 +183,28 @@ export default function SalahPage() {
       void import("@capacitor/geolocation")
         .then(async ({ Geolocation }) => {
           try {
-            await Geolocation.requestPermissions();
-            const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 12000 });
+            let permission = await Geolocation.checkPermissions();
+            if (permission.location !== "granted") permission = await Geolocation.requestPermissions();
+            if (permission.location === "denied") {
+              fail("Location permission is blocked. Allow location for Deen in your phone settings, or choose a city from the list.");
+              return;
+            }
+            let position;
+            try {
+              position = await Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+            } catch {
+              position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+            }
             apply(position.coords.latitude, position.coords.longitude, position.coords.accuracy);
           } catch {
-            fail("Your device did not share its location. Allow location access in settings, or choose a city from the list.");
+            fail("Could not get your location. Check that Location is on, then try again or choose a city from the list.");
           }
         })
         .catch(() => fail("Location is not available on this device. Choose a city from the list."));
+      return;
+    }
+    if (!window.isSecureContext) {
+      fail("Location needs a secure connection. Open Deen on HTTPS, or choose a city from the list.");
       return;
     }
     if (!("geolocation" in navigator)) {
@@ -131,9 +215,10 @@ export default function SalahPage() {
       (position) => apply(position.coords.latitude, position.coords.longitude, position.coords.accuracy),
       (error) => {
         if (error.code === error.PERMISSION_DENIED) fail("Location permission was blocked. Allow it in your browser, or choose a city from the list.");
-        else fail("Your location could not be found right now. Choose a city from the list.");
+        else if (error.code === error.POSITION_UNAVAILABLE) fail("Your device could not find a location. Check that Location is on, then try again or choose a city.");
+        else fail("Location took too long. Try again, or choose a city from the list.");
       },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   };
 
@@ -143,10 +228,15 @@ export default function SalahPage() {
     setLocation(getCityLocation(city));
   };
 
-  const cycleStatus = (key: PrayerKey) => {
-    const current = STATUS_CYCLE.indexOf(dayLog[key] || null);
-    logPrayer(dayKey, key, STATUS_CYCLE[(current + 1) % STATUS_CYCLE.length]);
-  };
+  const missedEntries = useMemo(() => {
+    const entries: { date: string; key: PrayerKey }[] = [];
+    for (const [date, day] of Object.entries(prayers)) {
+      for (const key of Object.keys(day) as PrayerKey[]) {
+        if (day[key] === "missed") entries.push({ date, key });
+      }
+    }
+    return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
+  }, [prayers]);
 
   const togglePrayerReminders = async (checked: boolean) => {
     if (checked) {
@@ -171,7 +261,13 @@ export default function SalahPage() {
     toast.show(result.message);
   };
 
-  const selectedCityLabel = location && CITIES.some((item) => item.label === location.label) ? location.label : "";
+  const cityMatches = useMemo<CityOption[]>(() => {
+    const query = cityQuery.trim().toLowerCase();
+    if (!query) {
+      return POPULAR_CITIES.map((label) => CITIES.find((city) => city.label === label)).filter((city): city is CityOption => Boolean(city));
+    }
+    return CITIES.filter((city) => `${city.name} ${city.country} ${city.label}`.toLowerCase().includes(query)).slice(0, 12);
+  }, [cityQuery]);
   const selectedDate = parseDateKey(dayKey);
 
   return (
@@ -235,7 +331,7 @@ export default function SalahPage() {
                         </div>
                         {isPrayerKey(row.key) ? (
                           <Tooltip label={status ? `${PRAYER_STATUS_LABELS[status]}. Tap to change.` : "Tap to log this prayer"}>
-                            <button type="button" className={cn("status-chip", status && "logged", passed && !status && "soft")} onClick={() => cycleStatus(row.key as PrayerKey)}>
+                            <button type="button" className={cn("status-chip", status && "logged", passed && !status && "soft")} onClick={() => setStatusModal({ key: row.key as PrayerKey, name: row.name })}>
                               {status ? <Icon name="checkCircle" size={14} /> : <Icon name="plus" size={14} />}
                               {status ? PRAYER_STATUS_LABELS[status] : "Log"}
                             </button>
@@ -279,6 +375,30 @@ export default function SalahPage() {
                 <Link href="/settings/" className="btn btn-secondary btn-sm"><Icon name="shield" size={15} /> Prayer settings</Link>
               </div>
             </Card>
+
+            {missedEntries.length ? (
+              <Card>
+                <SectionHead title="Missed prayers to make up" description="Prayers you marked as missed. Mark each one as made up, or correct it after you pray." />
+                <div className="stack-sm">
+                  {missedEntries.map((entry) => {
+                    const prayer = PRAYERS.find((item) => item.key === entry.key);
+                    return (
+                      <div key={`${entry.date}-${entry.key}`} className="missed-row">
+                        <div className="meta">
+                          <strong>{prayer?.name || entry.key} · {formatDate(parseDateKey(entry.date), { weekday: "short", day: "numeric", month: "short" })}</strong>
+                          <small>Marked as missed</small>
+                        </div>
+                        <div className="row-wrap" style={{ gap: 6 }}>
+                          <Button size="sm" variant="secondary" icon="refresh" onClick={() => logPrayer(entry.date, entry.key, "qada")}>Made up</Button>
+                          <Button size="sm" variant="ghost" icon="check" onClick={() => logPrayer(entry.date, entry.key, "ontime")}>On time</Button>
+                          <Button size="sm" variant="ghost" icon="prayer" onClick={() => logPrayer(entry.date, entry.key, "jamaah")}>Congregation</Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            ) : null}
           </div>
 
           <div className="col-5 stack">
@@ -290,31 +410,80 @@ export default function SalahPage() {
               </div>
               <div className="stack-sm">
                 <label className="field">
-                  <span className="field-label">Pick a city</span>
-                  <select className="select" value={selectedCityLabel} onChange={(event) => chooseCity(event.target.value)} aria-label="Choose a city">
-                    <option value="">Choose a city</option>
-                    {CITIES.map((city) => <option key={city.label} value={city.label}>{city.label}</option>)}
-                  </select>
+                  <span className="field-label">Find your city</span>
+                  <input
+                    className="input"
+                    value={cityQuery}
+                    onChange={(event) => setCityQuery(event.target.value)}
+                    placeholder="Type a city or country, for example Miami"
+                    aria-label="Search for your city"
+                  />
                 </label>
+                <div className="city-list" role="listbox" aria-label="City results">
+                  {cityMatches.map((city) => (
+                    <button
+                      key={city.label}
+                      type="button"
+                      role="option"
+                      aria-selected={location?.label === city.label}
+                      className={cn("city-option", location?.label === city.label && "active")}
+                      onClick={() => chooseCity(city.label)}
+                    >
+                      <Icon name="pin" size={15} />
+                      <span className="grow">
+                        <strong>{city.name}</strong>
+                        <small>{city.country}</small>
+                      </span>
+                      {location?.label === city.label ? <Icon name="checkCircle" size={15} /> : null}
+                    </button>
+                  ))}
+                  {cityMatches.length === 0 ? <p className="small muted" style={{ padding: "8px 4px" }}>No city found. Type a nearby large city, or use your current location.</p> : null}
+                </div>
+                <p className="tiny muted">{cityQuery.trim() ? "Tap a matching city to set it." : "Popular cities. Type to search all cities."}</p>
                 <Button icon="pin" onClick={useMyLocation} loading={locating}>Use my current location</Button>
                 {location ? (
-                  <Button variant="ghost" size="sm" icon="refresh" onClick={() => setLocation({ ...location, label: location.label || "My current location" })}>Refresh prayer times</Button>
+                  <Button variant="ghost" size="sm" icon="refresh" onClick={() => { if (location.city === "Current location" || location.label.startsWith("My location")) useMyLocation(); else toast.show("Prayer times refreshed for your city."); }}>Refresh prayer times</Button>
                 ) : null}
               </div>
-              <p className="tiny muted" style={{ marginTop: 10 }}>Your location stays on this device. It is only shared with your account if you choose to sync.</p>
+              <p className="tiny muted" style={{ marginTop: 10 }}>Your location stays on this device and is never sent to a server. If location is off, search for your city or a nearby city.</p>
             </Card>
 
             <Card>
               <SectionHead title="Qibla direction" description={location ? "The dial shows true north. The gold needle points to the Kaaba in Makkah." : "Choose a location to see the qibla."} />
               {location && qibla != null ? (
-                <div className="qibla-wrap">
-                  <QiblaCompass angle={qibla} size={196} />
-                  <div>
-                    <div className="qibla-angle">{Math.round(qibla)}°</div>
-                    <div className="tiny muted">from true north · facing {compassPoint(qibla)}</div>
-                    <p className="small muted" style={{ marginTop: 8 }}>Hold a compass flat, find north, then turn until you face {Math.round(qibla)} degrees clockwise from north.</p>
+                <>
+                  <div className="qibla-wrap">
+                    <QiblaCompass angle={qibla} heading={heading} size={196} />
+                    <div>
+                      <div className="qibla-angle">{Math.round(qibla)}°</div>
+                      <div className="tiny muted">from true north · facing {compassPoint(qibla)}</div>
+                      {compassState === "active" ? (
+                        <div className="row" style={{ marginTop: 8, gap: 6, flexWrap: "wrap" }}>
+                          <Badge tone="green" icon="compass">Live compass</Badge>
+                          <span className="tiny muted">Phone facing {heading == null ? "..." : `${Math.round(heading)}°`}</span>
+                        </div>
+                      ) : (
+                        <p className="small muted" style={{ marginTop: 8 }}>Hold a compass flat, find north, then turn until you face {Math.round(qibla)} degrees clockwise from north.</p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                  <div className="row-wrap" style={{ marginTop: 12 }}>
+                    {compassState === "active" ? (
+                      <Button variant="secondary" size="sm" icon="compass" onClick={stopCompass}>Stop live compass</Button>
+                    ) : (
+                      <Button variant="secondary" size="sm" icon="compass" onClick={() => void startCompass()}>Start live compass</Button>
+                    )}
+                  </div>
+                  {compassState === "active" ? (
+                    <p className="tiny muted" style={{ marginTop: 10 }}>Hold your phone flat and turn until the gold needle points straight up. If the needle moves strangely, move the phone in a figure 8 to calibrate it. Check the reading against true north when you can.</p>
+                  ) : compassState === "denied" ? (
+                    <p className="tiny muted" style={{ marginTop: 10 }}>Compass permission was blocked. Allow motion and orientation access, then start the live compass again. You can still use the angle with a physical compass.</p>
+                  ) : compassState === "unsupported" ? (
+                    <p className="tiny muted" style={{ marginTop: 10 }}>This device did not share a compass reading. Use the angle above with a physical compass, or hold your phone flat and turn until you face {Math.round(qibla)} degrees clockwise from north.</p>
+                  ) : (
+                    <p className="tiny muted" style={{ marginTop: 10 }}>Start the live compass to turn the dial with your phone. Without a sensor, use a physical compass and face {Math.round(qibla)} degrees clockwise from north.</p>
+                  )}
+                </>
               ) : (
                 <div className="empty" style={{ padding: "20px 12px" }}>
                   <Icon name="compass" size={30} />
@@ -353,6 +522,15 @@ export default function SalahPage() {
           </div>
         </div>
       )}
+      <PrayerStatusModal
+        open={Boolean(statusModal)}
+        prayerName={statusModal?.name || ""}
+        dateLabel={formatDate(selectedDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        current={statusModal ? dayLog[statusModal.key] || null : null}
+        onSelect={(status) => { if (statusModal) logPrayer(dayKey, statusModal.key, status); }}
+        onClose={() => setStatusModal(null)}
+      />
+
       <Toast message={toast.message} />
     </div>
   );

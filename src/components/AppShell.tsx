@@ -11,7 +11,7 @@ import { formatDate, cn } from "@/lib/utils";
 import { BrandMark } from "./Brand";
 import { Icon, type IconName } from "./Icon";
 import { ReminderEngine } from "./ReminderEngine";
-import { SyncEngine } from "./SyncEngine";
+import { UpdateNotifier } from "./UpdateNotifier";
 import { Button, Tooltip } from "./ui";
 import { isNativePlatform } from "@/lib/speech";
 
@@ -61,7 +61,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const online = useOnline();
   const config = useAppConfig();
   const settings = useAppStore((state) => state.settings);
-  const cloud = useAppStore((state) => state.cloud);
   const quran = useAppStore((state) => state.quran);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dismissedAnnouncement, setDismissedAnnouncement] = useState("");
@@ -126,6 +125,54 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!isNativePlatform()) return;
+    let removed = false;
+    let dispose: (() => void) | undefined;
+    void import("@capacitor/local-notifications").then(async ({ LocalNotifications }) => {
+      const handle = await LocalNotifications.addListener("localNotificationActionPerformed", (action) => {
+        const href = (action.notification.extra as { href?: string } | undefined)?.href;
+        if (href) router.push(href);
+      });
+      if (removed) handle.remove();
+      else dispose = () => handle.remove();
+    });
+    return () => {
+      removed = true;
+      dispose?.();
+    };
+  }, [router]);
+
+  useEffect(() => {
+    if (!isNativePlatform()) return;
+    let removed = false;
+    let dispose: (() => void) | undefined;
+    void import("@capacitor/app").then(async ({ App: CapacitorApp }) => {
+      const handle = await CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+        if (sheetOpen) {
+          setSheetOpen(false);
+          return;
+        }
+        const clean = pathname.replace(/\/+$/, "") || "/";
+        if (clean !== "/" && window.history.length > 1 && canGoBack) {
+          router.back();
+          return;
+        }
+        if (clean !== "/") {
+          router.push("/");
+          return;
+        }
+        void CapacitorApp.exitApp();
+      });
+      if (removed) handle.remove();
+      else dispose = () => handle.remove();
+    });
+    return () => {
+      removed = true;
+      dispose?.();
+    };
+  }, [pathname, sheetOpen, router]);
+
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
     const value = query.trim();
@@ -136,7 +183,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.push(`/search/?q=${encodeURIComponent(value)}`);
   };
 
-  const initial = (cloud.name || "G").trim().charAt(0).toUpperCase();
   const showAnnouncement = config.announcement.active && config.announcement.text && dismissedAnnouncement !== config.announcement.text;
 
   const groups: NavItem["group"][] = ["Worship", "Learn", "Personal", "More"];
@@ -175,12 +221,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/download/" className={cn("side-link", isActive(pathname, "/download/") && "active")}>
               <Icon name="smartphone" /> Get the Android app
             </Link>
+            <Link href="/about/" className={cn("side-link", isActive(pathname, "/about/") && "active")}>
+              <Icon name="info" /> About Deen
+            </Link>
           </div>
-          <Link href={cloud.userId ? "/auth/" : "/auth/"} className="side-user">
-            <span className="avatar">{cloud.userId ? initial : <Icon name="user" size={16} />}</span>
+          <Link href="/settings/#settings-data" className="side-user">
+            <span className="avatar"><Icon name="lock" size={15} /></span>
             <span className="grow">
-              <strong style={{ display: "block", fontSize: "0.82rem", fontWeight: 650 }}>{cloud.userId ? cloud.name || "Account" : "Sign in to sync"}</strong>
-              <span style={{ fontSize: "0.7rem", color: "var(--sidebar-muted)" }}>{cloud.userId ? (cloud.role === "admin" ? "Administrator" : "Synced account") : "Guest on this device"}</span>
+              <strong style={{ display: "block", fontSize: "0.82rem", fontWeight: 650 }}>Private on this device</strong>
+              <span style={{ fontSize: "0.7rem", color: "var(--sidebar-muted)" }}>No account needed</span>
             </span>
           </Link>
         </div>
@@ -196,8 +245,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Tooltip label="Search all content">
               <Link href="/search/" className="btn btn-secondary btn-icon btn-sm" aria-label="Search"><Icon name="search" size={16} /></Link>
             </Tooltip>
-            <Tooltip label={cloud.userId ? "Your account" : "Sign in"}>
-              <Link href="/auth/" className="btn btn-secondary btn-icon btn-sm" aria-label="Account"><Icon name={cloud.userId ? "user" : "logout"} size={16} /></Link>
+            <Tooltip label="About Deen">
+              <Link href="/about/" className="btn btn-secondary btn-icon btn-sm" aria-label="About Deen"><Icon name="info" size={16} /></Link>
             </Tooltip>
           </div>
         </div>
@@ -217,9 +266,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               </Tooltip>
             ) : null}
-            <Tooltip label={cloud.userId ? "Account and sync" : "Sign in to sync across devices"}>
-              <Link href="/auth/" className="btn btn-secondary btn-icon btn-sm" aria-label="Account">
-                <Icon name={cloud.userId ? "user" : "logout"} size={16} />
+            <Tooltip label="About Deen">
+              <Link href="/about/" className="btn btn-secondary btn-icon btn-sm" aria-label="About Deen">
+                <Icon name="info" size={16} />
               </Link>
             </Tooltip>
           </div>
@@ -236,6 +285,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </div>
         ) : null}
+
+        <UpdateNotifier />
 
         <main id="main-content" className="content page-enter" key={pathname}>
           {children}
@@ -272,8 +323,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   {item.label}
                 </Link>
               ))}
-              <Link href="/auth/" className="sheet-link" onClick={() => setSheetOpen(false)}>
-                <Icon name="user" /> {cloud.userId ? "Account and sync" : "Sign in"}
+              <Link href="/about/" className="sheet-link" onClick={() => setSheetOpen(false)}>
+                <Icon name="info" /> About Deen
+              </Link>
+              <Link href="/download/" className="sheet-link" onClick={() => setSheetOpen(false)}>
+                <Icon name="smartphone" /> Get the Android app
               </Link>
               {!online ? <div className="notice" style={{ gridColumn: "1 / -1", marginTop: 8 }}><Icon name="wifiOff" /> You are offline. Saved Quran, hadith and adhkar text still works.</div> : null}
             </div>
@@ -282,7 +336,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       <ReminderEngine />
-      <SyncEngine />
     </div>
   );
 }

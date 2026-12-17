@@ -9,7 +9,6 @@ Deen is a calm daily worship companion. It brings the Quran, prayer times and qi
 - Next.js 16 App Router with `output: "export"` and `trailingSlash: true`.
 - Cloudflare Worker `deen` serving `./out` plus the small Deen Studio API.
 - Capacitor 8 Android app with package id `com.deen.app` and app name `Deen`.
-- Optional Supabase cloud sync. Guest mode works without an account.
 - Self-hosted open source fonts: Manrope Variable, Fraunces Variable, Noto Sans Arabic Variable and Amiri Quran. No AI generated fonts and no third party icon set. All marks, ornaments, icons and diagrams are original SVG drawn in `src/components`.
 - Zustand persisted local state with schema version `deen-state-v1`.
 
@@ -43,8 +42,6 @@ Copy `.env.example` to `.env.local` for local values. Never commit real secrets.
 
 | Name | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Optional Supabase project URL for account and sync |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional Supabase anon key |
 | `CLOUDFLARE_API_TOKEN` | Local `wrangler deploy` only |
 | `CLOUDFLARE_ACCOUNT_ID` | Local `wrangler deploy` only |
 
@@ -100,9 +97,9 @@ The APK is copied to `public/downloads/deen-<version>.apk`, and the SHA-256, byt
 
 Release signing uses `android/keystore.properties` and the keystore file it points to. Both are ignored by git. Keep a backup of the keystore: Android needs the same key for every future update.
 
-## Cloud sync
+## Accounts and sync
 
-Cloud sync is switched off. Deen runs fully on Cloudflare and keeps all progress on the device. The optional Supabase code stays in the project for later use. To turn it on, run `supabase/schema.sql` in a Supabase project and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the build.
+Deen has no accounts and no sign in. It runs fully on Cloudflare and keeps all progress on the device. The app needs no database and no build environment values.
 
 ## Deploy
 
@@ -113,7 +110,7 @@ npx wrangler deploy
 
 The Worker name is `deen` and the assets directory is `./out` in `wrangler.jsonc`.
 
-GitHub Actions deploys on pushes to `main` and on manual dispatch once these repository secrets exist: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and optionally `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+GitHub Actions deploys on pushes to `main` and on manual dispatch. The repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already set.
 
 ## Documentation
 

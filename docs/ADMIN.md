@@ -12,9 +12,11 @@ Deen Studio is the private page for the site owners. It edits the live app setti
 | Section | What it changes |
 | --- | --- |
 | Announcement bar | A short line at the top of every page. You can turn it off, set the text, the link and the button label. |
+| Update notification | Sends a notice to installed Android apps and the web app. Apps check on launch and resume, show a banner and send a device notification when allowed. |
 | Home page | The dashboard hero line and the featured lesson. |
 | Modules | Turns a module on or off in the navigation and dashboard. The content files stay in the app. |
-| Android release | Version, release date, APK size, minimum Android, APK link, SHA-256 and release notes. These values power the download page. |
+| Build and release Android app | Builds and signs a new APK on GitHub Actions, updates the download page and release notes, and deploys the site. No computer needed. |
+| Android release details | Version, release date, APK size, minimum Android, APK link, SHA-256 and release notes. These values power the download page. |
 | Publish and deploy | Saves the config to GitHub and starts the deploy workflow. |
 
 ## How publishing works
@@ -46,7 +48,10 @@ GitHub Actions secrets:
 
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
-- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` only if cloud sync is added later.
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
 The GitHub token needs Contents read and write, and Actions read and write, for this repository.
 
@@ -74,4 +79,6 @@ The GitHub token needs Contents read and write, and Actions read and write, for 
 - `worker/index.js`: password check, GitHub commit and workflow dispatch.
 - `public/app-config.json`: the live config that the app reads.
 - `.github/workflows/deploy.yml`: build and deploy workflow.
+- `.github/workflows/android-release.yml`: cloud APK build and release workflow.
+- `scripts/set-version.mjs`: bumps the app version before a release build.
 - `src/app/admin/page.tsx`: the Studio page.
