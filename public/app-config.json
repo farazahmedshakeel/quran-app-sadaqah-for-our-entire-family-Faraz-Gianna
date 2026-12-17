@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2026-12-17T02:47:19.111Z",
+  "updatedAt": "2026-12-17T03:03:43.597Z",
   "announcement": {
-    "active": false,
-    "text": "",
+    "active": true,
+    "text": "Hello",
     "href": "/download/",
     "label": "Open"
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.7",
-    "message": "Deen 1.0.7 is ready with the home screen widget, live announcements and reward popups.",
+    "version": "1.0.6",
+    "message": "Deen 1.0.6 is ready with the home screen widget, live announcements and reward popups.",
     "href": "/download/"
   },
   "design": {
@@ -52,19 +52,20 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.7",
+    "version": "1.0.6",
     "releaseDate": "2026-12-17",
-    "sizeBytes": 21263267,
+    "sizeBytes": 21263203,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.7.apk",
-    "sha256": "3bede898fb121e0125f163482194ff01bac993acb4b773b29f6046be5d5a5f71",
+    "apkUrl": "/downloads/deen-1.0.6.apk",
+    "sha256": "4db5bc1789a3df5fc9a1192645e360ad8513478a7f80b6036494847ef38fe5d1",
     "notes": [
-      "First-run name card with the clean Deen logo and a simple name question.",
       "Real Android home screen widget with next prayer, daily adhkar, prayer times and Hijri events.",
-      "Authentic hadith reward popups that say your name.",
+      "Simple first-run name prompt, personal greeting and rewards that say your name.",
+      "Authentic hadith reward popups for adhkar and completed actions.",
       "Live announcement pop up card for online users with realtime updates.",
       "Studio preview: click anything, change the logo, app name, colors, hero, cards and modules, save or publish live.",
-      "Fixed SVG sizing, clipping and missing icons. Only the latest APK is kept on the site."
+      "Fixed SVG sizing, clipping and missing icons.",
+      "Only the latest APK is kept on the site to save storage."
     ]
   }
 }
