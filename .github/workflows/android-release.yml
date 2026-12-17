@@ -93,7 +93,16 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          for attempt in 1 2 3; do
+            if ./gradlew assembleRelease --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" = "3" ]; then
+              exit 1
+            fi
+            echo "Gradle attempt $attempt failed. Retrying in 30 seconds."
+            sleep 30
+          done
 
       - name: Register APK and update config
         env:
