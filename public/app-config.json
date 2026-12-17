@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-17T03:03:56.759Z",
+  "updatedAt": "2026-12-17T03:17:21.491Z",
   "announcement": {
-    "active": true,
-    "text": "Nawal namaaz par",
+    "active": false,
+    "text": "",
     "href": "/download/",
     "label": "Open"
   },
