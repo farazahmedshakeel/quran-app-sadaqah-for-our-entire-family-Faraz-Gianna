@@ -30,6 +30,7 @@ export interface Settings {
   dashboardWidgets: string[];
   hijriOffset: number;
   reduceMotion: boolean;
+  widgetTemplate: string;
 }
 
 export interface LastRead {

@@ -4,5 +4,8 @@
     <string name="title_activity_main">Deen</string>
     <string name="package_name">com.deen.app</string>
     <string name="custom_url_scheme">com.deen.app</string>
-    <string name="widget_description">Random adhkar, next prayer and today\'s prayer times</string>
+    <string name="widget_name_auto">Deen · Auto slideshow</string>
+    <string name="widget_name_manual">Deen · Tap for next</string>
+    <string name="widget_description">Automatic slideshow with next prayer, adhkar, prayer times and Islamic events</string>
+    <string name="widget_description_manual">Stays on one card until you tap Next. Shows next prayer, adhkar, prayer times and Islamic events</string>
 </resources>

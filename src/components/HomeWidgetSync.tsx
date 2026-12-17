@@ -18,6 +18,7 @@ export function HomeWidgetSync() {
   const method = useAppStore((state) => state.settings.method);
   const madhab = useAppStore((state) => state.settings.madhab);
   const hijriOffset = useAppStore((state) => state.settings.hijriOffset);
+  const widgetTemplate = useAppStore((state) => state.settings.widgetTemplate);
   const [adhkar, setAdhkar] = useState<HomeWidgetDhikr[]>([]);
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export function HomeWidgetSync() {
         day: [],
         upcoming: [],
         event: event ? { title: event.title, desc: event.description, date: event.startDate } : null,
+        template: widgetTemplate || "emerald",
         updatedAt: now.getTime(),
       };
       if (location) {
@@ -92,7 +94,7 @@ export function HomeWidgetSync() {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [hydrated, native, adhkar, location, method, madhab, hijriOffset, today]);
+  }, [hydrated, native, adhkar, location, method, madhab, hijriOffset, today, widgetTemplate]);
 
   return null;
 }

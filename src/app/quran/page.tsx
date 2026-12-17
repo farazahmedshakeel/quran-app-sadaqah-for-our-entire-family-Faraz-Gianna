@@ -276,12 +276,13 @@ function QuranReader() {
   const readAyahs = useAppStore((state) => state.quran.readAyahs);
   const recordQuranOpen = useAppStore((state) => state.recordQuranOpen);
 
-  const markReadAndCelebrate = (global: number) => {
+  const markReadAndCelebrate = (global: number, showReward = true) => {
     const state = useAppStore.getState();
     if (state.quran.readAyahs.includes(global)) return;
     const today = localDateKey();
     const nextCount = (state.quran.logs[today] || 0) + 1;
     markAyahRead(global);
+    if (!showReward) return;
     if (nextCount >= state.quran.dailyGoal) celebrate("quran_goal");
     else celebrate("quran");
   };
@@ -356,7 +357,7 @@ function QuranReader() {
     const current = playerRef.current;
     const data = surahRef.current;
     if (!current || !data) return;
-    markReadAndCelebrate(current.global);
+    markReadAndCelebrate(current.global, false);
     const nextGlobal = current.global + 1;
     if (autoRef.current && nextGlobal <= data.endGlobal) {
       void startAyah(nextGlobal);

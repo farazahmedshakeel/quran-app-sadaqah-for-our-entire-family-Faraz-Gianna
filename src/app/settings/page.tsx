@@ -11,8 +11,8 @@ import { exactAlarmPermission, notificationPermission, notificationsNative, open
 import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
 import { isNativePlatform } from "@/lib/speech";
 import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
-import { pinHomeWidget } from "@/lib/widget";
-import { downloadText, formatDate, timeAgo } from "@/lib/utils";
+import { pinHomeWidget, WIDGET_TEMPLATES } from "@/lib/widget";
+import { cn, downloadText, formatDate, timeAgo } from "@/lib/utils";
 
 type SectionId = "appearance" | "quran" | "prayers" | "adhkar" | "offline" | "data" | "about";
 
@@ -47,7 +47,7 @@ export default function SettingsPage() {
   const [permission, setPermission] = useState("default");
   const [exactAlarm, setExactAlarm] = useState("unsupported");
   const [testing, setTesting] = useState(false);
-  const [widgetBusy, setWidgetBusy] = useState(false);
+  const [widgetBusy, setWidgetBusy] = useState<"" | "auto" | "manual">("");
   const [nameInput, setNameInput] = useState("");
   const [offlineInfo, setOfflineInfo] = useState<OfflineInfo | null>(null);
   const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
@@ -114,7 +114,7 @@ export default function SettingsPage() {
       for (const chapter of index.chapters) {
         urls.push(`/data/quran/${chapter.id}.json`, `/data/words/${chapter.id}.json`, `/data/tafsir/${chapter.id}.json`);
       }
-      for (const collection of hadithIndex.collections) urls.push(`/${collection.file}`);
+      for (const collection of hadithIndex.collections) urls.push(`/data/${collection.file}`);
       setOfflineProgress({ active: true, done: 0, total: urls.length, error: null });
       let done = 0;
       let cursor = 0;
@@ -339,16 +339,45 @@ export default function SettingsPage() {
 
           {native ? (
             <Card id="settings-widget" className="settings-section">
-              <SectionHead title="Home screen widget" description="Add the Deen widget to your Android home screen." />
+              <SectionHead title="Home screen widget" description="Add one of the two Deen widgets to your Android home screen. Tap the widget to open Deen." />
               <div className="setting-row">
-                <div className="meta"><strong>Deen daily slideshow</strong><small>Shows random adhkar, the next prayer and today&apos;s prayer times. Tap Next on the widget to move to another slide. Tap the widget to open Deen.</small></div>
-                <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy} onClick={async () => {
+                <div className="meta"><strong>Deen Auto slideshow</strong><small>Changes by itself every 15 minutes between the next prayer, adhkar, today&apos;s prayer times and coming up. Tap Next to skip ahead.</small></div>
+                <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy === "auto"} onClick={async () => {
                   if (widgetBusy) return;
-                  setWidgetBusy(true);
-                  const pinned = await pinHomeWidget();
-                  setWidgetBusy(false);
-                  toast.show(pinned ? "Look at your home screen and tap Add." : "Long press your home screen, open Widgets, then choose Deen.");
-                }}>Add widget</Button>
+                  setWidgetBusy("auto");
+                  const pinned = await pinHomeWidget("auto");
+                  setWidgetBusy("");
+                  toast.show(pinned ? "Look at your home screen and tap Add." : "Long press your home screen, open Widgets, then choose Deen Auto slideshow.");
+                }}>Add auto widget</Button>
+              </div>
+              <div className="setting-row">
+                <div className="meta"><strong>Deen Tap for next</strong><small>Stays on the same card until you tap Next. It never changes by itself.</small></div>
+                <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy === "manual"} onClick={async () => {
+                  if (widgetBusy) return;
+                  setWidgetBusy("manual");
+                  const pinned = await pinHomeWidget("manual");
+                  setWidgetBusy("");
+                  toast.show(pinned ? "Look at your home screen and tap Add." : "Long press your home screen, open Widgets, then choose Deen Tap for next.");
+                }}>Add tap widget</Button>
+              </div>
+              <div style={{ marginTop: 12 }}>
+                <span className="label">Widget template</span>
+                <div className="design-palettes" style={{ marginTop: 6 }}>
+                  {WIDGET_TEMPLATES.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      className={cn("design-palette", (settings.widgetTemplate || "emerald") === template.id && "active")}
+                      onClick={() => { updateSettings({ widgetTemplate: template.id }); toast.show(`${template.name} widget template saved.`); }}
+                      aria-pressed={(settings.widgetTemplate || "emerald") === template.id}
+                    >
+                      <span className="design-swatches"><span style={{ background: template.bg }} /><span style={{ background: template.accent }} /><span style={{ background: template.bg2 }} /></span>
+                      <strong>{template.name}</strong>
+                      <small>{template.note}</small>
+                    </button>
+                  ))}
+                </div>
+                <p className="tiny muted" style={{ marginTop: 8 }}>Both widgets use the template you choose here. The widget updates the next time you open Deen.</p>
               </div>
             </Card>
           ) : null}

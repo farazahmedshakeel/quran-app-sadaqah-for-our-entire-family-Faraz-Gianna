@@ -34,6 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dashboardWidgets: ["prayer", "routine", "activity", "calendar", "library", "continue", "learning"],
   hijriOffset: 0,
   reduceMotion: false,
+  widgetTemplate: "emerald",
 };
 
 export const INITIAL_STATE: AppState = {
@@ -436,7 +437,7 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: "deen-state-v1",
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       migrate: (persisted: unknown, version: number) => {
@@ -450,6 +451,17 @@ export const useAppStore = create<AppStore>()(
               dashboardWidgets: Array.isArray(state.settings.dashboardWidgets)
                 ? state.settings.dashboardWidgets.filter((id) => id !== "slideshow")
                 : DEFAULT_SETTINGS.dashboardWidgets,
+              widgetTemplate: "emerald",
+            },
+          };
+        }
+        if (version < 4 && state.settings) {
+          return {
+            ...state,
+            settings: {
+              ...DEFAULT_SETTINGS,
+              ...state.settings,
+              widgetTemplate: typeof state.settings.widgetTemplate === "string" ? state.settings.widgetTemplate : "emerald",
             },
           };
         }

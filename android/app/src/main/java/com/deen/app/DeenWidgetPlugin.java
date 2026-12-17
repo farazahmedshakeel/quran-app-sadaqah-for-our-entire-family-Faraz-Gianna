@@ -22,11 +22,12 @@ public class DeenWidgetPlugin extends Plugin {
             return;
         }
         Context context = getContext();
-        context.getSharedPreferences(DeenWidgetProvider.PREFS, Context.MODE_PRIVATE)
+        context.getSharedPreferences(DeenWidgetRenderer.PREFS, Context.MODE_PRIVATE)
             .edit()
-            .putString(DeenWidgetProvider.KEY_PAYLOAD, payload)
+            .putString(DeenWidgetRenderer.KEY_PAYLOAD, payload)
             .apply();
-        DeenWidgetProvider.updateAll(context);
+        DeenWidgetRenderer.updateAll(context, true);
+        DeenWidgetRenderer.updateAll(context, false);
         call.resolve();
     }
 
@@ -42,7 +43,11 @@ public class DeenWidgetPlugin extends Plugin {
             resolvePinned(call, false);
             return;
         }
-        final ComponentName provider = new ComponentName(context, DeenWidgetProvider.class);
+        String type = call.getString("type", "auto");
+        final ComponentName provider = new ComponentName(
+            context,
+            "manual".equals(type) ? DeenWidgetStaticProvider.class : DeenWidgetProvider.class
+        );
         if (getActivity() == null) {
             resolvePinned(call, false);
             return;
