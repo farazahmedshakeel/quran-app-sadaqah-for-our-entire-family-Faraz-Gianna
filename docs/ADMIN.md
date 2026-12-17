@@ -12,7 +12,8 @@ Deen Studio is the private page for the site owners. It edits the live app setti
 | Section | What it changes |
 | --- | --- |
 | Announcement bar | A short line at the top of every page. You can turn it off, set the text, the link and the button label. |
-| Update notification | Sends a notice to installed Android apps and the web app. Apps check on launch and resume, show a banner and send a device notification when allowed. |
+| Update notification | Sends a notice to installed Android apps and the web app. Installed apps read the live config from `/api/config` on launch and resume, show a banner and send a device notification when allowed. |
+| Design and layout | Color palettes, custom brand and accent colors, corner roundness, and the order or visibility of dashboard cards. The phone preview in the Studio changes as you edit. |
 | Home page | The dashboard hero line and the featured lesson. |
 | Modules | Turns a module on or off in the navigation and dashboard. The content files stay in the app. |
 | Build and release Android app | Builds and signs a new APK on GitHub Actions, updates the download page and release notes, and deploys the site. No computer needed. |
@@ -65,6 +66,7 @@ The GitHub token needs Contents read and write, and Actions read and write, for 
 | GitHub could not save the config | The token cannot write to the repository. | Check the token permissions and the repository name. |
 | The deploy workflow could not be started | The workflow name or token permission is wrong. | Check `GITHUB_ACTIONS_WORKFLOW` and the Actions permission. |
 | The site still shows old settings | The deploy is still running or the browser cached the old config. | Wait for the workflow, then reload the page. |
+| Installed app still shows old design | The app reads the live config on launch and resume. Very old APK builds read the bundled config only. | Install the latest APK once, then future design changes arrive from the live config. |
 
 ## Security notes
 

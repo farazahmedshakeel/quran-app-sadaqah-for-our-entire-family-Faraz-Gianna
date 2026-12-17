@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AdminPhonePreview } from "@/components/AdminPhonePreview";
 import { BrandMark, Ornament } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { DEFAULT_APP_CONFIG, fetchAppConfig, formatBytes, getPreviewConfig, setPreviewConfig, useAppConfig, type AppConfig } from "@/lib/config";
 import { LESSONS } from "@/content/learning";
+import { DEFAULT_DESIGN, DESIGN_PALETTES, HOME_WIDGETS, normalizeDesign } from "@/lib/design";
+import { cn } from "@/lib/utils";
 
 const STUDIO_KEY_STORAGE = "deen-studio-key";
 
@@ -146,6 +149,25 @@ export default function AdminPage() {
 
   const setAnnouncement = (patch: Partial<AppConfig["announcement"]>) => setForm((prev) => ({ ...prev, announcement: { ...prev.announcement, ...patch } }));
   const setUpdateNotice = (patch: Partial<AppConfig["updateNotice"]>) => setForm((prev) => ({ ...prev, updateNotice: { ...prev.updateNotice, ...patch } }));
+  const setDesign = (patch: Partial<AppConfig["design"]>) => setForm((prev) => ({ ...prev, design: { ...prev.design, ...patch } }));
+  const moveWidget = (index: number, direction: number) => {
+    setForm((prev) => {
+      const order = [...prev.design.homeOrder];
+      const target = index + direction;
+      if (target < 0 || target >= order.length) return prev;
+      [order[index], order[target]] = [order[target], order[index]];
+      return { ...prev, design: { ...prev.design, homeOrder: order } };
+    });
+  };
+  const toggleHiddenWidget = (id: string) => {
+    setForm((prev) => ({
+      ...prev,
+      design: {
+        ...prev.design,
+        homeHidden: prev.design.homeHidden.includes(id) ? prev.design.homeHidden.filter((item) => item !== id) : [...prev.design.homeHidden, id],
+      },
+    }));
+  };
   const setHome = (patch: Partial<AppConfig["home"]>) => setForm((prev) => ({ ...prev, home: { ...prev.home, ...patch } }));
   const setDownload = (patch: Partial<AppConfig["download"]>) => setForm((prev) => ({ ...prev, download: { ...prev.download, ...patch } }));
   const setFeature = (key: string, value: boolean) => setForm((prev) => ({ ...prev, features: { ...prev.features, [key]: value } }));
@@ -155,6 +177,7 @@ export default function AdminPage() {
     updatedAt: new Date().toISOString(),
     announcement: { ...form.announcement, text: form.announcement.text.trim(), href: form.announcement.href.trim(), label: form.announcement.label.trim() || "Open" },
     updateNotice: { ...form.updateNotice, version: form.updateNotice.version.trim(), message: form.updateNotice.message.trim(), href: form.updateNotice.href.trim() || "/download/" },
+    design: normalizeDesign(form.design),
     home: { ...form.home, heroLine: form.home.heroLine.trim() },
     download: {
       ...form.download,
@@ -408,6 +431,70 @@ export default function AdminPage() {
           </Card>
 
           <Card>
+            <SectionHead
+              title="Design and layout"
+              description="Click a palette, pick colors, and move the dashboard cards. The phone preview changes as you edit."
+              action={<Button variant="ghost" size="sm" icon="refresh" onClick={() => setDesign(DEFAULT_DESIGN)}>Reset</Button>}
+            />
+            <div className="stack-sm">
+              <div>
+                <span className="label">Color palette</span>
+                <div className="design-palettes" style={{ marginTop: 6 }}>
+                  {DESIGN_PALETTES.map((palette) => (
+                    <button
+                      key={palette.id}
+                      type="button"
+                      className={cn("design-palette", form.design.palette === palette.id && "active")}
+                      onClick={() => setDesign({ palette: palette.id, brand: palette.brand, gold: palette.gold })}
+                      aria-pressed={form.design.palette === palette.id}
+                    >
+                      <span className="design-swatches"><span style={{ background: palette.brand }} /><span style={{ background: palette.gold }} /><span style={{ background: "#f4efe4" }} /></span>
+                      <strong>{palette.name}</strong>
+                      <small>{palette.note}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="design-colors">
+                <label className="design-color">
+                  <input type="color" value={form.design.brand} onChange={(event) => setDesign({ palette: "custom", brand: event.target.value })} aria-label="Brand color" />
+                  <span>Brand color<small>{form.design.brand}</small></span>
+                </label>
+                <label className="design-color">
+                  <input type="color" value={form.design.gold} onChange={(event) => setDesign({ palette: "custom", gold: event.target.value })} aria-label="Accent color" />
+                  <span>Accent color<small>{form.design.gold}</small></span>
+                </label>
+              </div>
+              <label className="field">
+                <span className="label">Corner roundness: {form.design.radius}px</span>
+                <input type="range" min={12} max={28} step={1} value={form.design.radius} onChange={(event) => setDesign({ radius: Number(event.target.value) })} style={{ accentColor: "var(--brand-2)" }} />
+              </label>
+              <div>
+                <span className="label">Dashboard cards, top to bottom</span>
+                <div className="stack-sm" style={{ marginTop: 6 }}>
+                  {form.design.homeOrder.map((id, index) => {
+                    const widget = HOME_WIDGETS.find((item) => item.id === id);
+                    if (!widget) return null;
+                    const hidden = form.design.homeHidden.includes(id);
+                    return (
+                      <div key={id} className={cn("design-layout-row", hidden && "hidden")}>
+                        <span className="prayer-status-icon" style={{ width: 30, height: 30, borderRadius: 9 }}><Icon name={widget.icon} size={15} /></span>
+                        <span className="grow meta"><strong>{widget.name}</strong><small>{widget.note}</small></span>
+                        <span className="design-move">
+                          <button type="button" onClick={() => moveWidget(index, -1)} disabled={index === 0} aria-label={`Move ${widget.name} up`}><Icon name="chevronUp" size={14} /></button>
+                          <button type="button" onClick={() => moveWidget(index, 1)} disabled={index === form.design.homeOrder.length - 1} aria-label={`Move ${widget.name} down`}><Icon name="chevronDown" size={14} /></button>
+                        </span>
+                        <button type="button" className="design-eye" onClick={() => toggleHiddenWidget(id)} aria-label={hidden ? `Show ${widget.name}` : `Hide ${widget.name}`} aria-pressed={!hidden}><Icon name={hidden ? "eyeOff" : "eye"} size={14} /></button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="tiny muted" style={{ marginTop: 6 }}>Use the arrows to move a card. Use the eye to hide or show it for everyone. Visitors can still hide cards on their own device.</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card>
             <SectionHead title="Update notification" description="Tell people with the Android app installed that a new version is ready. Installed apps check this on launch and resume, show a banner and send a device notification when allowed." />
             <div className="setting-row" style={{ paddingTop: 0 }}>
               <div className="meta"><strong>Send update notifications</strong><small>Each new message is shown once per device.</small></div>
@@ -542,6 +629,9 @@ export default function AdminPage() {
         </div>
 
         <aside className="stack sticky-side" style={{ gap: 16 }}>
+          <Card className="studio-preview-card">
+            <AdminPhonePreview config={form} />
+          </Card>
           <Card>
             <div className="auth-mark" style={{ marginBottom: 8 }}><BrandMark size={54} /></div>
             <h2 style={{ textAlign: "center", fontSize: "1.5rem" }}>Publish live</h2>
@@ -578,7 +668,7 @@ export default function AdminPage() {
           <Card>
             <h3>Current config</h3>
             <p className="small muted" style={{ marginTop: 5, marginBottom: 8 }}>What visitors receive from /app-config.json right now.</p>
-            <div className="code-box">{JSON.stringify({ announcement: liveConfig.announcement, updateNotice: liveConfig.updateNotice, home: liveConfig.home, features: liveConfig.features, download: { ...liveConfig.download, notes: liveConfig.download.notes.length } }, null, 2)}</div>
+            <div className="code-box">{JSON.stringify({ announcement: liveConfig.announcement, updateNotice: liveConfig.updateNotice, design: liveConfig.design, home: liveConfig.home, features: liveConfig.features, download: { ...liveConfig.download, notes: liveConfig.download.notes.length } }, null, 2)}</div>
           </Card>
         </aside>
       </div>

@@ -118,6 +118,12 @@ export default function DashboardPage() {
   }, [config.home.featuredLessonId, greetingKey]);
 
   const widgets = new Set(settings.dashboardWidgets);
+  const hiddenWidgets = new Set(config.design.homeHidden);
+  const showWidget = (id: string) => widgets.has(id) && !hiddenWidgets.has(id);
+  const widgetOrder = (id: string) => {
+    const index = config.design.homeOrder.indexOf(id);
+    return index === -1 ? 99 : index;
+  };
   const toggleWidget = (id: string) => {
     const nextWidgets = settings.dashboardWidgets.includes(id) ? settings.dashboardWidgets.filter((item) => item !== id) : [...settings.dashboardWidgets, id];
     updateSettings({ dashboardWidgets: nextWidgets });
@@ -232,8 +238,8 @@ export default function DashboardPage() {
       </Card>
 
       <div className="widget-grid">
-        {widgets.has("prayer") ? (
-          <Card className="col-4">
+        {showWidget("prayer") ? (
+          <Card className="col-4" style={{ order: widgetOrder("prayer") }}>
             <SectionHead title="Today's prayers" action={<Link href="/salah/" className="link small">Open <Icon name="arrowRight" size={13} /></Link>} />
             {location && todayTimes ? (
               <div>
@@ -268,8 +274,8 @@ export default function DashboardPage() {
           </Card>
         ) : null}
 
-        {widgets.has("routine") ? (
-          <Card className={widgets.has("prayer") ? "col-8" : "col-12"}>
+        {showWidget("routine") ? (
+          <Card className={showWidget("prayer") ? "col-8" : "col-12"} style={{ order: widgetOrder("routine") }}>
             <SectionHead title="Daily rhythm" description="Small acts, kept with consistency." action={<Link href="/settings/" className="link small">Goals <Icon name="arrowRight" size={13} /></Link>} />
             <div className="grid grid-2 keep-2" style={{ gap: 14 }}>
               <Link href="/salah/" className="card-soft card-link">
@@ -308,8 +314,8 @@ export default function DashboardPage() {
           </Card>
         ) : null}
 
-        {widgets.has("activity") ? (
-          <Card className="col-7">
+        {showWidget("activity") ? (
+          <Card className="col-7" style={{ order: widgetOrder("activity") }}>
             <SectionHead title="Your last twelve weeks" description="Prayers, Quran, adhkar, learning and memorization in one view." />
             <div className="heatmap" role="img" aria-label="Activity heatmap for the last twelve weeks">
               {heatmap.map((cell) => <span key={cell.key} className={cn("heat-cell", cell.level > 0 && `l${cell.level}`)} title={`${cell.key}: ${cell.count} acts`} />)}
@@ -321,8 +327,8 @@ export default function DashboardPage() {
           </Card>
         ) : null}
 
-        {widgets.has("calendar") && nextEvent ? (
-          <Card className="col-5">
+        {showWidget("calendar") && nextEvent ? (
+          <Card className="col-5" style={{ order: widgetOrder("calendar") }}>
             <SectionHead title="Coming up" action={<Link href="/calendar/" className="link small">Calendar <Icon name="arrowRight" size={13} /></Link>} />
             <div className="row" style={{ alignItems: "flex-start", gap: 14 }}>
               <div className="event-date"><strong>{new Date(`${nextEvent.startDate}T12:00:00`).getDate()}</strong><span>{new Date(`${nextEvent.startDate}T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span></div>
@@ -336,8 +342,8 @@ export default function DashboardPage() {
           </Card>
         ) : null}
 
-        {widgets.has("continue") && config.features.quran !== false ? (
-          <Card className="col-6">
+        {showWidget("continue") && config.features.quran !== false ? (
+          <Card className="col-6" style={{ order: widgetOrder("continue") }}>
             <SectionHead title={quran.lastRead ? "Continue reading" : "Start your Quran journey"} action={<Link href="/quran/" className="link small">Quran <Icon name="arrowRight" size={13} /></Link>} />
             {quran.lastRead ? (
               <>
@@ -364,8 +370,8 @@ export default function DashboardPage() {
           </Card>
         ) : null}
 
-        {widgets.has("learning") && config.features.learn !== false ? (
-          <Card className="col-6">
+        {showWidget("learning") && config.features.learn !== false ? (
+          <Card className="col-6" style={{ order: widgetOrder("learning") }}>
             <SectionHead title="A lesson for today" action={<Link href="/learn/" className="link small">All lessons <Icon name="arrowRight" size={13} /></Link>} />
             <div className="row" style={{ alignItems: "flex-start", gap: 13 }}>
               <span className="routine-icon"><Icon name="lamp" /></span>
@@ -380,8 +386,8 @@ export default function DashboardPage() {
           </Card>
         ) : null}
 
-        {widgets.has("library") ? (
-          <Card className="col-12">
+        {showWidget("library") ? (
+          <Card className="col-12" style={{ order: widgetOrder("library") }}>
             <SectionHead title="From your library" description={`${library.saved.length} saved ${library.saved.length === 1 ? "item" : "items"}, ${library.folders.length} ${library.folders.length === 1 ? "folder" : "folders"}.`} action={<Link href="/library/" className="link small">Open library <Icon name="arrowRight" size={13} /></Link>} />
             {library.saved.length === 0 ? (
               <div className="empty" style={{ padding: "24px 16px" }}>

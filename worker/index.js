@@ -40,6 +40,7 @@ function normalizeConfig(raw) {
   if (!raw || typeof raw !== "object") return { error: "Config must be an object." };
   const announcement = raw.announcement && typeof raw.announcement === "object" ? raw.announcement : {};
   const updateNotice = raw.updateNotice && typeof raw.updateNotice === "object" ? raw.updateNotice : {};
+  const design = raw.design && typeof raw.design === "object" ? raw.design : {};
   const home = raw.home && typeof raw.home === "object" ? raw.home : {};
   const features = raw.features && typeof raw.features === "object" ? raw.features : {};
   const download = raw.download && typeof raw.download === "object" ? raw.download : {};
@@ -61,6 +62,16 @@ function normalizeConfig(raw) {
   if (!/^[0-9A-Za-z._-]+$/.test(noticeVersion)) return { error: "Update notice version may only contain letters, numbers, dots, dashes and underscores." };
   if (noticeActive && noticeMessage.length < 2) return { error: "Update notification message is required when it is on." };
   const noticeHref = safeLink(updateNotice.href) || "/download/";
+  const paletteIds = ["emerald", "midnight", "sand", "rose", "ocean", "custom"];
+  const palette = paletteIds.includes(design.palette) ? design.palette : "emerald";
+  const hexColor = (value, fallback) => (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim().toLowerCase() : fallback);
+  const widgetIds = ["prayer", "routine", "activity", "calendar", "continue", "learning", "library"];
+  const orderRaw = Array.isArray(design.homeOrder) ? design.homeOrder : [];
+  const homeOrder = [...new Set([...orderRaw.filter((id) => widgetIds.includes(id)), ...widgetIds])];
+  const hiddenRaw = Array.isArray(design.homeHidden) ? design.homeHidden : [];
+  const homeHidden = [...new Set(hiddenRaw.filter((id) => widgetIds.includes(id)))];
+  const radiusRaw = Number(design.radius);
+  const radius = Number.isFinite(radiusRaw) ? Math.max(12, Math.min(28, Math.round(radiusRaw))) : 24;
   const releaseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(download.releaseDate || "")) ? String(download.releaseDate) : "";
   const sizeBytes = Math.max(0, Math.min(500 * 1024 * 1024, Math.floor(Number(download.sizeBytes) || 0)));
   const apkUrl = safeLink(download.apkUrl) || `/downloads/deen-${version}.apk`;
@@ -86,6 +97,14 @@ function normalizeConfig(raw) {
         version: noticeVersion,
         message: noticeMessage,
         href: noticeHref,
+      },
+      design: {
+        palette,
+        brand: hexColor(design.brand, "#104a3d"),
+        gold: hexColor(design.gold, "#b48336"),
+        radius,
+        homeOrder,
+        homeHidden,
       },
       home: {
         heroLine: cleanText(home.heroLine, 160) || "Read, listen and remember, one calm step at a time.",
@@ -182,6 +201,31 @@ async function publishConfig(env, config, deploy) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/config" && (request.method === "GET" || request.method === "HEAD")) {
+      if (!env.ASSETS) return json({ error: "Config is not available." }, 503);
+      const response = await env.ASSETS.fetch(new Request(new URL("/app-config.json", url.origin).toString()));
+      const text = await response.text();
+      return new Response(request.method === "HEAD" ? null : text, {
+        status: response.ok ? 200 : 502,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": "*",
+        },
+      });
+    }
+
+    if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        },
+      });
+    }
 
     if (url.pathname === "/api/health") {
       return json({ ok: true, studio: Boolean(env.ADMIN_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), workflow: Boolean(env.GITHUB_ACTIONS_WORKFLOW) });

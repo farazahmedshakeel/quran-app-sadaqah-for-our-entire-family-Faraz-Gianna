@@ -2,11 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { APP_RELEASE_DATE, APP_VERSION } from "./constants";
+import { DEFAULT_DESIGN, normalizeDesign, type DesignConfig } from "./design";
+import { isNativePlatform } from "./speech";
+
+export const LIVE_CONFIG_URL = "https://deen.obiz.workers.dev/api/config";
+
+function configEndpoint(): string {
+  return typeof window !== "undefined" && isNativePlatform() ? LIVE_CONFIG_URL : "/app-config.json";
+}
 
 export interface AppConfig {
   updatedAt: string;
   announcement: { active: boolean; text: string; href: string; label: string };
   updateNotice: { active: boolean; version: string; message: string; href: string };
+  design: DesignConfig;
   home: { heroLine: string; featuredLessonId: string };
   features: Record<string, boolean>;
   download: {
@@ -38,6 +47,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   updatedAt: "",
   announcement: { active: false, text: "", href: "/download/", label: "Open" },
   updateNotice: { active: false, version: APP_VERSION, message: "", href: "/download/" },
+  design: DEFAULT_DESIGN,
   home: { heroLine: "Read, listen and remember, one calm step at a time.", featuredLessonId: "aqeedah-foundations" },
   features: DEFAULT_FEATURES,
   download: {
@@ -62,6 +72,7 @@ function mergeConfig(raw: Partial<AppConfig> | null | undefined): AppConfig {
     ...raw,
     announcement: { ...DEFAULT_APP_CONFIG.announcement, ...(raw?.announcement || {}) },
     updateNotice: { ...DEFAULT_APP_CONFIG.updateNotice, ...(raw?.updateNotice || {}) },
+    design: normalizeDesign(raw?.design),
     home: { ...DEFAULT_APP_CONFIG.home, ...(raw?.home || {}) },
     features: { ...DEFAULT_FEATURES, ...(raw?.features || {}) },
     download: { ...DEFAULT_APP_CONFIG.download, ...(raw?.download || {}), notes: raw?.download?.notes || DEFAULT_APP_CONFIG.download.notes },
@@ -95,7 +106,7 @@ export async function fetchAppConfig(force = false): Promise<AppConfig> {
   }
   if (cached && !force) return cached;
   if (inflight) return inflight;
-  inflight = fetch("/app-config.json", { cache: "no-store" })
+  inflight = fetch(configEndpoint(), { cache: "no-store" })
     .then(async (response) => {
       if (!response.ok) throw new Error("Config not available");
       return mergeConfig((await response.json()) as Partial<AppConfig>);
@@ -103,6 +114,8 @@ export async function fetchAppConfig(force = false): Promise<AppConfig> {
     .catch(() => DEFAULT_APP_CONFIG)
     .then((config) => {
       cached = config;
+      inflight = null;
+      listeners.forEach((listener) => listener(config));
       return config;
     });
   return inflight;

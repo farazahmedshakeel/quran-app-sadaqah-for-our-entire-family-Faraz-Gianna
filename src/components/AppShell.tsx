@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { useAppStore, useHydrated } from "@/lib/store";
 import { useOnline } from "@/lib/hooks";
 import { useAppConfig } from "@/lib/config";
+import { resolveDesignVars } from "@/lib/design";
 import { getHijriParts } from "@/lib/calendar";
 import { formatDate, cn } from "@/lib/utils";
 import { BrandMark } from "./Brand";
@@ -83,11 +84,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       root.dataset.theme = effective;
       root.style.colorScheme = effective;
       root.dataset.motion = settings.reduceMotion ? "reduced" : "";
+      const vars = resolveDesignVars(config.design, effective);
+      for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
     };
     apply();
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
-  }, [settings.theme, settings.reduceMotion]);
+  }, [settings.theme, settings.reduceMotion, config.design]);
 
   useEffect(() => {
     setSheetOpen(false);

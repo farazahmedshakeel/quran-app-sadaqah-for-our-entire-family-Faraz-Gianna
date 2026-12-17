@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { SavedItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Icon, type IconName } from "./Icon";
 import { LoadingMark, Ornament } from "./Brand";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type Variant = "primary" | "secondary" | "ghost" | "gold" | "danger";
 export function Button({
@@ -50,12 +53,71 @@ export function Button({
 }
 
 export function Tooltip({ label, children, side = "top", className }: { label: string; children: ReactNode; side?: "top" | "right"; className?: string }) {
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  const bubbleRef = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; placement: "top" | "bottom" } | null>(null);
+
+  const update = () => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const bubble = bubbleRef.current;
+    const width = bubble?.offsetWidth || Math.min(220, Math.max(90, label.length * 7 + 18));
+    const height = bubble?.offsetHeight || 30;
+    const gap = 9;
+    let placement: "top" | "bottom" = "top";
+    let top = rect.top - height - gap;
+    if (top < 8) {
+      placement = "bottom";
+      top = rect.bottom + gap;
+    }
+    if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - height - 8);
+    let left = rect.left + rect.width / 2 - width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+    setCoords({ top, left, placement });
+  };
+
+  useIsomorphicLayoutEffect(() => {
+    if (open) update();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, label]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onMove = () => update();
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+    return () => {
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, label]);
+
   return (
-    <span className={cn("tip", side === "right" && "right", className)}>
+    <span
+      ref={triggerRef}
+      className={cn("tip", side === "right" && "right", className)}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
       {children}
-      <span role="tooltip" className="tip-bubble">
-        {label}
-      </span>
+      {open && typeof document !== "undefined"
+        ? createPortal(
+            <span
+              ref={bubbleRef}
+              role="tooltip"
+              className={cn("tip-bubble", coords?.placement || "top")}
+              style={coords ? { top: coords.top, left: coords.left } : { top: -9999, left: -9999 }}
+            >
+              {label}
+            </span>,
+            document.body,
+          )
+        : null}
     </span>
   );
 }

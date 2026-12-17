@@ -24,6 +24,7 @@ const paths: Record<string, ReactNode> = {
   chevronRight: <><path d="m9 5 7 7-7 7" /></>,
   chevronLeft: <><path d="m15 5-7 7 7 7" /></>,
   chevronDown: <><path d="m5 9 7 7 7-7" /></>,
+  chevronUp: <><path d="m5 15 7-7 7 7" /></>,
   arrowRight: <><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5" /></>,
   arrowLeft: <><path d="M19.5 12h-15M10 6.5 4.5 12l5.5 5.5" /></>,
   check: <><path d="m4.5 12.5 5 5 10-11" /></>,
