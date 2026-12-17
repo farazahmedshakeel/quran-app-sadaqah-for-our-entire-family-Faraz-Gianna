@@ -38,6 +38,8 @@ const FEATURE_LABELS: { key: string; label: string; note: string }[] = [
 
 interface PublishResult {
   ok?: boolean;
+  updatedAt?: string;
+  stale?: boolean;
   commit?: string | null;
   commitUrl?: string | null;
   deployTriggered?: boolean;
@@ -243,8 +245,9 @@ export default function AdminPage() {
     toast.show("Draft removed. The live config is loaded again.");
   };
 
-  const publish = async () => {
+  const publish = async (announcementPatch?: Partial<AppConfig["announcement"]>) => {
     const payload = buildPayload();
+    if (announcementPatch) payload.announcement = { ...payload.announcement, ...announcementPatch };
     const error = validateForm(payload);
     if (error) {
       setFormError(error);
@@ -262,7 +265,7 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminKey.trim()}` },
-        body: JSON.stringify({ config: payload, deploy }),
+        body: JSON.stringify({ config: payload, deploy, baseUpdatedAt: form.updatedAt || undefined }),
       });
       let data: PublishResult;
       try {
@@ -273,12 +276,13 @@ export default function AdminPage() {
       if (!response.ok) {
         setResult(data);
         toast.show(data.error || "Publishing did not complete.");
+        if (response.status === 409) void discardDraft();
         return;
       }
       setResult(data);
       setPreviewConfig(null);
       setHasPreview(false);
-      setForm({ ...payload, updatedAt: new Date().toISOString() });
+      setForm({ ...payload, updatedAt: data.updatedAt || new Date().toISOString() });
       toast.show(data.deployTriggered ? "Published. Deploy workflow started." : "Published. The deploy workflow will pick it up from the commit.");
     } catch {
       const failure = { error: "The Studio service could not be reached. Check your connection and try again." };
@@ -309,7 +313,7 @@ export default function AdminPage() {
       const response = await fetch("/api/admin/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminKey.trim()}` },
-        body: JSON.stringify({ config: payload, deploy: true }),
+        body: JSON.stringify({ config: payload, deploy: true, baseUpdatedAt: form.updatedAt || undefined }),
       });
       let data: PublishResult;
       try {
@@ -320,12 +324,13 @@ export default function AdminPage() {
       if (!response.ok) {
         setResult(data);
         toast.show(data.error || "The update notification was not sent.");
+        if (response.status === 409) void discardDraft();
         return;
       }
       setResult(data);
       setPreviewConfig(null);
       setHasPreview(false);
-      setForm({ ...payload, updatedAt: new Date().toISOString() });
+      setForm({ ...payload, updatedAt: data.updatedAt || new Date().toISOString() });
       toast.show("Update notification sent. Installed apps show it on next launch or resume.");
     } catch {
       const failure = { error: "The Studio service could not be reached. Check your connection and try again." };
@@ -456,7 +461,8 @@ export default function AdminPage() {
               <p className="tiny muted">Use a path such as /download/ or /calendar/, or a full https link. Other links are rejected when publishing.</p>
               <div className="row-wrap" style={{ marginTop: 4 }}>
                 <Button variant="primary" size="sm" icon="rocket" loading={publishing} onClick={() => void publish()}>Publish announcement</Button>
-                <span className="tiny muted">Online users see the pop up card now. The top bar appears after the deploy finishes.</span>
+                {form.announcement.active ? <Button variant="ghost" size="sm" icon="close" loading={publishing} onClick={() => void publish({ active: false })}>Turn off announcement</Button> : null}
+                <span className="tiny muted">{form.announcement.active ? "Online users see the pop up card now. The top bar appears after the deploy finishes." : "The announcement is off. Online users do not see a pop up card."}</span>
               </div>
             </div>
           </Card>

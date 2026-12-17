@@ -158,20 +158,31 @@ function toBase64(text) {
   return btoa(binary);
 }
 
-async function publishConfig(env, config, deploy) {
+async function publishConfig(env, config, deploy, baseUpdatedAt) {
   const repo = env.GITHUB_REPO;
   const branch = env.GITHUB_BRANCH || "main";
   const path = env.CONFIG_PATH || "public/app-config.json";
   const api = `https://api.github.com/repos/${repo}/contents/${path}`;
 
   let sha;
+  let currentUpdatedAt = null;
   const current = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers: githubHeaders(env) });
   if (current.ok) {
     const existing = await current.json();
     sha = existing.sha;
+    if (existing.content) {
+      try {
+        currentUpdatedAt = JSON.parse(atob(existing.content.replace(/\n/g, ""))).updatedAt || null;
+      } catch {
+        currentUpdatedAt = null;
+      }
+    }
   } else if (current.status !== 404) {
     const detail = await current.text();
     return { status: 502, body: { error: `GitHub refused the config lookup (${current.status}). Check the token and repository settings.`, detail: detail.slice(0, 300) } };
+  }
+  if (baseUpdatedAt && currentUpdatedAt && baseUpdatedAt !== currentUpdatedAt) {
+    return { status: 409, body: { error: "These settings changed somewhere else, for example in another Studio tab. Reload Studio to get the newest settings, then publish again.", stale: true, currentUpdatedAt } };
   }
 
   const content = `${JSON.stringify(config, null, 2)}\n`;
@@ -193,6 +204,7 @@ async function publishConfig(env, config, deploy) {
   const saved = await put.json();
   const result = {
     ok: true,
+    updatedAt: config.updatedAt,
     commit: saved.commit?.sha || null,
     commitUrl: saved.commit?.html_url || null,
     deployTriggered: false,
@@ -445,7 +457,7 @@ export default {
       if (url.pathname === "/api/admin/publish") {
         const normalized = normalizeConfig(body?.config);
         if (normalized.error) return json({ error: normalized.error }, 400);
-        const result = await publishConfig(env, normalized.config, body?.deploy !== false);
+        const result = await publishConfig(env, normalized.config, body?.deploy !== false, cleanText(body?.baseUpdatedAt, 64));
         if (result.status === 200) result.body.realtime = await broadcastAnnouncement(env, normalized.config);
         return json(result.body, result.status);
       }
