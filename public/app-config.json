@@ -17,15 +17,7 @@
     "brand": "#104a3d",
     "gold": "#b48336",
     "radius": 24,
-    "homeOrder": [
-      "prayer",
-      "routine",
-      "activity",
-      "calendar",
-      "continue",
-      "learning",
-      "library"
-    ],
+        "homeOrder": ["slideshow", "prayer", "routine", "activity", "calendar", "continue", "learning", "library"],
     "homeHidden": []
   },
   "home": {

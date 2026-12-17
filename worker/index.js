@@ -65,7 +65,7 @@ function normalizeConfig(raw) {
   const paletteIds = ["emerald", "midnight", "sand", "rose", "ocean", "custom"];
   const palette = paletteIds.includes(design.palette) ? design.palette : "emerald";
   const hexColor = (value, fallback) => (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim().toLowerCase() : fallback);
-  const widgetIds = ["prayer", "routine", "activity", "calendar", "continue", "learning", "library"];
+  const widgetIds = ["slideshow", "prayer", "routine", "activity", "calendar", "continue", "learning", "library"];
   const orderRaw = Array.isArray(design.homeOrder) ? design.homeOrder : [];
   const homeOrder = [...new Set([...orderRaw.filter((id) => widgetIds.includes(id)), ...widgetIds])];
   const hiddenRaw = Array.isArray(design.homeHidden) ? design.homeHidden : [];

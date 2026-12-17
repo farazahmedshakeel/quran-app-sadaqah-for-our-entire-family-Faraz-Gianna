@@ -967,3 +967,39 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
 @media (min-width: 981px) {
   .sticky-side { max-height: calc(100vh - 100px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 }
+
+/* Home slideshow widget */
+.slideshow { display: flex; flex-direction: column; gap: 12px; }
+.slideshow-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.slideshow-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brand-2); }
+.slideshow-controls { display: flex; gap: 4px; }
+.slideshow-controls button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+.slideshow-controls button:hover { color: var(--brand-2); border-color: var(--brand-3); }
+.slideshow-stage { position: relative; min-height: 190px; display: flex; align-items: center; }
+.slideshow-slide { width: 100%; display: flex; flex-direction: column; gap: 8px; animation: slideshowIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes slideshowIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
+.slideshow-split { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.slideshow-kicker { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.slideshow-prayer-name { font-family: var(--font-display); font-size: 2rem; line-height: 1.1; color: var(--ink); }
+.slideshow-prayer-time { font-size: 1rem; font-weight: 700; color: var(--brand-2); margin: 4px 0 2px; }
+.slideshow-count { text-align: center; padding: 12px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2); }
+.slideshow-count strong { display: block; font-family: var(--font-display); font-size: 1.5rem; color: var(--brand-2); }
+.slideshow-count small { font-size: 0.68rem; color: var(--muted); }
+.slideshow-dhikr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.slideshow-ar { font-family: var(--font-arabic); font-size: 1.55rem; line-height: 2; color: var(--ink); direction: rtl; text-align: right; overflow-wrap: anywhere; }
+.slideshow-translit { font-size: 0.82rem; color: var(--brand-2); font-weight: 600; line-height: 1.5; }
+.slideshow-trans { font-size: 0.86rem; color: var(--ink-2); line-height: 1.55; }
+.slideshow-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.slideshow-time-row { display: flex; flex-direction: column; gap: 2px; padding: 9px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); text-align: center; }
+.slideshow-time-row span { font-size: 0.68rem; color: var(--muted); font-weight: 650; }
+.slideshow-time-row strong { font-size: 0.78rem; color: var(--ink); }
+.slideshow-time-row.next { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 12%, var(--surface)); }
+.slideshow-time-row.next strong { color: var(--gold-strong); }
+.slideshow-dots { display: flex; justify-content: center; gap: 5px; }
+.slideshow-dot { width: 7px; height: 7px; padding: 0; border-radius: 999px; border: 0; background: var(--line-strong); transition: width 0.2s ease, background 0.2s ease; }
+.slideshow-dot.active { width: 22px; background: var(--brand-2); }
+@media (max-width: 560px) {
+  .slideshow-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slideshow-prayer-name { font-size: 1.6rem; }
+  .slideshow-stage { min-height: 220px; }
+}

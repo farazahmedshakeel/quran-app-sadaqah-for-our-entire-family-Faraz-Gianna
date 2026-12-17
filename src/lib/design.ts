@@ -10,6 +10,7 @@ export interface DesignConfig {
 }
 
 export const HOME_WIDGETS: { id: string; name: string; icon: IconName; note: string }[] = [
+  { id: "slideshow", name: "Slideshow", icon: "layers", note: "Random adhkar, next prayer, times and calendar." },
   { id: "prayer", name: "Today's prayers", icon: "prayer", note: "Prayer times and status." },
   { id: "routine", name: "Daily rhythm", icon: "beads", note: "Prayer, Quran, adhkar and hifz goals." },
   { id: "activity", name: "Your last twelve weeks", icon: "flame", note: "Worship activity heatmap." },

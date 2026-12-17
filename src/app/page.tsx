@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BrandMark, GeometricBand, HeroPattern, Ornament } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icon";
+import { HomeSlideshow } from "@/components/HomeSlideshow";
 import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { Badge, Button, Card, Modal, ProgressBar, SectionHead, Skeleton, Toggle, Tooltip } from "@/components/ui";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
@@ -272,6 +273,20 @@ export default function DashboardPage() {
       </Card>
 
       <div className="widget-grid">
+        {showWidget("slideshow") ? (
+          <Card className="col-12 slideshow-card" style={{ order: widgetOrder("slideshow") }}>
+            <HomeSlideshow
+              location={location}
+              next={next}
+              todayTimes={todayTimes}
+              timeZone={timeZone}
+              hijriText={hijri.formatted}
+              nextEvent={nextEvent}
+              eventDays={eventDays}
+            />
+          </Card>
+        ) : null}
+
         {showWidget("prayer") ? (
           <Card className="col-4" style={{ order: widgetOrder("prayer") }}>
             <SectionHead title="Today's prayers" action={<Link href="/salah/" className="link small">Open <Icon name="arrowRight" size={13} /></Link>} />

@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhkarReminders: false,
   morningTime: "06:30",
   eveningTime: "18:30",
-  dashboardWidgets: ["prayer", "routine", "activity", "calendar", "library", "continue", "learning"],
+  dashboardWidgets: ["slideshow", "prayer", "routine", "activity", "calendar", "library", "continue", "learning"],
   hijriOffset: 0,
   reduceMotion: false,
 };
@@ -435,9 +435,19 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: "deen-state-v1",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
+      migrate: (persisted: unknown, version: number) => {
+        const state = (persisted || {}) as Partial<AppStore>;
+        if (version < 2 && state.settings && Array.isArray(state.settings.dashboardWidgets) && !state.settings.dashboardWidgets.includes("slideshow")) {
+          return {
+            ...state,
+            settings: { ...state.settings, dashboardWidgets: ["slideshow", ...state.settings.dashboardWidgets] },
+          };
+        }
+        return state as AppStore;
+      },
     },
   ),
 );

@@ -159,7 +159,9 @@ export function AdminPhonePreview({
                 label={`Edit ${widget.name} card`}
               >
                 <div className="phone-card-head"><strong>{widget.name}</strong><span>Open</span></div>
-                {widget.id === "prayer" ? (
+                {widget.id === "slideshow" ? (
+                  <><p>Random adhkar and prayer times rotate here.</p><div className="phone-progress"><span style={{ width: "55%" }} /></div></>
+                ) : widget.id === "prayer" ? (
                   <div>
                     {PRAYERS.slice(0, 3).map((prayer) => (
                       <div className="phone-prayer-row" key={prayer.key}><span>{prayer.name}</span><span>--:--</span></div>
