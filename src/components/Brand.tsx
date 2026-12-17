@@ -25,7 +25,6 @@ export function BrandMark({ size = 44, className, tone = "dark" }: { size?: numb
       </defs>
       <rect x="2" y="2" width="60" height="60" rx="19" fill={`url(#${bg})`} />
       <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="18.25" fill="none" stroke={`url(#${gold})`} strokeOpacity=".55" strokeWidth="1.5" />
-      <path d="M32 8.5 38.2 15 47 16.2 48.2 25 54.8 32 48.2 39 47 47.8 38.2 49 32 55.5 25.8 49 17 47.8 15.8 39 9.2 32 15.8 25 17 16.2 25.8 15Z" fill="none" stroke={`url(#${gold})`} strokeOpacity=".42" strokeWidth="1.2" strokeLinejoin="round" />
       <path d="M22.8 43.5V29.2c0-5.2 4-9.3 9.2-9.3s9.2 4.1 9.2 9.3v14.3" fill="none" stroke={`url(#${gold})`} strokeWidth="2.6" strokeLinecap="round" />
       <path d="M17.8 43.2c4.9-1.9 9.8-1.5 14.2 1.1 4.4-2.6 9.3-3 14.2-1.1" fill="none" stroke={tone === "dark" ? "#fbf3e3" : "#104a3d"} strokeWidth="2.5" strokeLinecap="round" />
       <path d="M32 44.3v6.9" stroke={tone === "dark" ? "#fbf3e3" : "#104a3d"} strokeWidth="1.7" strokeLinecap="round" />
@@ -69,7 +68,7 @@ export function DeenMonogram({ size = 512 }: { size?: number }) {
 export function Ornament({ size = 26, className, style }: { size?: number; className?: string; style?: CSSProperties }) {
   return (
     <svg viewBox="0 0 32 32" width={size} height={size} className={className} style={{ width: size, height: size, ...style }} aria-hidden="true" focusable="false">
-      <path d="M16 2.5 19.4 9.2 26.6 7.5 24.9 14.7 31.5 18.1 26.4 23 28 30 21 28.2 17.2 31.5 14.8 27.4 8.3 28.7 10.5 21.5 4.2 17.2 9.6 12.6 8.4 5.4 15.1 8.2Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" transform="translate(0.9 1.05) scale(0.96)" />
+      <path d="M16 2.5 19.64 7.22 25.55 6.45 24.78 12.36 29.5 16 24.78 19.64 25.55 25.55 19.64 24.78 16 29.5 12.36 24.78 6.45 25.55 7.22 19.64 2.5 16 7.22 12.36 6.45 6.45 12.36 7.22Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
       <rect x="12.2" y="12.2" width="7.6" height="7.6" rx="1.4" transform="rotate(45 16 16)" fill="currentColor" opacity=".8" />
     </svg>
   );

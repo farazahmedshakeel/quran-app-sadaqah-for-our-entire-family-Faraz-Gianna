@@ -361,6 +361,7 @@ export function AdminPhonePreview({
               <label className="field">
                 <span className="label">Message</span>
                 <input className="input" value={config.announcement.text} onChange={(event) => onChangeAnnouncement({ text: event.target.value })} maxLength={200} disabled={!config.announcement.active} placeholder="Short message at the top of every page" />
+                <span className="tiny muted">Publishing sends this text as a live pop up card to online users now.</span>
               </label>
               <label className="field">
                 <span className="label">Link</span>

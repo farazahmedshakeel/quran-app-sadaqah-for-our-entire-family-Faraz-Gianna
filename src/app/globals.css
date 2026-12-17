@@ -998,3 +998,18 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
 .logo-preset:hover { border-color: var(--brand-3); }
 .logo-preset.active { border-color: var(--brand-2); background: var(--brand-soft); color: var(--brand-2); }
 .logo-preset .brand-mark { filter: none; }
+
+/* Simple first-run name prompt and live announcement card */
+.name-gate-backdrop { z-index: 140; padding: 18px; }
+.name-gate { width: min(420px, 100%); padding: 24px 22px 20px; }
+.name-gate-title { text-align: center; font-size: 1.5rem; line-height: 1.25; margin: 0 0 16px; }
+.announce-live-backdrop { z-index: 138; padding: 18px; }
+.announce-live-card { width: min(430px, 100%); padding: 18px 18px 18px; border-radius: 24px; border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line)); background: var(--surface); color: var(--ink); box-shadow: 0 26px 70px -24px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.06); animation: announceIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes announceIn { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.announce-live-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.announce-live-head strong { flex: 1; font-family: var(--font-display); font-size: 1.1rem; line-height: 1.2; color: var(--ink); }
+.announce-live-icon { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--gold-soft); color: var(--gold-strong); }
+.announce-live-close { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); display: grid; place-items: center; flex: none; }
+.announce-live-text { font-size: 0.92rem; line-height: 1.6; color: var(--ink-2); margin: 0; overflow-wrap: anywhere; }
+.announce-live-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+@media (max-width: 560px) { .name-gate { padding: 22px 18px 18px; } .announce-live-card { padding: 16px; } }

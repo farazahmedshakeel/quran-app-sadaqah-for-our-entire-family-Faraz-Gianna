@@ -13,6 +13,7 @@ import { BrandLogo } from "./Brand";
 import { Icon, type IconName } from "./Icon";
 import { HomeWidgetSync } from "./HomeWidgetSync";
 import { NameGate } from "./NameGate";
+import { AnnouncementLive } from "./AnnouncementLive";
 import { ReminderEngine } from "./ReminderEngine";
 import { RewardProvider } from "@/lib/rewards";
 import { UpdateNotifier } from "./UpdateNotifier";
@@ -347,6 +348,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ReminderEngine />
       <HomeWidgetSync />
       <NameGate />
+      <AnnouncementLive />
     </div>
     </RewardProvider>
   );

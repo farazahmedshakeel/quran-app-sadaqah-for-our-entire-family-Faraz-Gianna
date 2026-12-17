@@ -9,6 +9,8 @@
  *   GITHUB_ACTIONS_WORKFLOW Optional, for example deploy.yml (triggered after publishing)
  */
 
+import { DurableObject } from "cloudflare:workers";
+
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
 function json(data, status = 200) {
@@ -213,6 +215,126 @@ async function publishConfig(env, config, deploy) {
   return { status: 200, body: result };
 }
 
+/** Holds live announcement connections and pushes each new announcement to every online user. */
+export class AnnouncementRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.clients = new Set();
+    this.pingTimer = null;
+  }
+
+  removeClient(client) {
+    this.clients.delete(client);
+    try {
+      client.writer.close();
+    } catch {
+      /* stream already closed */
+    }
+    if (this.clients.size === 0 && this.pingTimer) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = null;
+    }
+  }
+
+  startPing() {
+    if (this.pingTimer) return;
+    this.pingTimer = setInterval(() => {
+      for (const client of [...this.clients]) {
+        client.writer.write(": keep-alive\n\n").catch(() => this.removeClient(client));
+      }
+    }, 20000);
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/publish" && request.method === "POST") {
+      let data;
+      try {
+        data = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON." }, 400);
+      }
+      const latest = {
+        id: cleanText(data?.id, 64) || String(Date.now()),
+        active: Boolean(data?.active),
+        text: cleanText(data?.text, 200),
+        href: safeLink(data?.href),
+        label: cleanText(data?.label, 28) || "Open",
+      };
+      await this.ctx.storage.put("latest", latest);
+      const frame = `event: announcement\ndata: ${JSON.stringify(latest)}\n\n`;
+      for (const client of [...this.clients]) {
+        try {
+          await client.writer.write(frame);
+        } catch {
+          this.removeClient(client);
+        }
+      }
+      return json({ ok: true, clients: this.clients.size });
+    }
+
+    if (url.pathname === "/latest" && request.method === "GET") {
+      const latest = (await this.ctx.storage.get("latest")) || null;
+      return json({ announcement: latest });
+    }
+
+    if (url.pathname === "/connect" && request.method === "GET") {
+      const encoder = new TextEncoder();
+      const { readable, writable } = new TransformStream();
+      const writer = writable.getWriter();
+      const client = { writer };
+      this.clients.add(client);
+      this.startPing();
+      void (async () => {
+        try {
+          const latest = await this.ctx.storage.get("latest");
+          if (latest) {
+            await writer.write(encoder.encode(`event: announcement\ndata: ${JSON.stringify(latest)}\n\n`));
+          } else {
+            await writer.write(encoder.encode(": connected\n\n"));
+          }
+        } catch {
+          this.removeClient(client);
+        }
+      })();
+      return new Response(readable, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "Connection": "keep-alive",
+          "Access-Control-Allow-Origin": "*",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
+
+    return json({ error: "Not found." }, 404);
+  }
+}
+
+async function broadcastAnnouncement(env, config) {
+  if (!env.REALTIME) return { ok: false, reason: "Realtime binding is not available." };
+  try {
+    const stub = env.REALTIME.get(env.REALTIME.idFromName("deen-announcements"));
+    const announcement = config.announcement || {};
+    const response = await stub.fetch("https://realtime/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: config.updatedAt,
+        active: Boolean(announcement.active),
+        text: announcement.text || "",
+        href: announcement.href || "",
+        label: announcement.label || "Open",
+      }),
+    });
+    return response.ok ? await response.json() : { ok: false, reason: `Realtime returned ${response.status}.` };
+  } catch {
+    return { ok: false, reason: "Realtime broadcast failed." };
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -243,7 +365,24 @@ export default {
     }
 
     if (url.pathname === "/api/health") {
-      return json({ ok: true, studio: Boolean(env.ADMIN_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), workflow: Boolean(env.GITHUB_ACTIONS_WORKFLOW) });
+      return json({ ok: true, studio: Boolean(env.ADMIN_KEY), github: Boolean(env.GITHUB_TOKEN && env.GITHUB_REPO), workflow: Boolean(env.GITHUB_ACTIONS_WORKFLOW), realtime: Boolean(env.REALTIME) });
+    }
+
+    if (url.pathname === "/api/realtime" && request.method === "GET") {
+      if (!env.REALTIME) return json({ error: "Realtime announcements are not available." }, 503);
+      const stub = env.REALTIME.get(env.REALTIME.idFromName("deen-announcements"));
+      const target = new URL("/connect", "https://realtime");
+      return stub.fetch(new Request(target, request));
+    }
+
+    if (url.pathname === "/api/announcement" && request.method === "GET") {
+      if (!env.REALTIME) return json({ announcement: null }, 200);
+      const stub = env.REALTIME.get(env.REALTIME.idFromName("deen-announcements"));
+      const response = await stub.fetch("https://realtime/latest");
+      return new Response(await response.text(), {
+        status: response.ok ? 200 : 502,
+        headers: { ...JSON_HEADERS, "Access-Control-Allow-Origin": "*" },
+      });
     }
 
     if (url.pathname === "/api/admin/verify") {
@@ -307,6 +446,7 @@ export default {
         const normalized = normalizeConfig(body?.config);
         if (normalized.error) return json({ error: normalized.error }, 400);
         const result = await publishConfig(env, normalized.config, body?.deploy !== false);
+        if (result.status === 200) result.body.realtime = await broadcastAnnouncement(env, normalized.config);
         return json(result.body, result.status);
       }
 

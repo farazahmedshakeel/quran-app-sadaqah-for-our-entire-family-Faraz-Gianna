@@ -433,7 +433,7 @@ export default function AdminPage() {
       <div className="studio-grid">
         <div className="stack" style={{ gap: 18 }}>
           <Card>
-            <SectionHead title="Announcement bar" description="A short line at the top of every page. Keep it off when there is nothing important to say." />
+            <SectionHead title="Announcement" description="A short line at the top of every page. Publish to send it as a live pop up card to online users right away." />
             <div className="setting-row" style={{ paddingTop: 0 }}>
               <div className="meta"><strong>Show the announcement</strong><small>Visitors can dismiss it for their current visit.</small></div>
               <Toggle checked={form.announcement.active} onChange={(checked) => setAnnouncement({ active: checked })} label="Show announcement" />
@@ -454,6 +454,10 @@ export default function AdminPage() {
                 </label>
               </div>
               <p className="tiny muted">Use a path such as /download/ or /calendar/, or a full https link. Other links are rejected when publishing.</p>
+              <div className="row-wrap" style={{ marginTop: 4 }}>
+                <Button variant="primary" size="sm" icon="rocket" loading={publishing} onClick={() => void publish()}>Publish announcement</Button>
+                <span className="tiny muted">Online users see the pop up card now. The top bar appears after the deploy finishes.</span>
+              </div>
             </div>
           </Card>
 
