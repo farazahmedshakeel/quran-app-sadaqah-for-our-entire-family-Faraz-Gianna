@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T01:04:32.276Z",
+  "updatedAt": "2026-12-17T01:21:58.384Z",
   "announcement": {
     "active": false,
     "text": "",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.2",
-    "message": "Deen 1.0.2 is ready with a smoother splash screen, a quick adhkar counter, missed prayer tracking and update notices.",
+    "version": "1.0.3",
+    "message": "Deen 1.0.3 is ready with a new design studio, live theme colors and a smoother app screen.",
     "href": "/download/"
   },
   "design": {
@@ -17,7 +17,15 @@
     "brand": "#104a3d",
     "gold": "#b48336",
     "radius": 24,
-    "homeOrder": ["prayer", "routine", "activity", "calendar", "continue", "learning", "library"],
+    "homeOrder": [
+      "prayer",
+      "routine",
+      "activity",
+      "calendar",
+      "continue",
+      "learning",
+      "library"
+    ],
     "homeHidden": []
   },
   "home": {
@@ -38,18 +46,18 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.2",
+    "version": "1.0.3",
     "releaseDate": "2026-12-17",
-    "sizeBytes": 21255594,
+    "sizeBytes": 21259798,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.2.apk",
-    "sha256": "0f6d3e640b56b35839d02d13fce6f810840c674f4abade75b8ca6f716dd7d160",
+    "apkUrl": "/downloads/deen-1.0.3.apk",
+    "sha256": "257450f132cde026c464b5a0d0a75b8e6e555c7bf9e0e8a40ca4a4cf5b8e1b3b",
     "notes": [
-      "Smooth vector splash and loading animation.",
-      "Quick adhkar counter on the main screen.",
-      "Register missed prayers and mark them as made up.",
-      "Update notifications sent from Deen Studio.",
-      "Build and release new APKs from Deen Studio."
+      "Live design controls in Deen Studio: palettes, custom colors, corner roundness and card order.",
+      "Android preview screen in Studio that changes as you edit.",
+      "Tooltips now stay inside the screen.",
+      "New slim sidebar scrollbar.",
+      "Installed apps read the live config so future design changes arrive without a new APK."
     ]
   }
 }
