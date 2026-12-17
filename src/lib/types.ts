@@ -13,6 +13,7 @@ export interface GeoLocation {
 export type ThemeChoice = "light" | "dark" | "system";
 
 export interface Settings {
+  name: string;
   theme: ThemeChoice;
   translit: boolean;
   translation: boolean;

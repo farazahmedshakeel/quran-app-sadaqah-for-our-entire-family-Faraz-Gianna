@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, ReviewBadge, SaveButton, SectionHead, Segmented, Tooltip } from "@/components/ui";
 import { PILGRIM_GUIDES } from "@/content/hajj";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { GuideStep, PilgrimGuide } from "@/lib/types";
 
 function routePath(points: { x: number; y: number }[]): string {
@@ -61,6 +62,7 @@ function RouteMap({ guide, active, onSelect }: { guide: PilgrimGuide; active: nu
 
 function GuideView({ guide, initialStep = 0 }: { guide: PilgrimGuide; initialStep?: number }) {
   const hydrated = useHydrated();
+  const { celebrate } = useReward();
   const checklist = useAppStore((state) => state.hajj.checklist);
   const toggleHajjCheck = useAppStore((state) => state.toggleHajjCheck);
   const [active, setActive] = useState(Math.min(initialStep, guide.steps.length - 1));
@@ -166,7 +168,7 @@ function GuideView({ guide, initialStep = 0 }: { guide: PilgrimGuide; initialSte
                   const checked = Boolean(checklist[key]);
                   return (
                     <label key={key} className="check" style={{ cursor: "pointer" }}>
-                      <input type="checkbox" checked={hydrated && checked} onChange={() => toggleHajjCheck(key)} />
+                      <input type="checkbox" checked={hydrated && checked} onChange={() => { if (!checked) celebrate("hajj"); toggleHajjCheck(key); }} />
                       <span style={{ textDecoration: checked ? "line-through" : undefined, opacity: checked ? 0.7 : 1 }}>{item}</span>
                     </label>
                   );

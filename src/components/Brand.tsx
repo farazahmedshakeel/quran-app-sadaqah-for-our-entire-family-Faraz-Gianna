@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, type CSSProperties } from "react";
+import { useAppConfig } from "@/lib/config";
+import { normalizeLogo } from "@/lib/design";
 import { cn } from "@/lib/utils";
 
 /** Original Deen mark: an eight point star, a mihrab arch and an open book. */
@@ -10,7 +12,7 @@ export function BrandMark({ size = 44, className, tone = "dark" }: { size?: numb
   const bg = `bg-${uid}`;
   const plate = tone === "dark" ? "#0d3a30" : "#fbf5e8";
   return (
-    <svg viewBox="0 0 64 64" width={size} height={size} className={cn("brand-mark", className)} aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 64 64" width={size} height={size} style={{ width: size, height: size }} className={cn("brand-mark", className)} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gold} x1="12" y1="8" x2="52" y2="58" gradientUnits="userSpaceOnUse">
           <stop stopColor="#f4ddaa" />
@@ -66,8 +68,8 @@ export function DeenMonogram({ size = 512 }: { size?: number }) {
 /** Small eight point star used beside references and in dividers. */
 export function Ornament({ size = 26, className, style }: { size?: number; className?: string; style?: CSSProperties }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} className={className} style={style} aria-hidden="true" focusable="false">
-      <path d="M16 2.5 19.4 9.2 26.6 7.5 24.9 14.7 31.5 18.1 26.4 23 28 30 21 28.2 17.2 31.5 14.8 27.4 8.3 28.7 10.5 21.5 4.2 17.2 9.6 12.6 8.4 5.4 15.1 8.2Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" transform="translate(-1.75 0.2) scale(1.02)" />
+    <svg viewBox="0 0 32 32" width={size} height={size} className={className} style={{ width: size, height: size, ...style }} aria-hidden="true" focusable="false">
+      <path d="M16 2.5 19.4 9.2 26.6 7.5 24.9 14.7 31.5 18.1 26.4 23 28 30 21 28.2 17.2 31.5 14.8 27.4 8.3 28.7 10.5 21.5 4.2 17.2 9.6 12.6 8.4 5.4 15.1 8.2Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" transform="translate(0.9 1.05) scale(0.96)" />
       <rect x="12.2" y="12.2" width="7.6" height="7.6" rx="1.4" transform="rotate(45 16 16)" fill="currentColor" opacity=".8" />
     </svg>
   );
@@ -123,6 +125,75 @@ export function GeometricBand({ className, style }: { className?: string; style?
       <rect width="900" height="46" fill={`url(#band-${uid})`} />
     </svg>
   );
+}
+
+function PresetLogo({ preset, size, className, tone = "dark" }: { preset: string; size: number; className?: string; tone?: "dark" | "light" }) {
+  const uid = useId().replace(/:/g, "");
+  if (preset === "deen") return <BrandMark size={size} className={className} tone={tone} />;
+  const gold = `pl-${uid}`;
+  const plate = `pb-${uid}`;
+  const plateColor = tone === "dark" ? "#0d3a30" : "#fbf5e8";
+  const ink = tone === "dark" ? "#fbf3e3" : "#104a3d";
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} style={{ width: size, height: size }} className={cn("brand-mark", className)} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={gold} x1="12" y1="8" x2="52" y2="58" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#f4ddaa" />
+          <stop offset="1" stopColor="#c7984b" />
+        </linearGradient>
+        <radialGradient id={plate} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(18 12) rotate(48) scale(58)">
+          <stop stopColor={tone === "dark" ? "#195445" : "#fffdf8"} />
+          <stop offset="1" stopColor={plateColor} />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="60" height="60" rx="19" fill={`url(#${plate})`} />
+      <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="18.25" fill="none" stroke={`url(#${gold})`} strokeOpacity=".55" strokeWidth="1.5" />
+      {preset === "crescent" ? (
+        <>
+          <path d="M38 13A19 19 0 1 0 38 51 15 15 0 0 1 38 13Z" fill="none" stroke={`url(#${gold})`} strokeWidth="3.2" strokeLinejoin="round" />
+          <path d="M43 25.5 45.2 30.3 50.3 30.9 46.6 34.3 47.6 39.3 43 36.8 38.4 39.3 39.4 34.3 35.7 30.9 40.8 30.3Z" fill={`url(#${gold})`} />
+          <circle cx="48" cy="41" r="1.7" fill={`url(#${gold})`} />
+        </>
+      ) : null}
+      {preset === "arch" ? (
+        <>
+          <path d="M20 49V31a12 12 0 0 1 24 0v18" fill="none" stroke={`url(#${gold})`} strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M15 49h34" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M27 31a5 5 0 0 1 10 0" fill="none" stroke={`url(#${gold})`} strokeWidth="2" strokeLinecap="round" />
+          <circle cx="32" cy="34" r="3" fill={`url(#${gold})`} />
+          <path d="M32 40v6M24 44h16" stroke={`url(#${gold})`} strokeWidth="1.7" strokeLinecap="round" />
+        </>
+      ) : null}
+      {preset === "book" ? (
+        <>
+          <path d="M13 43c6.5-3 12.5-2.4 19 1.2 6.5-3.6 12.5-4.2 19-1.2V20c-6.5-2.8-12.5-2.2-19 1.3C25.5 17.8 19.5 17.2 13 20Z" fill="none" stroke={`url(#${gold})`} strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M32 21.3v22.9" stroke={ink} strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M19 27c3-.8 6-.7 9 .3M19 33c3-.8 6-.7 9 .3M36 27.3c3-1 6-1.1 9-.3M36 33.3c3-1 6-1.1 9-.3" fill="none" stroke={`url(#${gold})`} strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M32 8.5 34 12.5 38.4 13.1 35.2 16.2 36 20.5 32 18.4 28 20.5 28.8 16.2 25.6 13.1 30 12.5Z" fill={`url(#${gold})`} />
+        </>
+      ) : null}
+    </svg>
+  );
+}
+
+/** Brand mark that follows the live Studio logo choice, including an uploaded image. */
+export function BrandLogo({ size = 44, className, tone = "dark", logo: logoOverride }: { size?: number; className?: string; tone?: "dark" | "light"; logo?: string }) {
+  const config = useAppConfig();
+  const logo = normalizeLogo(logoOverride ?? config.design.logo);
+  if (logo.startsWith("data:image/")) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        width={size}
+        height={size}
+        className={cn("brand-mark brand-logo-img", className)}
+        style={{ width: size, height: size }}
+        aria-hidden="true"
+      />
+    );
+  }
+  return <PresetLogo preset={logo} size={size} className={className} tone={tone} />;
 }
 
 /** Smooth loading mark: a crisp vector D monogram with a rotating gold ring. */

@@ -9,8 +9,9 @@ import { Badge, Button, Card, ErrorBlock, Modal, PageHeader, SaveButton, Section
 import { ayahAudioUrl, getQuranIndex, getSurah, getSurahWords, getTafsir } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { QuranIndex, QuranSurah, QuranVerse, QuranWord, QuranWordsFile, TafsirFile } from "@/lib/types";
-import { cn, copyText } from "@/lib/utils";
+import { cn, copyText, localDateKey } from "@/lib/utils";
 
 type ListFilter = "all" | "juz30" | "short";
 
@@ -263,6 +264,7 @@ function QuranReader() {
   const params = useSearchParams();
   const hydrated = useHydrated();
   const toast = useToast();
+  const { celebrate } = useReward();
   const rawSurah = Number(params.get("surah")) || 1;
   const surahId = Math.min(114, Math.max(1, rawSurah));
   const ayahParam = Number(params.get("ayah")) || null;
@@ -273,6 +275,16 @@ function QuranReader() {
   const markAyahRead = useAppStore((state) => state.markAyahRead);
   const readAyahs = useAppStore((state) => state.quran.readAyahs);
   const recordQuranOpen = useAppStore((state) => state.recordQuranOpen);
+
+  const markReadAndCelebrate = (global: number) => {
+    const state = useAppStore.getState();
+    if (state.quran.readAyahs.includes(global)) return;
+    const today = localDateKey();
+    const nextCount = (state.quran.logs[today] || 0) + 1;
+    markAyahRead(global);
+    if (nextCount >= state.quran.dailyGoal) celebrate("quran_goal");
+    else celebrate("quran");
+  };
 
   const indexState = useAsync<QuranIndex>(getQuranIndex, []);
   const surahState = useAsync<QuranSurah>(() => getSurah(surahId), [surahId]);
@@ -344,7 +356,7 @@ function QuranReader() {
     const current = playerRef.current;
     const data = surahRef.current;
     if (!current || !data) return;
-    markAyahRead(current.global);
+    markReadAndCelebrate(current.global);
     const nextGlobal = current.global + 1;
     if (autoRef.current && nextGlobal <= data.endGlobal) {
       void startAyah(nextGlobal);
@@ -647,7 +659,7 @@ function QuranReader() {
                           </Button>
                         </Tooltip>
                         <Tooltip label={isRead ? "Already marked as read" : "Mark this ayah as read"}>
-                          <Button variant="ghost" size="icon-sm" aria-label="Mark ayah as read" onClick={(event) => { event.stopPropagation(); markAyahRead(verse.global); if (!isRead) toast.show("Ayah marked as read."); }}>
+                          <Button variant="ghost" size="icon-sm" aria-label="Mark ayah as read" onClick={(event) => { event.stopPropagation(); if (!isRead) { markReadAndCelebrate(verse.global); toast.show("Ayah marked as read."); } }}>
                             <Icon name={isRead ? "checkCircle" : "check"} size={16} style={isRead ? { color: "var(--brand-2)" } : undefined} />
                           </Button>
                         </Tooltip>

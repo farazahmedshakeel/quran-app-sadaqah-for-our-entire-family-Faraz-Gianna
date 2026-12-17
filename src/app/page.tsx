@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { BrandMark, GeometricBand, HeroPattern, Ornament } from "@/components/Brand";
+import { BrandLogo, GeometricBand, HeroPattern, Ornament } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icon";
-import { HomeSlideshow } from "@/components/HomeSlideshow";
 import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { Badge, Button, Card, Modal, ProgressBar, SectionHead, Skeleton, Toggle, Tooltip } from "@/components/ui";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
@@ -13,6 +12,7 @@ import { useNow } from "@/lib/hooks";
 import { DASHBOARD_WIDGETS, PRAYER_STATUS_LABELS, PRAYERS } from "@/lib/constants";
 import { currentDateKeyFor, formatPrayerDateTime, getNextPrayer, getPrayerDay, locationTimeZone } from "@/lib/prayer";
 import { notificationsNative, requestNotificationPermission } from "@/lib/notifications";
+import { prayerRewardKind, useReward } from "@/lib/rewards";
 import { getHijriParts, daysUntil, nextIslamicEvent } from "@/lib/calendar";
 import { LESSONS } from "@/content/learning";
 import { addDaysKey, cn, formatLongDate, formatTime, localDateKey, pct, secondsToClock } from "@/lib/utils";
@@ -58,6 +58,7 @@ const QUICK_ADHKAR: { id: string; ar: string; tr: string; meaning: string; targe
 export default function DashboardPage() {
   const hydrated = useHydrated();
   const config = useAppConfig();
+  const { celebrate } = useReward();
   const now = useNow(1000);
   const today = useTodayKey();
   const greetingKey = useTodayKey();
@@ -161,14 +162,14 @@ export default function DashboardPage() {
       <section className="hero page-enter">
         <HeroPattern />
         <div className="hero-content">
-          <div className="greet">{greetingText}</div>
-          <h1>{nextEvent && eventDays === 0 ? `Today is ${nextEvent.title}` : "Your daily deen, in one calm place."}</h1>
+          <div className="greet">{greetingText}{settings.name ? `, ${settings.name}` : ""}</div>
+          <h1>{nextEvent && eventDays === 0 ? `Today is ${nextEvent.title}` : config.home.heroTitle || "Your daily deen, in one calm place."}</h1>
           <p>{config.home.heroLine || "Read, listen and remember, one calm step at a time."} {hijri.formatted}.</p>
           <div className="hero-cta">
             <Link href={quran.lastRead ? `/quran/?surah=${quran.lastRead.surah}&ayah=${quran.lastRead.ayah}` : "/quran/"} className="btn btn-gold">
-              <Icon name="book" size={16} /> {quran.lastRead ? "Continue reading" : "Open the Quran"}
+              <Icon name="book" size={16} /> {quran.lastRead ? "Continue reading" : config.home.primaryCta || "Open the Quran"}
             </Link>
-            <Link href="/adhkar/" className="btn btn-secondary"><Icon name="beads" size={16} /> Today&apos;s adhkar</Link>
+            <Link href="/adhkar/" className="btn btn-secondary"><Icon name="beads" size={16} /> {config.home.secondaryCta || "Today's adhkar"}</Link>
             <Link href="/download/" className="btn btn-secondary hide-mobile"><Icon name="download" size={16} /> Android app</Link>
           </div>
         </div>
@@ -252,7 +253,11 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   className={cn("quick-counter-btn", done && "done")}
-                  onClick={() => incrementAdhkar(item.id)}
+                  onClick={() => {
+                    const nextCount = count + 1;
+                    incrementAdhkar(item.id);
+                    if (nextCount === item.target) celebrate("dhikr", { item: item.tr });
+                  }}
                   aria-label={`Count ${item.tr}, ${count} of ${item.target}`}
                 >
                   <span className="quick-counter-ar" lang="ar" dir="rtl">{item.ar}</span>
@@ -273,20 +278,6 @@ export default function DashboardPage() {
       </Card>
 
       <div className="widget-grid">
-        {showWidget("slideshow") ? (
-          <Card className="col-12 slideshow-card" style={{ order: widgetOrder("slideshow") }}>
-            <HomeSlideshow
-              location={location}
-              next={next}
-              todayTimes={todayTimes}
-              timeZone={timeZone}
-              hijriText={hijri.formatted}
-              nextEvent={nextEvent}
-              eventDays={eventDays}
-            />
-          </Card>
-        ) : null}
-
         {showWidget("prayer") ? (
           <Card className="col-4" style={{ order: widgetOrder("prayer") }}>
             <SectionHead title="Today's prayers" action={<Link href="/salah/" className="link small">Open <Icon name="arrowRight" size={13} /></Link>} />
@@ -480,7 +471,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="row-wrap tiny muted" style={{ justifyContent: "center" }}>
-        <span className="row"><BrandMark size={18} /> Deen keeps your progress on this device.</span>
+        <span className="row"><BrandLogo size={18} /> {config.design.brandName || "Deen"} keeps your progress on this device.</span>
         <Link href="/about/" className="link">Built by Faraz and Gianna</Link>
       </div>
 
@@ -489,7 +480,11 @@ export default function DashboardPage() {
         prayerName={prayerModal?.name || ""}
         dateLabel={formatLongDate(now)}
         current={prayerModal ? dayPrayers[prayerModal.key] || null : null}
-        onSelect={(status) => { if (prayerModal) logPrayer(prayerDateKey, prayerModal.key, status); }}
+        onSelect={(status) => {
+          if (!prayerModal) return;
+          logPrayer(prayerDateKey, prayerModal.key, status);
+          if (status) celebrate(prayerRewardKind(status), { prayerName: prayerModal.name });
+        }}
         onClose={() => setPrayerModal(null)}
       />
 

@@ -11,7 +11,8 @@ import { useNow } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, nearestCity, shiftDateKey } from "@/lib/prayer";
 import { useAppStore, useHydrated } from "@/lib/store";
-import type { PrayerKey } from "@/lib/types";
+import { prayerRewardKind, useReward } from "@/lib/rewards";
+import type { PrayerKey, PrayerStatus } from "@/lib/types";
 import { cn, formatDate, parseDateKey, secondsToClock } from "@/lib/utils";
 
 type TimeKey = "fajr" | "sunrise" | "dhuhr" | "asr" | "maghrib" | "isha";
@@ -26,23 +27,38 @@ const TIME_ROWS: { key: TimeKey; name: string; arabic: string; kind: TimeKey }[]
 ];
 
 function TimeGlyph({ kind }: { kind: TimeKey }) {
-  const rays = [-58, -29, 0, 29, 58];
+  const rays = [-90, -60, -30, 0, 30, 60, 90];
+  const crescent = "M20.5 9.5a7.2 7.2 0 1 0 3.6 12.5 6 6 0 0 1-3.6-12.5z";
   return (
-    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" className="time-glyph">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" className="time-glyph">
       <line x1="3" y1="22" x2="29" y2="22" stroke="currentColor" strokeOpacity=".35" strokeWidth="1.4" strokeLinecap="round" />
       {kind === "isha" || kind === "fajr" ? (
-        <path d="M20.5 9.5a7.2 7.2 0 1 0 3.6 12.5 6 6 0 0 1-3.6-12.5z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" transform={kind === "fajr" ? "translate(-1 6)" : undefined} />
+        <>
+          <path d={crescent} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" transform={kind === "fajr" ? "translate(-2 -3) scale(0.92)" : undefined} />
+          {kind === "fajr" ? <path d="M22 8.5 22.8 10.2 24.5 11 22.8 11.8 22 13.5 21.2 11.8 19.5 11 21.2 10.2Z" fill="currentColor" /> : null}
+        </>
       ) : null}
-      {kind === "sunrise" || kind === "dhuhr" || kind === "asr" || kind === "maghrib" ? (
-        <g transform={kind === "sunrise" ? "translate(0 5)" : kind === "maghrib" ? "translate(0 10)" : kind === "asr" ? "translate(3 2)" : undefined}>
+      {kind === "sunrise" || kind === "maghrib" ? (
+        <g>
           <path d="M10.5 22a5.5 5.5 0 0 1 11 0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-          {rays.slice(kind === "asr" ? 0 : 1, kind === "asr" ? 5 : 4).map((deg) => {
-            const rad = ((deg - 90) * Math.PI) / 180;
+          {[-60, -30, 0, 30, 60].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
             return <line key={deg} x1={16 + 7.6 * Math.cos(rad)} y1={22 + 7.6 * Math.sin(rad)} x2={16 + 10.4 * Math.cos(rad)} y2={22 + 10.4 * Math.sin(rad)} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />;
+          })}
+          {kind === "sunrise" ? <path d="M16 13v-3M10 14.5l-1.6-1.6M22 14.5l1.6-1.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /> : null}
+        </g>
+      ) : null}
+      {kind === "dhuhr" || kind === "asr" ? (
+        <g>
+          <circle cx={kind === "asr" ? 19 : 16} cy={kind === "asr" ? 16 : 14} r="4.8" fill="none" stroke="currentColor" strokeWidth="1.7" />
+          {(kind === "asr" ? rays.slice(0, 6) : rays).map((deg) => {
+            const cx = kind === "asr" ? 19 : 16;
+            const cy = kind === "asr" ? 16 : 14;
+            const rad = ((deg - 90) * Math.PI) / 180;
+            return <line key={deg} x1={cx + 7.4 * Math.cos(rad)} y1={cy + 7.4 * Math.sin(rad)} x2={cx + 9.7 * Math.cos(rad)} y2={cy + 9.7 * Math.sin(rad)} stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />;
           })}
         </g>
       ) : null}
-      {kind === "fajr" ? <line x1="7" y1="22" x2="25" y2="22" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /> : null}
     </svg>
   );
 }
@@ -55,6 +71,7 @@ export default function SalahPage() {
   const hydrated = useHydrated();
   const now = useNow(1000);
   const toast = useToast();
+  const { celebrate } = useReward();
   const settings = useAppStore((state) => state.settings);
   const prayers = useAppStore((state) => state.prayers);
   const setLocation = useAppStore((state) => state.setLocation);
@@ -71,6 +88,11 @@ export default function SalahPage() {
   const [compassState, setCompassState] = useState<"idle" | "active" | "unsupported" | "denied">("idle");
   const compassHandler = useRef<((event: Event) => void) | null>(null);
   const compassTimer = useRef<number | null>(null);
+
+  const recordPrayer = (date: string, prayer: PrayerKey, status: PrayerStatus | null) => {
+    logPrayer(date, prayer, status);
+    if (status) celebrate(prayerRewardKind(status), { prayerName: PRAYERS.find((item) => item.key === prayer)?.name || prayer });
+  };
 
   const location = settings.location;
   const timeZone = location ? locationTimeZone(location) : deviceTimeZone();
@@ -399,9 +421,9 @@ export default function SalahPage() {
                           <small>Marked as missed</small>
                         </div>
                         <div className="row-wrap" style={{ gap: 6 }}>
-                          <Button size="sm" variant="secondary" icon="refresh" onClick={() => logPrayer(entry.date, entry.key, "qada")}>Made up</Button>
-                          <Button size="sm" variant="ghost" icon="check" onClick={() => logPrayer(entry.date, entry.key, "ontime")}>On time</Button>
-                          <Button size="sm" variant="ghost" icon="prayer" onClick={() => logPrayer(entry.date, entry.key, "jamaah")}>Congregation</Button>
+                          <Button size="sm" variant="secondary" icon="refresh" onClick={() => recordPrayer(entry.date, entry.key, "qada")}>Made up</Button>
+                          <Button size="sm" variant="ghost" icon="check" onClick={() => recordPrayer(entry.date, entry.key, "ontime")}>On time</Button>
+                          <Button size="sm" variant="ghost" icon="prayer" onClick={() => recordPrayer(entry.date, entry.key, "jamaah")}>Congregation</Button>
                         </div>
                       </div>
                     );
@@ -543,7 +565,7 @@ export default function SalahPage() {
         prayerName={statusModal?.name || ""}
         dateLabel={formatDate(selectedDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
         current={statusModal ? dayLog[statusModal.key] || null : null}
-        onSelect={(status) => { if (statusModal) logPrayer(dayKey, statusModal.key, status); }}
+        onSelect={(status) => { if (statusModal) recordPrayer(dayKey, statusModal.key, status); }}
         onClose={() => setStatusModal(null)}
       />
 

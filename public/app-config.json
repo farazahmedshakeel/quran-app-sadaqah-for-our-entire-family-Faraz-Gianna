@@ -17,20 +17,17 @@
     "brand": "#104a3d",
     "gold": "#b48336",
     "radius": 24,
-    "homeOrder": [
-      "slideshow",
-      "prayer",
-      "routine",
-      "activity",
-      "calendar",
-      "continue",
-      "learning",
-      "library"
-    ],
+    "logo": "deen",
+    "brandName": "Deen",
+    "brandTagline": "Worship, with meaning",
+    "homeOrder": ["prayer", "routine", "activity", "calendar", "continue", "learning", "library"],
     "homeHidden": []
   },
   "home": {
+    "heroTitle": "Your daily deen, in one calm place.",
     "heroLine": "Read, listen and remember, one calm step at a time.",
+    "primaryCta": "Open the Quran",
+    "secondaryCta": "Today's adhkar",
     "featuredLessonId": "aqeedah-foundations"
   },
   "features": {

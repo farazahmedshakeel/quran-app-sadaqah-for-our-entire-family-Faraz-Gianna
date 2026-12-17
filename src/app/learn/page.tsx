@@ -10,6 +10,7 @@ import { LEARNING_CATEGORIES, LESSONS } from "@/content/learning";
 import { getVersesByRefs } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { Lesson } from "@/lib/types";
 import { cn, pct } from "@/lib/utils";
 
@@ -134,6 +135,7 @@ function LessonView({ lessonId }: { lessonId: string }) {
   const hydrated = useHydrated();
   const completed = useAppStore((state) => state.learning.completed);
   const toggleLessonComplete = useAppStore((state) => state.toggleLessonComplete);
+  const { celebrate } = useReward();
   const lesson: Lesson | undefined = LESSONS.find((item) => item.id === lessonId);
   const versesState = useAsync(() => (lesson ? getVersesByRefs(lesson.quranRefs) : Promise.resolve([])), [lessonId]);
 
@@ -223,7 +225,7 @@ function LessonView({ lessonId }: { lessonId: string }) {
             </div>
             <div className="row-wrap" style={{ marginTop: 16 }}>
               <Tooltip label={done ? "Mark this lesson as not complete" : "Mark this lesson as complete"}>
-                <Button variant={done ? "primary" : "secondary"} icon={done ? "checkCircle" : "check"} onClick={() => toggleLessonComplete(lesson.id, "learning")}>
+                <Button variant={done ? "primary" : "secondary"} icon={done ? "checkCircle" : "check"} onClick={() => { if (!done) celebrate("learn", { lessonName: lesson.title }); toggleLessonComplete(lesson.id, "learning"); }}>
                   {done ? "Completed" : "Mark lesson complete"}
                 </Button>
               </Tooltip>

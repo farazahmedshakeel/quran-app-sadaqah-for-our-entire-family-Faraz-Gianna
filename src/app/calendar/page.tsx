@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
 import { HIJRI_MONTHS, buildHijriMonth, daysUntil, eventLength, getHijriParts, getIslamicEvents, type IslamicEvent } from "@/lib/calendar";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import { cn, formatDate, formatLongDate, localDateKey, parseDateKey } from "@/lib/utils";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -32,6 +33,7 @@ export default function CalendarPage() {
   const hydrated = useHydrated();
   const today = useTodayKey();
   const toast = useToast();
+  const { celebrate } = useReward();
   const offset = useAppStore((state) => state.settings.hijriOffset);
   const fastingLog = useAppStore((state) => state.calendar.fastingLog);
   const reminders = useAppStore((state) => state.calendar.reminders);
@@ -212,7 +214,7 @@ export default function CalendarPage() {
               </div>
             </div>
             <div className="row-wrap" style={{ marginTop: 14 }}>
-              <Button variant={selectedFasted ? "primary" : "secondary"} icon={selectedFasted ? "checkCircle" : "plus"} onClick={() => { toggleFast(selectedDate); toast.show(selectedFasted ? "Fast removed from your record." : "Fast recorded. May Allah accept it."); }}>
+              <Button variant={selectedFasted ? "primary" : "secondary"} icon={selectedFasted ? "checkCircle" : "plus"} onClick={() => { if (!selectedFasted) celebrate("fasting"); toggleFast(selectedDate); toast.show(selectedFasted ? "Fast removed from your record." : "Fast recorded. May Allah accept it."); }}>
                 {selectedFasted ? "Fasted, recorded" : "Record that I fasted"}
               </Button>
             </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BrandMark, GeometricBand, Ornament } from "@/components/Brand";
+import { BrandLogo, GeometricBand, Ornament } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
 import { formatBytes, useAppConfig } from "@/lib/config";
@@ -50,7 +50,7 @@ export default function DownloadPage() {
           <div>
             <div className="row-wrap" style={{ marginBottom: 12 }}>
               <span className="row" style={{ gap: 10 }}>
-                <BrandMark size={46} />
+                <BrandLogo size={46} />
                 <span>
                   <span style={{ display: "block", fontFamily: "var(--font-display)", fontSize: "1.7rem", color: "#faf3e6", lineHeight: 1.05 }}>Deen</span>
                   <span className="tiny" style={{ color: "#d8b878", letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700 }}>Android app</span>
@@ -107,7 +107,7 @@ export default function DownloadPage() {
           <ol className="steps-list" style={{ padding: 0, margin: 0 }}>
             <li><span><strong>Download the APK</strong> using the gold button above. Use Chrome or your usual browser.</span></li>
             <li><span><strong>Open the downloaded file.</strong> Android may ask for permission to install apps from this browser. Allow it once for this file.</span></li>
-            <li><span><strong>Tap Install, then Open.</strong> Deen appears on your home screen as an app. Keep the APK if you want to reinstall later.</span></li>
+            <li><span><strong>Tap Install, then Open.</strong> Deen appears on your home screen as an app. After it installs, delete older APK files to save storage.</span></li>
           </ol>
           <div className="notice" style={{ marginTop: 14 }}><Icon name="shield" /><span>Android Play Protect may show a gentle warning for apps installed outside the Play Store. Choose to continue only if you downloaded the file from this page. Check the SHA-256 fingerprint above if you want to verify the file.</span></div>
           <div className="row-wrap" style={{ marginTop: 12 }}>

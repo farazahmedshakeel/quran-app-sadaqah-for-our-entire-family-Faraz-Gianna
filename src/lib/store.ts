@@ -17,6 +17,7 @@ import { addDaysKey, localDateKey, uid } from "./utils";
 import { useEffect, useState } from "react";
 
 export const DEFAULT_SETTINGS: Settings = {
+  name: "",
   theme: "light",
   translit: true,
   translation: true,
@@ -30,7 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   adhkarReminders: false,
   morningTime: "06:30",
   eveningTime: "18:30",
-  dashboardWidgets: ["slideshow", "prayer", "routine", "activity", "calendar", "library", "continue", "learning"],
+  dashboardWidgets: ["prayer", "routine", "activity", "calendar", "library", "continue", "learning"],
   hijriOffset: 0,
   reduceMotion: false,
 };
@@ -435,15 +436,21 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: "deen-state-v1",
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       migrate: (persisted: unknown, version: number) => {
         const state = (persisted || {}) as Partial<AppStore>;
-        if (version < 2 && state.settings && Array.isArray(state.settings.dashboardWidgets) && !state.settings.dashboardWidgets.includes("slideshow")) {
+        if (version < 3 && state.settings) {
           return {
             ...state,
-            settings: { ...state.settings, dashboardWidgets: ["slideshow", ...state.settings.dashboardWidgets] },
+            settings: {
+              ...state.settings,
+              name: typeof state.settings.name === "string" ? state.settings.name : "",
+              dashboardWidgets: Array.isArray(state.settings.dashboardWidgets)
+                ? state.settings.dashboardWidgets.filter((id) => id !== "slideshow")
+                : DEFAULT_SETTINGS.dashboardWidgets,
+            },
           };
         }
         return state as AppStore;

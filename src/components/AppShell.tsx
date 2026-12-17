@@ -9,9 +9,12 @@ import { useAppConfig } from "@/lib/config";
 import { resolveDesignVars } from "@/lib/design";
 import { getHijriParts } from "@/lib/calendar";
 import { formatDate, cn } from "@/lib/utils";
-import { BrandMark } from "./Brand";
+import { BrandLogo } from "./Brand";
 import { Icon, type IconName } from "./Icon";
+import { HomeWidgetSync } from "./HomeWidgetSync";
+import { NameGate } from "./NameGate";
 import { ReminderEngine } from "./ReminderEngine";
+import { RewardProvider } from "@/lib/rewards";
 import { UpdateNotifier } from "./UpdateNotifier";
 import { Button, Tooltip } from "./ui";
 import { isNativePlatform } from "@/lib/speech";
@@ -69,6 +72,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
 
+  const brandName = config.design.brandName || "Deen";
+  const brandTagline = config.design.brandTagline || "Worship, with meaning";
   const visibleNav = useMemo(() => NAV.filter((item) => !item.feature || config.features[item.feature] !== false), [config.features]);
   const hijri = useMemo(() => getHijriParts(new Date(), settings.hijriOffset), [settings.hijriOffset, mounted]);
 
@@ -191,14 +196,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const groups: NavItem["group"][] = ["Worship", "Learn", "Personal", "More"];
 
   return (
+    <RewardProvider>
     <div className="app-shell">
       <a href="#main-content" className="sr-only">Skip to main content</a>
       <aside className="sidebar" aria-label="Main navigation">
-        <Link href="/" className="brand" aria-label="Deen home">
-          <BrandMark size={44} />
+        <Link href="/" className="brand" aria-label={`${brandName} home`}>
+          <BrandLogo size={44} />
           <span>
-            <span className="brand-name">Deen</span>
-            <span className="brand-sub">Worship, with meaning</span>
+            <span className="brand-name">{brandName}</span>
+            <span className="brand-sub">{brandTagline}</span>
           </span>
         </Link>
         <nav className="side-nav" aria-label="Sections">
@@ -225,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Icon name="smartphone" /> Get the Android app
             </Link>
             <Link href="/about/" className={cn("side-link", isActive(pathname, "/about/") && "active")}>
-              <Icon name="info" /> About Deen
+              <Icon name="info" /> About {brandName}
             </Link>
           </div>
           <Link href="/settings/#settings-data" className="side-user">
@@ -240,16 +246,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="main-area">
         <div className="mobile-header">
-          <Link href="/" className="brand" aria-label="Deen home">
-            <BrandMark size={34} />
-            <span className="brand-name">Deen</span>
+          <Link href="/" className="brand" aria-label={`${brandName} home`}>
+            <BrandLogo size={34} />
+            <span className="brand-name">{brandName}</span>
           </Link>
           <div className="row" style={{ gap: 6 }}>
             <Tooltip label="Search all content">
               <Link href="/search/" className="btn btn-secondary btn-icon btn-sm" aria-label="Search"><Icon name="search" size={16} /></Link>
             </Tooltip>
-            <Tooltip label="About Deen">
-              <Link href="/about/" className="btn btn-secondary btn-icon btn-sm" aria-label="About Deen"><Icon name="info" size={16} /></Link>
+            <Tooltip label={`About ${brandName}`}>
+              <Link href="/about/" className="btn btn-secondary btn-icon btn-sm" aria-label={`About ${brandName}`}><Icon name="info" size={16} /></Link>
             </Tooltip>
           </div>
         </div>
@@ -295,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
 
-        <footer className="app-footer">Deen · Built by Faraz and Gianna</footer>
+        <footer className="app-footer">{brandName} · Built by Faraz and Gianna</footer>
 
         <nav className="bottom-nav" aria-label="Quick navigation">
           {BOTTOM.filter((item) => (!item.feature || config.features[item.feature] !== false) && (!item.feature || config.features[item.feature] !== false)).map((item) => (
@@ -316,7 +322,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="sheet" role="dialog" aria-modal="true" aria-label="All sections">
             <div className="sheet-handle" />
             <div className="row-between" style={{ marginBottom: 12 }}>
-              <div className="row"><BrandMark size={32} /><strong style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem" }}>All sections</strong></div>
+              <div className="row"><BrandLogo size={32} /><strong style={{ fontFamily: "var(--font-display)", fontSize: "1.2rem" }}>All sections</strong></div>
               <Button variant="ghost" size="icon-sm" onClick={() => setSheetOpen(false)} aria-label="Close menu"><Icon name="close" size={17} /></Button>
             </div>
             <div className="sheet-grid">
@@ -327,18 +333,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               ))}
               <Link href="/about/" className="sheet-link" onClick={() => setSheetOpen(false)}>
-                <Icon name="info" /> About Deen
+                <Icon name="info" /> About {brandName}
               </Link>
               <Link href="/download/" className="sheet-link" onClick={() => setSheetOpen(false)}>
                 <Icon name="smartphone" /> Get the Android app
               </Link>
               {!online ? <div className="notice" style={{ gridColumn: "1 / -1", marginTop: 8 }}><Icon name="wifiOff" /> You are offline. Saved Quran, hadith and adhkar text still works.</div> : null}
             </div>
-            <p className="sheet-credit">Deen · Built by Faraz and Gianna</p>
+            <p className="sheet-credit">{brandName} · Built by Faraz and Gianna</p>
           </div>
         </div>
       ) : null}
       <ReminderEngine />
+      <HomeWidgetSync />
+      <NameGate />
     </div>
+    </RewardProvider>
   );
 }

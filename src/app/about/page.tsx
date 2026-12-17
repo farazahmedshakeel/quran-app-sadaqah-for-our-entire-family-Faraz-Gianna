@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BrandMark, Ornament } from "@/components/Brand";
+import { BrandLogo, Ornament } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icon";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { APP_VERSION } from "@/lib/constants";

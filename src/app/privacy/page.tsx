@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandMark, Ornament } from "@/components/Brand";
+import { BrandLogo, Ornament } from "@/components/Brand";
 import { APP_NAME } from "@/lib/constants";
 
 export const metadata = { title: "Privacy and credits" };
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
   return (
     <div style={{ maxWidth: 880, margin: "0 auto" }} className="page-enter">
       <header style={{ textAlign: "center", marginBottom: 26 }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><BrandMark size={58} /></div>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 10 }}><BrandLogo size={58} /></div>
         <div className="eyebrow" style={{ justifyContent: "center" }}>Privacy, sources and credits</div>
         <h1 style={{ fontSize: "clamp(2rem, 4vw, 2.8rem)" }}>Built on trust and clear sources</h1>
         <p className="page-desc" style={{ marginLeft: "auto", marginRight: "auto" }}>How {APP_NAME} handles your data, where every religious text comes from, and what is still waiting for scholarly review.</p>

@@ -65,13 +65,22 @@ function normalizeConfig(raw) {
   const paletteIds = ["emerald", "midnight", "sand", "rose", "ocean", "custom"];
   const palette = paletteIds.includes(design.palette) ? design.palette : "emerald";
   const hexColor = (value, fallback) => (typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim().toLowerCase() : fallback);
-  const widgetIds = ["slideshow", "prayer", "routine", "activity", "calendar", "continue", "learning", "library"];
+  const widgetIds = ["prayer", "routine", "activity", "calendar", "continue", "learning", "library"];
   const orderRaw = Array.isArray(design.homeOrder) ? design.homeOrder : [];
   const homeOrder = [...new Set([...orderRaw.filter((id) => widgetIds.includes(id)), ...widgetIds])];
   const hiddenRaw = Array.isArray(design.homeHidden) ? design.homeHidden : [];
   const homeHidden = [...new Set(hiddenRaw.filter((id) => widgetIds.includes(id)))];
   const radiusRaw = Number(design.radius);
   const radius = Number.isFinite(radiusRaw) ? Math.max(12, Math.min(28, Math.round(radiusRaw))) : 24;
+  const logoPresets = ["deen", "crescent", "arch", "book"];
+  const rawLogo = typeof design.logo === "string" ? design.logo.trim() : "";
+  const logo = logoPresets.includes(rawLogo)
+    ? rawLogo
+    : rawLogo.length <= 240000 && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(rawLogo)
+      ? rawLogo
+      : "deen";
+  const brandName = cleanText(design.brandName, 28) || "Deen";
+  const brandTagline = cleanText(design.brandTagline, 60) || "Worship, with meaning";
   const releaseDate = /^\d{4}-\d{2}-\d{2}$/.test(String(download.releaseDate || "")) ? String(download.releaseDate) : "";
   const sizeBytes = Math.max(0, Math.min(500 * 1024 * 1024, Math.floor(Number(download.sizeBytes) || 0)));
   const apkUrl = safeLink(download.apkUrl) || `/downloads/deen-${version}.apk`;
@@ -103,11 +112,17 @@ function normalizeConfig(raw) {
         brand: hexColor(design.brand, "#104a3d"),
         gold: hexColor(design.gold, "#b48336"),
         radius,
+        logo,
+        brandName,
+        brandTagline,
         homeOrder,
         homeHidden,
       },
       home: {
+        heroTitle: cleanText(home.heroTitle, 100) || "Your daily deen, in one calm place.",
         heroLine: cleanText(home.heroLine, 160) || "Read, listen and remember, one calm step at a time.",
+        primaryCta: cleanText(home.primaryCta, 30) || "Open the Quran",
+        secondaryCta: cleanText(home.secondaryCta, 30) || "Today's adhkar",
         featuredLessonId: /^[a-z0-9-]+$/.test(featuredLessonId) ? featuredLessonId : "aqeedah-foundations",
       },
       features: cleanFeatures,

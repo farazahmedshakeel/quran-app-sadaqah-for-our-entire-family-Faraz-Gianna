@@ -5,12 +5,31 @@ export interface DesignConfig {
   brand: string;
   gold: string;
   radius: number;
+  logo: string;
+  brandName: string;
+  brandTagline: string;
   homeOrder: string[];
   homeHidden: string[];
 }
 
+export const LOGO_PRESETS: { id: string; name: string; note: string }[] = [
+  { id: "deen", name: "Star and book", note: "The original Deen mark with a mihrab arch and open book." },
+  { id: "crescent", name: "Crescent", note: "A crescent moon with an eight point star." },
+  { id: "arch", name: "Mihrab", note: "A mihrab arch with a small lamp." },
+  { id: "book", name: "Open book", note: "An open book under a star." },
+];
+
+export const LOGO_MAX_LENGTH = 240000;
+
+export function normalizeLogo(value: unknown): string {
+  if (typeof value !== "string") return "deen";
+  const text = value.trim();
+  if (LOGO_PRESETS.some((item) => item.id === text)) return text;
+  if (text.length <= LOGO_MAX_LENGTH && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(text)) return text;
+  return "deen";
+}
+
 export const HOME_WIDGETS: { id: string; name: string; icon: IconName; note: string }[] = [
-  { id: "slideshow", name: "Slideshow", icon: "layers", note: "Random adhkar, next prayer, times and calendar." },
   { id: "prayer", name: "Today's prayers", icon: "prayer", note: "Prayer times and status." },
   { id: "routine", name: "Daily rhythm", icon: "beads", note: "Prayer, Quran, adhkar and hifz goals." },
   { id: "activity", name: "Your last twelve weeks", icon: "flame", note: "Worship activity heatmap." },
@@ -36,6 +55,9 @@ export const DEFAULT_DESIGN: DesignConfig = {
   brand: "#104a3d",
   gold: "#b48336",
   radius: 24,
+  logo: "deen",
+  brandName: "Deen",
+  brandTagline: "Worship, with meaning",
   homeOrder: HOME_WIDGET_IDS,
   homeHidden: [],
 };
@@ -67,11 +89,16 @@ export function normalizeDesign(raw: Partial<DesignConfig> | null | undefined): 
   const order = Array.isArray(raw?.homeOrder) ? raw.homeOrder.filter((id): id is string => typeof id === "string" && HOME_WIDGET_IDS.includes(id)) : [];
   const hidden = Array.isArray(raw?.homeHidden) ? raw.homeHidden.filter((id): id is string => typeof id === "string" && HOME_WIDGET_IDS.includes(id)) : [];
   const radius = Number(raw?.radius);
+  const brandName = typeof raw?.brandName === "string" && raw.brandName.trim() ? raw.brandName.trim().slice(0, 28) : DEFAULT_DESIGN.brandName;
+  const brandTagline = typeof raw?.brandTagline === "string" ? raw.brandTagline.trim().slice(0, 60) : DEFAULT_DESIGN.brandTagline;
   return {
     palette,
     brand: normalizeHex(raw?.brand, preset.brand),
     gold: normalizeHex(raw?.gold, preset.gold),
     radius: Number.isFinite(radius) ? Math.max(12, Math.min(28, Math.round(radius))) : DEFAULT_DESIGN.radius,
+    logo: normalizeLogo(raw?.logo),
+    brandName,
+    brandTagline: brandTagline || DEFAULT_DESIGN.brandTagline,
     homeOrder: [...new Set([...order, ...HOME_WIDGET_IDS])],
     homeHidden: [...new Set(hidden)],
   };

@@ -16,7 +16,7 @@ export interface AppConfig {
   announcement: { active: boolean; text: string; href: string; label: string };
   updateNotice: { active: boolean; version: string; message: string; href: string };
   design: DesignConfig;
-  home: { heroLine: string; featuredLessonId: string };
+  home: { heroTitle: string; heroLine: string; primaryCta: string; secondaryCta: string; featuredLessonId: string };
   features: Record<string, boolean>;
   download: {
     version: string;
@@ -48,7 +48,13 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   announcement: { active: false, text: "", href: "/download/", label: "Open" },
   updateNotice: { active: false, version: APP_VERSION, message: "", href: "/download/" },
   design: DEFAULT_DESIGN,
-  home: { heroLine: "Read, listen and remember, one calm step at a time.", featuredLessonId: "aqeedah-foundations" },
+  home: {
+    heroTitle: "Your daily deen, in one calm place.",
+    heroLine: "Read, listen and remember, one calm step at a time.",
+    primaryCta: "Open the Quran",
+    secondaryCta: "Today's adhkar",
+    featuredLessonId: "aqeedah-foundations",
+  },
   features: DEFAULT_FEATURES,
   download: {
     version: APP_VERSION,

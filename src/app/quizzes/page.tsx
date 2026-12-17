@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, ReviewBadge, SectionHead, Skeleton } from "@/components/ui";
 import { QUIZZES } from "@/content/quizzes";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { Quiz } from "@/lib/types";
 import { cn, pct } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 export default function QuizzesPage() {
   const hydrated = useHydrated();
+  const { celebrate } = useReward();
   const attempts = useAppStore((state) => state.quizzes.attempts);
   const recordQuizAttempt = useAppStore((state) => state.recordQuizAttempt);
 
@@ -63,6 +65,7 @@ export default function QuizzesPage() {
     }
     const score = quiz.questions.reduce((sum, question, index) => sum + (answers[index] === question.answer ? 1 : 0), 0);
     if (hydrated) recordQuizAttempt({ quizId: quiz.id, score, total: quiz.questions.length, at: new Date().toISOString() });
+    celebrate("quiz", { score, total: quiz.questions.length });
     setMode("result");
   };
 

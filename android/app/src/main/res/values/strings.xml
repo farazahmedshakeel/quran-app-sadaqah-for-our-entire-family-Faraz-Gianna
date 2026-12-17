@@ -4,4 +4,5 @@
     <string name="title_activity_main">Deen</string>
     <string name="package_name">com.deen.app</string>
     <string name="custom_url_scheme">com.deen.app</string>
+    <string name="widget_description">Random adhkar, next prayer and today\'s prayer times</string>
 </resources>

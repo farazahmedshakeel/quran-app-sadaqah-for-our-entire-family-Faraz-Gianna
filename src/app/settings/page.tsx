@@ -11,6 +11,7 @@ import { exactAlarmPermission, notificationPermission, notificationsNative, open
 import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
 import { isNativePlatform } from "@/lib/speech";
 import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
+import { pinHomeWidget } from "@/lib/widget";
 import { downloadText, formatDate, timeAgo } from "@/lib/utils";
 
 type SectionId = "appearance" | "quran" | "prayers" | "adhkar" | "offline" | "data" | "about";
@@ -46,11 +47,14 @@ export default function SettingsPage() {
   const [permission, setPermission] = useState("default");
   const [exactAlarm, setExactAlarm] = useState("unsupported");
   const [testing, setTesting] = useState(false);
+  const [widgetBusy, setWidgetBusy] = useState(false);
+  const [nameInput, setNameInput] = useState("");
   const [offlineInfo, setOfflineInfo] = useState<OfflineInfo | null>(null);
   const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
 
   useEffect(() => {
     if (!hydrated) return;
+    setNameInput(settings.name || "");
     void notificationPermission().then(setPermission);
     if (notificationsNative()) void exactAlarmPermission().then(setExactAlarm);
     try {
@@ -195,6 +199,13 @@ export default function SettingsPage() {
           <Card id="settings-appearance" className="settings-section">
             <SectionHead title="Appearance" description="Light, dark, or follow your device." />
             <div className="setting-row">
+              <div className="meta"><strong>Your name</strong><small>Used in your reward messages. Stored only on this device.</small></div>
+              <div className="row-wrap" style={{ gap: 6, justifyContent: "flex-end" }}>
+                <input className="input" value={nameInput} onChange={(event) => setNameInput(event.target.value)} placeholder="Your name" maxLength={40} aria-label="Your name" style={{ width: 160, minHeight: 36, padding: "6px 10px", fontSize: "0.82rem" }} />
+                <Button variant="secondary" size="sm" icon="save" disabled={!nameInput.trim() || nameInput.trim() === (settings.name || "")} onClick={() => { updateSettings({ name: nameInput.trim().replace(/\s+/g, " ").slice(0, 40) }); toast.show("Your name is saved."); }}>Save</Button>
+              </div>
+            </div>
+            <div className="setting-row">
               <div className="meta"><strong>Theme</strong><small>Your choice applies across the whole app and is remembered on this device.</small></div>
               <Segmented value={settings.theme} onChange={(value) => updateSettings({ theme: value })} label="Theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Device" }]} />
             </div>
@@ -325,6 +336,22 @@ export default function SettingsPage() {
               </>
             )}
           </Card>
+
+          {native ? (
+            <Card id="settings-widget" className="settings-section">
+              <SectionHead title="Home screen widget" description="Add the Deen widget to your Android home screen." />
+              <div className="setting-row">
+                <div className="meta"><strong>Deen daily slideshow</strong><small>Shows random adhkar, the next prayer and today&apos;s prayer times. Tap Next on the widget to move to another slide. Tap the widget to open Deen.</small></div>
+                <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy} onClick={async () => {
+                  if (widgetBusy) return;
+                  setWidgetBusy(true);
+                  const pinned = await pinHomeWidget();
+                  setWidgetBusy(false);
+                  toast.show(pinned ? "Look at your home screen and tap Add." : "Long press your home screen, open Widgets, then choose Deen.");
+                }}>Add widget</Button>
+              </div>
+            </Card>
+          ) : null}
 
           <Card id="settings-data" className="settings-section">
             <SectionHead title="Your data" description="Your worship record stays yours. Export a backup or start fresh." />

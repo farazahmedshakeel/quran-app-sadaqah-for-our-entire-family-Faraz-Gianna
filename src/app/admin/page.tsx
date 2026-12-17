@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AdminPhonePreview } from "@/components/AdminPhonePreview";
-import { BrandMark, Ornament } from "@/components/Brand";
+import { BrandLogo, Ornament } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { DEFAULT_APP_CONFIG, fetchAppConfig, formatBytes, getPreviewConfig, setPreviewConfig, useAppConfig, type AppConfig } from "@/lib/config";
@@ -50,6 +50,8 @@ function validateForm(form: AppConfig): string | null {
   if (form.announcement.active && form.announcement.text.trim().length < 2) return "Add announcement text before turning the announcement on.";
   if (!/^[0-9A-Za-z._-]+$/.test(form.updateNotice.version.trim())) return "Update notice version may only contain letters, numbers, dots, dashes and underscores.";
   if (form.updateNotice.active && form.updateNotice.message.trim().length < 2) return "Add an update notification message before sending it.";
+  if (!form.design.brandName.trim()) return "The app name cannot be empty.";
+  if (!form.home.heroTitle.trim()) return "The dashboard hero title cannot be empty.";
   if (!form.home.heroLine.trim()) return "The dashboard hero line cannot be empty.";
   if (!form.home.featuredLessonId) return "Choose a featured lesson for the dashboard.";
   if (!/^[0-9A-Za-z._-]+$/.test(form.download.version.trim())) return "Version may only contain letters, numbers, dots, dashes and underscores.";
@@ -197,7 +199,13 @@ export default function AdminPage() {
     announcement: { ...form.announcement, text: form.announcement.text.trim(), href: form.announcement.href.trim(), label: form.announcement.label.trim() || "Open" },
     updateNotice: { ...form.updateNotice, version: form.updateNotice.version.trim(), message: form.updateNotice.message.trim(), href: form.updateNotice.href.trim() || "/download/" },
     design: normalizeDesign(form.design),
-    home: { ...form.home, heroLine: form.home.heroLine.trim() },
+    home: {
+      ...form.home,
+      heroTitle: form.home.heroTitle.trim(),
+      heroLine: form.home.heroLine.trim(),
+      primaryCta: form.home.primaryCta.trim() || "Open the Quran",
+      secondaryCta: form.home.secondaryCta.trim() || "Today's adhkar",
+    },
     download: {
       ...form.download,
       version: form.download.version.trim(),
@@ -386,7 +394,7 @@ export default function AdminPage() {
         />
         <div className="auth-wrap">
           <Card>
-            <div className="auth-mark"><BrandMark size={60} /></div>
+            <div className="auth-mark"><BrandLogo size={60} /></div>
             <h2 style={{ textAlign: "center" }}>Enter the Studio password</h2>
             <p className="small muted" style={{ textAlign: "center", marginTop: 8, marginBottom: 16 }}>
               The Cloudflare Worker checks the password. The browser tab keeps it until the tab closes.
@@ -413,7 +421,7 @@ export default function AdminPage() {
         eyebrow="Deen Studio"
         icon="layers"
         title="Edit, preview, publish"
-        description="Change the design, colors, layout, announcement, modules and Android release details. The phone preview changes as you edit. Save a draft to preview it in this browser, then publish to send it live."
+        description="Click anything in the phone preview to edit the logo, name, colors, hero, announcement, modules and cards. Save changes to preview them in this browser, then publish to send them live to the app and site."
         actions={
           <>
             {hasPreview ? <Badge tone="gold" icon="edit">Draft preview is on for this browser</Badge> : <Badge tone="green" icon="checkCircle">Showing the live config</Badge>}
@@ -543,12 +551,26 @@ export default function AdminPage() {
           </Card>
 
           <Card>
-            <SectionHead title="Home page" description="The dashboard greeting line and the featured lesson card." />
+            <SectionHead title="Home page" description="The dashboard hero, buttons and featured lesson card." />
             <div className="stack-sm">
+              <label className="field">
+                <span className="label">Hero title</span>
+                <input className="input" value={form.home.heroTitle} onChange={(event) => setHome({ heroTitle: event.target.value })} maxLength={100} placeholder="Your daily deen, in one calm place." />
+              </label>
               <label className="field">
                 <span className="label">Hero line</span>
                 <input className="input" value={form.home.heroLine} onChange={(event) => setHome({ heroLine: event.target.value })} maxLength={160} placeholder="Read, listen and remember, one calm step at a time." />
               </label>
+              <div className="grid grid-2" style={{ gap: 10 }}>
+                <label className="field">
+                  <span className="label">Main button</span>
+                  <input className="input" value={form.home.primaryCta} onChange={(event) => setHome({ primaryCta: event.target.value })} maxLength={30} placeholder="Open the Quran" />
+                </label>
+                <label className="field">
+                  <span className="label">Second button</span>
+                  <input className="input" value={form.home.secondaryCta} onChange={(event) => setHome({ secondaryCta: event.target.value })} maxLength={30} placeholder="Today's adhkar" />
+                </label>
+              </div>
               <label className="field">
                 <span className="label">Featured lesson</span>
                 <select className="select" value={form.home.featuredLessonId} onChange={(event) => setHome({ featuredLessonId: event.target.value })}>
@@ -658,10 +680,14 @@ export default function AdminPage() {
               onChangeFeature={setFeature}
               onMoveWidget={moveWidgetById}
               onToggleHiddenWidget={toggleHiddenWidget}
+              onSaveDraft={saveDraft}
+              onPublish={() => void publish()}
+              publishing={publishing}
+              hasPreview={hasPreview}
             />
           </Card>
           <Card>
-            <div className="auth-mark" style={{ marginBottom: 8 }}><BrandMark size={54} /></div>
+            <div className="auth-mark" style={{ marginBottom: 8 }}><BrandLogo size={54} /></div>
             <h2 style={{ textAlign: "center", fontSize: "1.5rem" }}>Publish live</h2>
             <p className="small muted" style={{ textAlign: "center", marginTop: 5, marginBottom: 12 }}>Publishing saves this config to the repository and starts the deploy workflow. Live visitors see it after the deploy finishes.</p>
             <div className="notice" style={{ marginBottom: 12 }}><Icon name="lock" /><span className="small">Studio is unlocked for this browser tab.</span></div>

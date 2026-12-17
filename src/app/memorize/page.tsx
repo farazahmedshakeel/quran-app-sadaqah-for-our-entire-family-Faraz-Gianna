@@ -7,6 +7,7 @@ import { Badge, Button, Card, EmptyState, ErrorBlock, PageHeader, ProgressBar, S
 import { getQuranIndex, getSurah } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { MemPlan, QuranIndex, QuranSurah } from "@/lib/types";
 import { addDaysKey, cn, formatDate, pct, parseDateKey } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ export default function MemorizePage() {
   const hydrated = useHydrated();
   const today = useTodayKey();
   const toast = useToast();
+  const { celebrate } = useReward();
   const plans = useAppStore((state) => state.memorize.plans);
   const history = useAppStore((state) => state.memorize.history);
   const notes = useAppStore((state) => state.memorize.notes);
@@ -178,7 +180,7 @@ export default function MemorizePage() {
               <p className="small" style={{ fontWeight: 600, lineHeight: 1.75, marginBottom: 6 }}>{verse.translit}</p>
               <p className="small muted" style={{ lineHeight: 1.75, marginBottom: 10 }}>{verse.en}</p>
               <div className="row-wrap">
-                <Button variant="primary" size="sm" icon="checkCircle" onClick={() => { reviewMem(plan.id, global, true); setRevealed((current) => { const next = new Set(current); next.delete(global); return next; }); toast.show("Recorded as remembered. Next review is scheduled further out."); }}>I remembered</Button>
+                <Button variant="primary" size="sm" icon="checkCircle" onClick={() => { reviewMem(plan.id, global, true); setRevealed((current) => { const next = new Set(current); next.delete(global); return next; }); celebrate("memorize_review"); toast.show("Recorded as remembered. Next review is scheduled further out."); }}>I remembered</Button>
                 <Button variant="secondary" size="sm" icon="refresh" onClick={() => { reviewMem(plan.id, global, false); setRevealed((current) => { const next = new Set(current); next.delete(global); return next; }); toast.show("Marked for practice again tomorrow."); }}>Needs practice</Button>
                 <Button variant="ghost" size="sm" icon="eyeOff" onClick={() => toggleReveal(global)}>Hide again</Button>
               </div>
@@ -194,7 +196,7 @@ export default function MemorizePage() {
             <p className="small" style={{ fontWeight: 600, lineHeight: 1.75, marginBottom: 6 }}>{verse.translit}</p>
             <p className="small muted" style={{ lineHeight: 1.75, marginBottom: 10 }}>{verse.en}</p>
             <div className="row-wrap" style={{ marginBottom: 10 }}>
-              {mode === "learn" && !memorized ? <Button variant="primary" size="sm" icon="checkCircle" onClick={() => { markMemorized(plan.id, global); toast.show("Marked as memorized. It will come back for review tomorrow."); }}>Mark as memorized</Button> : null}
+              {mode === "learn" && !memorized ? <Button variant="primary" size="sm" icon="checkCircle" onClick={() => { markMemorized(plan.id, global); celebrate("memorize_learn"); toast.show("Marked as memorized. It will come back for review tomorrow."); }}>Mark as memorized</Button> : null}
               {mode === "all" ? <Button variant="secondary" size="sm" icon="eyeOff" onClick={() => toggleReveal(global)}>Test yourself</Button> : null}
             </div>
             {mode === "all" && memorized ? (

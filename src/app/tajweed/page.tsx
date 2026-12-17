@@ -10,6 +10,7 @@ import { TAJWEED_LESSONS } from "@/content/tajweed";
 import { ayahAudioUrl, getQuranIndex, getVersesByRefs } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { TajweedLesson } from "@/lib/types";
 import { pct } from "@/lib/utils";
 
@@ -81,6 +82,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
   const toast = useToast();
   const completed = useAppStore((state) => state.learning.completed);
   const toggleLessonComplete = useAppStore((state) => state.toggleLessonComplete);
+  const { celebrate } = useReward();
   const reciterId = useAppStore((state) => state.settings.reciterId);
   const lesson: TajweedLesson | undefined = TAJWEED_LESSONS.find((item) => item.id === lessonId);
   const refs = useMemo(() => (lesson ? Array.from(new Set(lesson.examples.map((example) => example.ref))) : []), [lesson]);
@@ -240,7 +242,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
             <SectionHead title="References for this lesson" description="Classical and contemporary works on tajweed." />
             <div className="row-wrap">{lesson.references.map((ref) => <Badge key={ref} icon="scroll">{ref}</Badge>)}</div>
             <div className="row-wrap" style={{ marginTop: 16 }}>
-              <Button variant={done ? "primary" : "secondary"} icon={done ? "checkCircle" : "check"} onClick={() => toggleLessonComplete(completeKey, "tajweed")}>{done ? "Completed" : "Mark lesson complete"}</Button>
+              <Button variant={done ? "primary" : "secondary"} icon={done ? "checkCircle" : "check"} onClick={() => { if (!done) celebrate("tajweed", { lessonName: lesson.title }); toggleLessonComplete(completeKey, "tajweed"); }}>{done ? "Completed" : "Mark lesson complete"}</Button>
               {prev ? <Button variant="ghost" icon="arrowLeft" onClick={() => router.push(`/tajweed/?lesson=${prev.id}`)}>Previous</Button> : null}
               {next ? <Button variant="secondary" iconRight="arrowRight" onClick={() => router.push(`/tajweed/?lesson=${next.id}`)}>Next lesson</Button> : null}
             </div>

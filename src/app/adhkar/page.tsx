@@ -9,6 +9,7 @@ import { getAdhkar, getAdhkarAudio } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { SpeechPlayer } from "@/lib/speech";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
+import { useReward } from "@/lib/rewards";
 import type { AdhkarAudioFile, AdhkarCategory, AdhkarFile, AdhkarItem } from "@/lib/types";
 import { cn, copyText, normalizeText, pct } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ function AdhkarReader() {
   const params = useSearchParams();
   const today = useTodayKey();
   const toast = useToast();
+  const { celebrate } = useReward();
   const state = useAsync<AdhkarFile>(getAdhkar, []);
   const audioState = useAsync<AdhkarAudioFile>(getAdhkarAudio, []);
   const counts = useAppStore((store) => store.adhkar.counts[today]) ?? EMPTY_COUNTS;
@@ -287,7 +289,7 @@ function AdhkarReader() {
           </select>
           {!query.trim() ? (
             <Tooltip label={sessionDone ? "Mark this session as not finished" : "Mark this whole session as finished"}>
-              <Button variant={sessionDone ? "primary" : "secondary"} size="sm" icon={sessionDone ? "checkCircle" : "check"} onClick={() => toggleAdhkarDone(activeId)}>
+              <Button variant={sessionDone ? "primary" : "secondary"} size="sm" icon={sessionDone ? "checkCircle" : "check"} onClick={() => { if (!sessionDone) celebrate("dhikr", { item: activeCategory?.name }); toggleAdhkarDone(activeId); }}>
                 {sessionDone ? "Session complete" : "Mark session complete"}
               </Button>
             </Tooltip>
@@ -394,7 +396,7 @@ function AdhkarReader() {
                             <Icon name="refresh" size={15} />
                           </Button>
                         </Tooltip>
-                        <button type="button" className={cn("counter-btn", complete && "done")} onClick={() => { if (!complete) { incrementAdhkar(item.id); if (value + 1 === target) toast.show("Count complete. May Allah accept it."); } }} aria-label={`Count ${item.title}, ${value} of ${target}`} aria-disabled={complete}>
+                        <button type="button" className={cn("counter-btn", complete && "done")} onClick={() => { if (!complete) { incrementAdhkar(item.id); if (value + 1 === target) celebrate("dhikr", { item: item.title, source: item.reference }); } }} aria-label={`Count ${item.title}, ${value} of ${target}`} aria-disabled={complete}>
                           <CounterRing value={value} target={target} />
                           <span>
                             <strong>{value}</strong> / {target}
