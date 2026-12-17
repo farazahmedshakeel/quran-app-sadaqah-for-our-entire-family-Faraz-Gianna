@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
+import { BrandLogo } from "./Brand";
+import { Button } from "./ui";
 import { useAppStore, useHydrated } from "@/lib/store";
 
 /** Asks for the user's name on first launch and keeps it on this device. */
@@ -31,7 +33,7 @@ export function NameGate() {
     event.preventDefault();
     const clean = value.trim().replace(/\s+/g, " ").slice(0, 40);
     if (clean.length < 1) {
-      setError("Enter your name.");
+      setError("Please enter your name.");
       return;
     }
     updateSettings({ name: clean });
@@ -42,25 +44,29 @@ export function NameGate() {
   return createPortal(
     <div className="modal-backdrop name-gate-backdrop">
       <div className="modal name-gate" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
-        <h2 id="name-gate-title" className="name-gate-title">What should Deen call you?</h2>
+        <div className="name-gate-mark"><BrandLogo size={58} /></div>
+        <h2 id="name-gate-title" className="name-gate-title">Assalamu alaikum</h2>
+        <p className="name-gate-prompt">What should Deen call you?</p>
         <form onSubmit={save} className="stack-sm">
-          <input
-            className="input"
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
-              if (error) setError("");
-            }}
-            placeholder="Your name"
-            aria-label="Your name"
-            maxLength={40}
-            autoComplete="given-name"
-            autoFocus
-          />
+          <label className="field">
+            <span className="label">Your name</span>
+            <input
+              className="input"
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                if (error) setError("");
+              }}
+              placeholder="For example: Ahmad"
+              maxLength={40}
+              autoComplete="given-name"
+              autoFocus
+            />
+          </label>
           {error ? <div className="notice rose" role="alert"><span>{error}</span></div> : null}
-          <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: 4 }}>
+          <Button type="submit" variant="primary" icon="check" className="btn-block" style={{ marginTop: 4 }}>
             Continue
-          </button>
+          </Button>
         </form>
       </div>
     </div>,
