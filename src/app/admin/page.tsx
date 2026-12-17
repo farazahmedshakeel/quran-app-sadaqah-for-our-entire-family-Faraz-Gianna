@@ -88,13 +88,22 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (loaded) return;
-    setForm(liveConfig);
-    setNotesText(liveConfig.download.notes.join("\n"));
-    setReleaseVersion(liveConfig.download.version);
-    setReleaseNotes(liveConfig.download.notes.join("\n"));
-    setHasPreview(Boolean(getPreviewConfig()));
-    setLoaded(true);
-  }, [liveConfig, loaded]);
+    let active = true;
+    const preview = getPreviewConfig();
+    const request = preview ? Promise.resolve(preview) : fetchAppConfig(true);
+    void request.then((config) => {
+      if (!active) return;
+      setForm(config);
+      setNotesText(config.download.notes.join("\n"));
+      setReleaseVersion(config.download.version);
+      setReleaseNotes(config.download.notes.join("\n"));
+      setHasPreview(Boolean(preview));
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loaded]);
 
   useEffect(() => {
     if (keyChecked) return;
@@ -394,7 +403,7 @@ export default function AdminPage() {
         eyebrow="Deen Studio"
         icon="layers"
         title="Edit, preview, publish"
-        description="Change the announcement, the home page line, the modules that are visible and the Android release details. Save a draft to preview it in this browser, then publish to commit the new config and start the deploy."
+        description="Change the design, colors, layout, announcement, modules and Android release details. The phone preview changes as you edit. Save a draft to preview it in this browser, then publish to send it live."
         actions={
           <>
             {hasPreview ? <Badge tone="gold" icon="edit">Draft preview is on for this browser</Badge> : <Badge tone="green" icon="checkCircle">Showing the live config</Badge>}
