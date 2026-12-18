@@ -1,13 +1,13 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Ornament } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icon";
 import { Badge, Button, Card, EmptyState, ErrorBlock, PageHeader, SaveButton, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
 import { getAdhkar, getAdhkarAudio } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
-import { SpeechPlayer } from "@/lib/speech";
+import { usePlayer, type PlayerTrack } from "@/lib/player";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
 import type { AdhkarAudioFile, AdhkarCategory, AdhkarFile, AdhkarItem } from "@/lib/types";
@@ -67,81 +67,11 @@ function AdhkarReader() {
   const paramCategory = params.get("category");
   const [category, setCategory] = useState(paramCategory || "morning");
   const [query, setQuery] = useState("");
-  const [playingIndex, setPlayingIndex] = useState(-1);
-  const [loadingIndex, setLoadingIndex] = useState(-1);
-  const [playMode, setPlayMode] = useState<"single" | "queue">("single");
-  const playerRef = useRef<SpeechPlayer | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const queueRef = useRef<number[]>([]);
-  const queuePosRef = useRef(0);
-  const speechFallbackRef = useRef(false);
-  const nextRef = useRef<() => void>(() => undefined);
-  const stopRef = useRef<() => void>(() => undefined);
-  const playTokenRef = useRef(0);
-  const trackIdRef = useRef(0);
-  const handledTrackRef = useRef(-1);
-  const toastRef = useRef(toast.show);
-  toastRef.current = toast.show;
+  const { track, status: playerStatus, queue: playerQueue, playQueue, stop: stopPlayer } = usePlayer();
 
   useEffect(() => {
     if (paramCategory) setCategory(paramCategory);
   }, [paramCategory]);
-
-  useEffect(() => {
-    const player = new SpeechPlayer(
-      {
-        onStatus: (status) => {
-          if (status === "idle" && speechFallbackRef.current) {
-            speechFallbackRef.current = false;
-            nextRef.current();
-          }
-        },
-        onError: (message) => {
-          if (!speechFallbackRef.current) return;
-          speechFallbackRef.current = false;
-          toastRef.current(message);
-          stopRef.current();
-        },
-      },
-      { lang: "ar-SA", rate: 0.78 },
-    );
-    playerRef.current = player;
-    return () => {
-      player.stop();
-      playerRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    const audio = new Audio();
-    audio.preload = "auto";
-    audioRef.current = audio;
-    const onEnded = () => {
-      if (speechFallbackRef.current) return;
-      nextRef.current();
-    };
-    const onError = () => {
-      // Clearing src or stopping on purpose also fires error. Ignore those events
-      // so a stopped entry never jumps to the next one.
-      const element = audioRef.current;
-      if (element !== audio || !audio.getAttribute("src")) return;
-      if (audio.error && audio.error.code === 1) return;
-      const track = trackIdRef.current;
-      if (handledTrackRef.current === track) return;
-      handledTrackRef.current = track;
-      toastRef.current("The recitation did not load. Tap the entry again to retry.");
-      stopRef.current();
-    };
-    audio.addEventListener("ended", onEnded);
-    audio.addEventListener("error", onError);
-    return () => {
-      audio.pause();
-      audio.removeEventListener("ended", onEnded);
-      audio.removeEventListener("error", onError);
-      audio.removeAttribute("src");
-      audioRef.current = null;
-    };
-  }, []);
 
   const activeCategory: AdhkarCategory | undefined = data?.categories.find((item) => item.id === category) || data?.categories[0];
   const activeId = activeCategory?.id || "morning";
@@ -160,110 +90,42 @@ function AdhkarReader() {
     return data.items.filter((item) => item.categories.includes(activeId));
   }, [data, query, activeId]);
 
-  const stopAll = () => {
-    playTokenRef.current += 1;
-    trackIdRef.current += 1;
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-      audio.removeAttribute("src");
-      try {
-        audio.load();
-      } catch {
-        /* the element may already be reset */
-      }
+  const tracksFor = (indices: number[]): PlayerTrack[] => {
+    const result: PlayerTrack[] = [];
+    for (const index of indices) {
+      const item = visibleItems[index];
+      const entry = item ? audioState.data?.items[item.id] : undefined;
+      if (!item || !entry?.url) continue;
+      result.push({
+        id: `adhkar:${item.id}`,
+        title: item.title,
+        subtitle: `${entry.kind === "quran" ? "Quran recitation" : "Recitation"}: ${entry.label}`,
+        url: entry.url,
+        kind: "adhkar",
+      });
     }
-    speechFallbackRef.current = false;
-    playerRef.current?.stop();
-    queueRef.current = [];
-    queuePosRef.current = 0;
-    setLoadingIndex(-1);
-    setPlayingIndex(-1);
+    return result;
   };
-  stopRef.current = stopAll;
-
-  const playAt = (index: number) => {
-    const item = visibleItems[index];
-    if (!item) {
-      stopAll();
-      return;
-    }
-    const audio = audioRef.current;
-    const entry = audioState.data?.items[item.id];
-    const token = ++playTokenRef.current;
-    const track = ++trackIdRef.current;
-    setPlayingIndex(index);
-    setLoadingIndex(index);
-    if (entry && audio) {
-      speechFallbackRef.current = false;
-      playerRef.current?.stop();
-      audio.pause();
-      audio.src = entry.url;
-      void audio
-        .play()
-        .then(() => {
-          if (token !== playTokenRef.current) return;
-          setLoadingIndex(-1);
-        })
-        .catch((error: unknown) => {
-          if (token !== playTokenRef.current) return;
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          if (handledTrackRef.current === track) return;
-          handledTrackRef.current = track;
-          toastRef.current("The recitation did not load. Tap the entry again to retry.");
-          stopAll();
-        });
-      return;
-    }
-    if (audio) {
-      audio.pause();
-      audio.removeAttribute("src");
-    }
-    const player = playerRef.current;
-    if (!player) {
-      setPlayingIndex(-1);
-      setLoadingIndex(-1);
-      return;
-    }
-    speechFallbackRef.current = true;
-    void player.playQueue([item.arabic || item.transliteration || item.translation], 0).then(() => {
-      if (token !== playTokenRef.current) return;
-      setLoadingIndex(-1);
-    });
-  };
-
-  const nextInQueue = () => {
-    const queue = queueRef.current;
-    const nextPos = queuePosRef.current + 1;
-    if (nextPos >= queue.length) {
-      stopAll();
-      return;
-    }
-    queuePosRef.current = nextPos;
-    playAt(queue[nextPos]);
-  };
-  nextRef.current = nextInQueue;
 
   const startQueue = (startIndex = 0, single = false) => {
-    if (!visibleItems.length) return;
-    const first = startIndex;
-    if (playingIndex === first && loadingIndex < 0 && queueRef.current.length === (single ? 1 : visibleItems.length - startIndex)) {
-      stopAll();
+    const item = visibleItems[startIndex];
+    if (!item) return;
+    if (single) {
+      if (track?.id === `adhkar:${item.id}`) {
+        stopPlayer();
+        return;
+      }
+      const one = tracksFor([startIndex]);
+      if (one.length) playQueue(one, 0, { continuous: false });
       return;
     }
-    const indices = single ? [startIndex] : visibleItems.map((_, index) => index).slice(startIndex);
-    setPlayMode(single ? "single" : "queue");
-    queueRef.current = indices;
-    queuePosRef.current = 0;
-    playAt(first);
+    if (track?.kind === "adhkar" && playerQueue.length > 1) {
+      stopPlayer();
+      return;
+    }
+    const all = tracksFor(visibleItems.map((_, index) => index));
+    if (all.length) playQueue(all, 0, { continuous: true });
   };
-
-  useEffect(() => {
-    stopAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId, query]);
-
-  useEffect(() => () => stopRef.current(), []);
 
   if (state.loading) {
     return (
@@ -291,7 +153,8 @@ function AdhkarReader() {
   const valueOf = (item: AdhkarItem) => counts[item.id] || 0;
   const completeCount = visibleItems.filter((item) => valueOf(item) >= targetOf(item)).length;
   const sessionDone = doneToday.includes(activeId);
-  const isPlaying = playingIndex >= 0;
+  const isPlaying = track?.kind === "adhkar" && playerStatus !== "idle";
+  const playAllLoading = isPlaying && playerQueue.length > 1 && playerStatus === "loading";
 
   const copyItem = async (item: AdhkarItem) => {
     const text = `${item.title}\n\n${item.arabic}\n\n${item.transliteration}\n\n${item.translation}\n\n${item.reference}`;
@@ -309,7 +172,7 @@ function AdhkarReader() {
         actions={
           <>
             <Tooltip label={isPlaying ? "Stop the recitation" : "Play the visible items in order"}>
-              <Button variant="primary" icon={isPlaying ? "stop" : "volume"} loading={playMode === "queue" && loadingIndex >= 0} onClick={() => startQueue(0)} disabled={visibleItems.length === 0}>
+              <Button variant="primary" icon={isPlaying ? "stop" : "volume"} loading={playAllLoading} onClick={() => startQueue(0)} disabled={visibleItems.length === 0}>
                 {isPlaying ? "Stop listening" : "Play all"}
               </Button>
             </Tooltip>
@@ -389,8 +252,9 @@ function AdhkarReader() {
                 const target = targetOf(item);
                 const value = valueOf(item);
                 const complete = value >= target;
-                const isCurrent = playingIndex === index;
-                const playingThis = isCurrent;
+                const isCurrent = track?.kind === "adhkar" && track.id === `adhkar:${item.id}`;
+                const playingThis = Boolean(isCurrent) && playerStatus !== "paused" && playerStatus !== "error" && playerStatus !== "idle";
+                const loadingThis = Boolean(isCurrent) && playerStatus === "loading";
                 const audioEntry = audioState.data?.items[item.id];
                 const topCategory = item.categories[0] || activeId;
                 const isQuranText = item.title === "Ayat al-Kursi" || item.title === "Last Two Verses of Al-Baqarah";
@@ -411,11 +275,11 @@ function AdhkarReader() {
                             variant={playingThis ? "primary" : "secondary"}
                             size="icon-sm"
                             aria-label={playingThis ? "Stop recitation" : "Listen to this entry"}
-                            aria-busy={loadingIndex === index}
-                            loading={loadingIndex === index}
+                            aria-busy={loadingThis}
+                            loading={loadingThis}
                             onClick={() => startQueue(index, true)}
                           >
-                            {loadingIndex === index ? null : <Icon name={playingThis ? "stop" : "volume"} size={15} />}
+                            {loadingThis ? null : <Icon name={isCurrent ? "stop" : "volume"} size={15} />}
                           </Button>
                         </Tooltip>
                         <SaveButton
@@ -440,7 +304,7 @@ function AdhkarReader() {
                     {item.transliteration ? <p className="small" style={{ fontWeight: 600, lineHeight: 1.75, marginBottom: 8 }}>{item.transliteration}</p> : null}
                     <p className="small muted" style={{ lineHeight: 1.75 }}>{item.translation}</p>
                     <p className="tiny muted" style={{ marginTop: 6 }}>
-                      {loadingIndex === index
+                      {loadingThis
                         ? "Loading recitation..."
                         : audioEntry
                           ? `${audioEntry.kind === "quran" ? "Quran recitation" : "Recitation"}: ${audioEntry.label} · ${audioEntry.source}`

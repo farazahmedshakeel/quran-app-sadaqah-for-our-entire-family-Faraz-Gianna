@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
     LocalNotifications: {
       smallIcon: "ic_stat_deen",
       iconColor: "#0E3B32",
-      sound: "deen_notification.wav",
+      sound: "deen_chime.wav",
     },
   },
 };

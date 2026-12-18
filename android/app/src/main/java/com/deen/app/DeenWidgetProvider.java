@@ -29,8 +29,8 @@ public class DeenWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         String action = intent != null ? intent.getAction() : null;
         if (DeenWidgetRenderer.ACTION_NEXT_AUTO.equals(action)) {
-            DeenWidgetRenderer.advance(context, true);
-            DeenWidgetRenderer.scheduleRotation(context);
+            int appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+            DeenWidgetRenderer.advanceOne(context, true, appWidgetId);
             return;
         }
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {

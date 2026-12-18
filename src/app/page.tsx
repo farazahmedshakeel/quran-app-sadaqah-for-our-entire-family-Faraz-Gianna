@@ -11,6 +11,7 @@ import { useAppConfig } from "@/lib/config";
 import { useNow } from "@/lib/hooks";
 import { DASHBOARD_WIDGETS, PRAYER_STATUS_LABELS, PRAYERS } from "@/lib/constants";
 import { currentDateKeyFor, formatPrayerDateTime, getNextPrayer, getPrayerDay, locationTimeZone } from "@/lib/prayer";
+import { describeOfficialSource, useOfficialPrayerSync } from "@/lib/prayerSource";
 import { getReviewCount } from "@/lib/prayerLog";
 import { notificationsNative, requestNotificationPermission } from "@/lib/notifications";
 import { prayerRewardKind, useReward } from "@/lib/rewards";
@@ -83,9 +84,10 @@ export default function DashboardPage() {
   const location = settings.location;
   const timeZone = location ? locationTimeZone(location) : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const prayerDateKey = location ? currentDateKeyFor(location, now) : today;
+  const officialPrayer = useOfficialPrayerSync(location, prayerDateKey);
   const hijri = useMemo(() => getHijriParts(now, settings.hijriOffset), [now, settings.hijriOffset]);
-  const next = useMemo(() => (location ? getNextPrayer(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab]);
-  const todayTimes = useMemo(() => (location ? getPrayerDay(location, prayerDateKey, settings.method, settings.madhab) : null), [location, prayerDateKey, settings.method, settings.madhab]);
+  const next = useMemo(() => (location ? getNextPrayer(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab, officialPrayer.version]);
+  const todayTimes = useMemo(() => (location ? getPrayerDay(location, prayerDateKey, settings.method, settings.madhab) : null), [location, prayerDateKey, settings.method, settings.madhab, officialPrayer.version]);
   const nextEvent = useMemo(() => nextIslamicEvent(settings.hijriOffset, today), [settings.hijriOffset, today]);
 
   const dayPrayers = prayers[prayerDateKey] || {};
@@ -332,6 +334,15 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 {reminderNote ? <p className="tiny muted" style={{ marginTop: 6 }}>{reminderNote}</p> : null}
+                <p className="tiny muted" style={{ marginTop: 8 }}>
+                  {officialPrayer.status?.state === "official" && officialPrayer.source
+                    ? `Official timetable: ${describeOfficialSource(officialPrayer.source)}.`
+                    : officialPrayer.status?.state === "loading" && !officialPrayer.source
+                      ? `Fetching the closest official timetable for ${location.label}...`
+                      : officialPrayer.source
+                        ? `Source: ${describeOfficialSource(officialPrayer.source)}.`
+                        : `Calculated times for ${location.label}.`}
+                </p>
               </div>
             ) : (
               <div className="empty" style={{ padding: "28px 16px" }}>

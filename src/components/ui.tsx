@@ -55,8 +55,28 @@ export function Button({
 export function Tooltip({ label, children, side = "top", className }: { label: string; children: ReactNode; side?: "top" | "right"; className?: string }) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
+  const hideTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number; placement: "top" | "bottom" } | null>(null);
+
+  const clearHideTimer = () => {
+    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = null;
+  };
+
+  const show = () => {
+    setOpen(true);
+    clearHideTimer();
+    hideTimerRef.current = window.setTimeout(() => {
+      hideTimerRef.current = null;
+      setOpen(false);
+    }, 3000);
+  };
+
+  const hide = () => {
+    clearHideTimer();
+    setOpen(false);
+  };
 
   const update = () => {
     const trigger = triggerRef.current;
@@ -83,6 +103,8 @@ export function Tooltip({ label, children, side = "top", className }: { label: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, label]);
 
+  useEffect(() => () => clearHideTimer(), []);
+
   useEffect(() => {
     if (!open) return;
     const onMove = () => update();
@@ -99,10 +121,11 @@ export function Tooltip({ label, children, side = "top", className }: { label: s
     <span
       ref={triggerRef}
       className={cn("tip", side === "right" && "right", className)}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      onMouseEnter={show}
+      onMouseLeave={hide}
+      onFocus={show}
+      onBlur={hide}
+      onClick={show}
     >
       {children}
       {open && typeof document !== "undefined"

@@ -1,7 +1,8 @@
-import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, type CalculationParameters } from "adhan";
+import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, Rounding, type CalculationParameters } from "adhan";
 import type { GeoLocation, Madhab as MadhabName, PrayerKey } from "./types";
 import { CITIES, type CityOption } from "./cities";
 import { localDateKey } from "./utils";
+import { getOfficialPrayerDay } from "./prayerSource";
 
 export const PRAYER_ORDER: PrayerKey[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 
@@ -101,6 +102,27 @@ export function zonedWallTimeToInstant(dateKey: string, hour: number, minute: nu
 type CustomMethodBuilder = (params: CalculationParameters) => void;
 
 const CUSTOM_METHODS: Record<string, CustomMethodBuilder> = {
+  UmmAlQura: (params) => {
+    params.fajrAngle = 18.5;
+    params.ishaInterval = 90;
+    params.rounding = Rounding.Up;
+    params.methodAdjustments = { ...params.methodAdjustments, sunrise: -1 };
+  },
+  Dubai: (params) => {
+    params.fajrAngle = 18.2;
+    params.ishaAngle = 18.2;
+    params.methodAdjustments = { ...params.methodAdjustments, sunrise: -4, dhuhr: 3, asr: 1, maghrib: 4 };
+  },
+  Qatar: (params) => {
+    params.fajrAngle = 18;
+    params.ishaInterval = 90;
+    params.methodAdjustments = { ...params.methodAdjustments, fajr: -1, maghrib: 2, isha: 2 };
+  },
+  Egyptian: (params) => {
+    params.fajrAngle = 19.5;
+    params.ishaAngle = 17.5;
+    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: -1, asr: -1 };
+  },
   FCNACanada: (params) => {
     params.fajrAngle = 13;
     params.ishaAngle = 13;
@@ -108,29 +130,40 @@ const CUSTOM_METHODS: Record<string, CustomMethodBuilder> = {
   Morocco: (params) => {
     params.fajrAngle = 19;
     params.ishaAngle = 17;
-    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 5, maghrib: 5 };
+    params.methodAdjustments = { ...params.methodAdjustments, sunrise: -3, dhuhr: 5, maghrib: 5 };
   },
   Algeria: (params) => {
     params.fajrAngle = 18;
     params.ishaAngle = 17;
+    params.methodAdjustments = { ...params.methodAdjustments, fajr: 1, dhuhr: 1, maghrib: 3 };
   },
   Tunisia: (params) => {
     params.fajrAngle = 18;
     params.ishaAngle = 18;
+    params.methodAdjustments = { ...params.methodAdjustments, sunrise: 1, dhuhr: 7, maghrib: 3, isha: 1 };
+  },
+  Singapore: (params) => {
+    params.fajrAngle = 20;
+    params.ishaAngle = 18;
+    params.rounding = Rounding.Up;
+    params.methodAdjustments = { ...params.methodAdjustments, fajr: 1, sunrise: 1, dhuhr: 1, maghrib: 1, isha: 1 };
   },
   JAKIM: (params) => {
     params.fajrAngle = 18;
     params.ishaAngle = 18;
-    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 1 };
+    params.rounding = Rounding.Up;
+    params.methodAdjustments = { ...params.methodAdjustments, fajr: 3, sunrise: -1, dhuhr: 2, asr: 1, maghrib: 1, isha: 1 };
   },
   Kemenag: (params) => {
     params.fajrAngle = 20;
     params.ishaAngle = 18;
-    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 1 };
+    params.rounding = Rounding.Up;
+    params.methodAdjustments = { ...params.methodAdjustments, fajr: 2, sunrise: -4, dhuhr: 3, asr: 2, maghrib: 2, isha: 2 };
   },
   Russia: (params) => {
-    params.fajrAngle = 16;
+    params.fajrAngle = 18;
     params.ishaAngle = 15;
+    params.methodAdjustments = { ...params.methodAdjustments, sunrise: -5, dhuhr: 5, maghrib: 5 };
   },
   UOIF: (params) => {
     params.fajrAngle = 12;
@@ -159,6 +192,10 @@ export interface PrayerDay {
 }
 
 export function getPrayerDay(location: GeoLocation, dateKey: string, method: string, madhab: MadhabName): PrayerDay {
+  // Use the fetched official timetable when it is cached for this date.
+  // Calculation remains the fallback when offline or where no official table exists.
+  const official = getOfficialPrayerDay(location, dateKey);
+  if (official) return official;
   const timeZone = locationTimeZone(location);
   const [y, m, d] = dateKey.split("-").map(Number);
   // Noon on the requested calendar date. Adhan returns the correct UTC instants for the coordinates.

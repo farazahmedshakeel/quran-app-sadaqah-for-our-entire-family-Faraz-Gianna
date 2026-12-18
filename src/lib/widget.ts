@@ -67,7 +67,7 @@ export const WIDGET_TEMPLATES: WidgetTemplate[] = [
 
 interface DeenWidgetPlugin {
   sync(options: { payload: string }): Promise<void>;
-  pin(options?: { type?: string }): Promise<{ pinned?: boolean }>;
+  pin(options?: { type?: string; template?: string }): Promise<{ pinned?: boolean }>;
 }
 
 const DeenWidget = registerPlugin<DeenWidgetPlugin>("DeenWidget");
@@ -89,10 +89,10 @@ export async function syncHomeWidget(data: HomeWidgetData): Promise<void> {
   }
 }
 
-export async function pinHomeWidget(type: "auto" | "manual" = "auto"): Promise<boolean> {
+export async function pinHomeWidget(type: "auto" | "manual" = "auto", template = "emerald"): Promise<boolean> {
   if (!widgetNative()) return false;
   try {
-    const result = await DeenWidget.pin({ type });
+    const result = await DeenWidget.pin({ type, template });
     return Boolean(result?.pinned);
   } catch {
     return false;

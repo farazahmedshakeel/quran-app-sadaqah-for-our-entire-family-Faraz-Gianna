@@ -11,6 +11,12 @@ import { getReviewCount, getUnloggedCount } from "./prayerLog";
 const GROUP_PRAYER = "prayer";
 const GROUP_ADHKAR = "adhkar";
 const GROUP_FAST = "fasting";
+const CHANNEL_PRAYER = "prayers_v3";
+const CHANNEL_ADHKAR = "adhkar_v3";
+const CHANNEL_FASTING = "fasting_v3";
+const CHIME_SOUND = "deen_chime.wav";
+const PRAYER_REMINDER_DAYS = 14;
+const ADHKAR_REMINDER_DAYS = 14;
 
 export function notificationPrefix(settings: Pick<Settings, "name" | "notifyName">): string {
   const name = settings.name.trim();
@@ -107,9 +113,9 @@ export async function requestNotificationPermission(): Promise<boolean> {
 async function ensureChannels(): Promise<void> {
   if (!notificationsNative()) return;
   const channels = [
-    { id: "prayers_v2", name: "Prayer reminders", description: "Reminders before each prayer time.", importance: 5 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#C4923F", sound: "deen_notification.wav" },
-    { id: "adhkar_v2", name: "Morning and evening adhkar", description: "Daily reminders for your adhkar session.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: "deen_notification.wav" },
-    { id: "fasting_v2", name: "Fasting reminders", description: "Reminders for voluntary fasts and Ramadan.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: "deen_notification.wav" },
+    { id: CHANNEL_PRAYER, name: "Prayer reminders", description: "Reminders before each prayer time. Plays Deen's chime.", importance: 5 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#C4923F", sound: CHIME_SOUND },
+    { id: CHANNEL_ADHKAR, name: "Morning and evening adhkar", description: "Daily reminders for your adhkar session. Plays Deen's chime.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: CHIME_SOUND },
+    { id: CHANNEL_FASTING, name: "Fasting reminders", description: "Reminders for voluntary fasts and Ramadan. Plays Deen's chime.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: CHIME_SOUND },
   ];
   for (const channel of channels) {
     try {
@@ -139,7 +145,17 @@ export interface ScheduleReport {
   message: string;
 }
 
-export async function scheduleAllReminders(state: AppState): Promise<ScheduleReport> {
+// Native scheduling cancels and re-adds alarms. Running one schedule at a time prevents
+// two quick settings or prayer-log changes from cancelling each other's pending reminders.
+let scheduleQueue: Promise<ScheduleReport> = Promise.resolve({ ok: true, scheduled: 0, message: "" });
+
+export function scheduleAllReminders(state: AppState): Promise<ScheduleReport> {
+  const run = scheduleQueue.catch(() => undefined).then(() => scheduleAllRemindersNow(state));
+  scheduleQueue = run;
+  return run;
+}
+
+async function scheduleAllRemindersNow(state: AppState): Promise<ScheduleReport> {
   if (!notificationsNative()) {
     return {
       ok: false,
@@ -166,7 +182,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
   const todayKey = dateKeyInTimeZone(now, tz);
 
   if (settings.prayerReminders && settings.location) {
-    for (let day = 0; day < 8; day += 1) {
+    for (let day = 0; day < PRAYER_REMINDER_DAYS; day += 1) {
       const dateKey = shiftDateKey(todayKey, day);
       const times = getPrayerDay(settings.location, dateKey, settings.method, settings.madhab);
       PRAYER_ORDER.forEach((key, index) => {
@@ -181,7 +197,10 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
               ? `${name} enters at ${formatPrayerDateTime(times[key], tz)}. That is in ${settings.preMinutes} minutes.`
               : `${name} enters now at ${formatPrayerDateTime(times[key], tz)}.`,
           schedule: { at, allowWhileIdle: true },
-          channelId: "prayers_v2",
+          channelId: CHANNEL_PRAYER,
+          sound: CHIME_SOUND,
+          foreground: true,
+          isExactNotification: true,
           extra: { group: GROUP_PRAYER, href: "/salah/" },
         });
       });
@@ -208,7 +227,10 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           title: `${prefix}You still have unlogged prayers`,
           body,
           schedule: { at, allowWhileIdle: true },
-          channelId: "prayers_v2",
+          channelId: CHANNEL_PRAYER,
+          sound: CHIME_SOUND,
+          foreground: true,
+          isExactNotification: true,
           extra: { group: GROUP_PRAYER, href: "/salah/?tab=record" },
         });
       }
@@ -216,7 +238,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
   }
 
   if (settings.adhkarReminders) {
-    for (let day = 0; day < 8; day += 1) {
+    for (let day = 0; day < ADHKAR_REMINDER_DAYS; day += 1) {
       const dateKey = shiftDateKey(todayKey, day);
       const items = [
         { time: settings.morningTime, title: "Morning adhkar", body: "Start your day with the morning adhkar. Open Deen to listen and read.", id: 0 },
@@ -233,7 +255,10 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           title: `${prefix}${item.title}`,
           body: item.body,
           schedule: { at, allowWhileIdle: true },
-          channelId: "adhkar_v2",
+          channelId: CHANNEL_ADHKAR,
+          sound: CHIME_SOUND,
+          foreground: true,
+          isExactNotification: true,
           extra: { group: GROUP_ADHKAR, href: item.id === 0 ? "/adhkar/?category=morning" : "/adhkar/?category=evening" },
         });
       });
@@ -256,7 +281,10 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           ? `${event.title} is on ${formatDate(event.startDate)}. Remember the intention to fast.`
           : `${event.title} begins on ${formatDate(event.startDate)}.`,
         schedule: { at, allowWhileIdle: true },
-        channelId: "fasting_v2",
+        channelId: CHANNEL_FASTING,
+        sound: CHIME_SOUND,
+        foreground: true,
+        isExactNotification: true,
         extra: { group: GROUP_FAST, href: "/calendar/" },
       });
       index += 1;
@@ -293,7 +321,10 @@ export async function sendTestNotification(settings?: Pick<Settings, "name" | "n
             title: `${prefix}Deen reminders are working`,
             body: "This is a test notification. Your prayer and adhkar reminders will look like this.",
             schedule: { at: new Date(Date.now() + 4000), allowWhileIdle: true },
-            channelId: "prayers_v2",
+            channelId: CHANNEL_PRAYER,
+            sound: CHIME_SOUND,
+            foreground: true,
+            isExactNotification: true,
             extra: { group: "test", href: "/settings/" },
           },
         ],

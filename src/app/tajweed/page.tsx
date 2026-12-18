@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Ornament } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, EmptyState, PageHeader, ProgressBar, ReviewBadge, SaveButton, SectionHead, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
@@ -11,6 +11,7 @@ import { ayahAudioUrl, getQuranIndex, getVersesByRefs } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
+import { usePlayer } from "@/lib/player";
 import type { TajweedLesson } from "@/lib/types";
 import { pct } from "@/lib/utils";
 
@@ -88,35 +89,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
   const refs = useMemo(() => (lesson ? Array.from(new Set(lesson.examples.map((example) => example.ref))) : []), [lesson]);
   const versesState = useAsync(() => getVersesByRefs(refs), [lessonId]);
   const indexState = useAsync(getQuranIndex, []);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [audioError, setAudioError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const audio = new Audio();
-    audio.preload = "none";
-    audioRef.current = audio;
-    const onEnded = () => setPlaying(null);
-    const onError = () => {
-      setPlaying(null);
-      setAudioError("The audio did not load. Check your connection and try again.");
-    };
-    audio.addEventListener("ended", onEnded);
-    audio.addEventListener("error", onError);
-    return () => {
-      audio.pause();
-      audio.removeEventListener("ended", onEnded);
-      audio.removeEventListener("error", onError);
-      audio.src = "";
-      audioRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    audioRef.current?.pause();
-    setPlaying(null);
-    setAudioError(null);
-  }, [lessonId]);
+  const { track, status: playerStatus, playQueue, togglePlay: togglePlayback } = usePlayer();
 
   if (!lesson) {
     return <EmptyState icon="wave" title="Lesson not found" text="The tajweed lesson you asked for is not in this edition." action={<Button icon="arrowLeft" onClick={() => router.push("/tajweed/")}>Back to tajweed lessons</Button>} />;
@@ -128,25 +101,30 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
   const next = TAJWEED_LESSONS[index + 1];
   const completeKey = `tajweed:${lesson.id}`;
 
-  const toggleAudio = async (ref: string, global: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    setAudioError(null);
-    if (playing === ref) {
-      audio.pause();
-      setPlaying(null);
+  const errorTrack = track?.kind === "tajweed" && track.id.startsWith(`tajweed:${lesson.id}:`) && playerStatus === "error";
+
+  const toggleAudio = (ref: string, global: number) => {
+    const match = (versesState.data || []).find((item) => item.ref === ref);
+    const verse = match?.verse;
+    const reciters = indexState.data?.reciters || [];
+    const id = `tajweed:${lesson.id}:${ref}`;
+    if (track?.id === id) {
+      togglePlayback();
       return;
     }
-    const verse = versesState.data?.find((item) => item.ref === ref)?.verse;
-    const reciters = indexState.data?.reciters || [];
-    audio.src = ayahAudioUrl(verse?.global || global, reciterId, reciters);
-    try {
-      await audio.play();
-      setPlaying(ref);
-    } catch {
-      setAudioError("The audio did not load. Check your connection and try again.");
-      setPlaying(null);
-    }
+    playQueue(
+      [
+        {
+          id,
+          title: match ? `${match.surah.translitName} ${match.surah.id}:${match.verse.n}` : `Quran ${ref}`,
+          subtitle: `Tajweed example · ${lesson.title}`,
+          url: ayahAudioUrl(verse?.global || global, reciterId, reciters),
+          kind: "tajweed",
+        },
+      ],
+      0,
+      { continuous: false },
+    );
   };
 
   return (
@@ -193,7 +171,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
 
           <Card id="examples">
             <SectionHead title="Quran examples" description="Listen to the ayah, then read the note. The audio plays the whole ayah with the reciter chosen in settings." />
-            {audioError ? <div className="notice rose" style={{ marginBottom: 12 }}><Icon name="alert" /><span>{audioError}</span></div> : null}
+            {errorTrack ? <div className="notice rose" style={{ marginBottom: 12 }}><Icon name="alert" /><span>The audio did not load. Check your connection and try again.</span></div> : null}
             {versesState.loading ? (
               <div className="stack-sm">{[0, 1].map((i) => <Skeleton key={i} style={{ height: 140, borderRadius: 18 }} />)}</div>
             ) : versesState.error ? (
@@ -202,14 +180,17 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
               <div className="stack">
                 {lesson.examples.map((example) => {
                   const match = (versesState.data || []).find((item) => item.ref === example.ref);
-                  const isPlaying = playing === example.ref;
+                  const exampleTrackId = `tajweed:${lesson.id}:${example.ref}`;
+                  const isCurrent = track?.id === exampleTrackId;
+                  const isPlaying = isCurrent && playerStatus !== "paused" && playerStatus !== "error" && playerStatus !== "idle";
+                  const loading = isCurrent && playerStatus === "loading";
                   return (
                     <div key={`${example.ref}-${example.note}`} className="example-card">
                       <div className="row-between" style={{ alignItems: "flex-start", marginBottom: 8 }}>
                         <span className="ref-ornament"><Ornament size={22} /> {match ? `${match.surah.translitName} ${match.surah.id}:${match.verse.n}` : `Quran ${example.ref}`}</span>
                         <div className="row" style={{ gap: 6 }}>
                           <Tooltip label={isPlaying ? "Pause the ayah" : "Listen to this ayah"}>
-                            <Button variant={isPlaying ? "primary" : "secondary"} size="sm" icon={isPlaying ? "pause" : "play"} onClick={() => void toggleAudio(example.ref, match?.verse.global || 0)} disabled={!match && !indexState.data}>
+                            <Button variant={isPlaying ? "primary" : "secondary"} size="sm" icon={isPlaying ? "pause" : "play"} onClick={() => toggleAudio(example.ref, match?.verse.global || 0)} disabled={!match && !indexState.data} loading={loading}>
                               {isPlaying ? "Pause" : "Listen"}
                             </Button>
                           </Tooltip>

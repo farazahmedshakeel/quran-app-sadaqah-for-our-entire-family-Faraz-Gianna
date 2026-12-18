@@ -52,7 +52,10 @@ public class DeenWidgetPlugin extends Plugin {
             resolvePinned(call, false);
             return;
         }
+        final String template = call.getString("template", "");
+        final boolean auto = !"manual".equals(type);
         getActivity().runOnUiThread(() -> {
+            DeenWidgetRenderer.setPendingTemplate(context, auto, template);
             boolean requested = manager.requestPinAppWidget(provider, null, null);
             resolvePinned(call, requested);
         });

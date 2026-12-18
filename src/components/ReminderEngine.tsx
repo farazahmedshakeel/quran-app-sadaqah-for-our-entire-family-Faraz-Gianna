@@ -7,6 +7,7 @@ import { getReviewCount, getUnloggedCount } from "@/lib/prayerLog";
 import { getIslamicEvents } from "@/lib/calendar";
 import { formatTime, localDateKey } from "@/lib/utils";
 import { isQuietTime, notificationPrefix, notificationsNative, scheduleAllReminders, showWebNotification } from "@/lib/notifications";
+import { useOfficialPrayerSync } from "@/lib/prayerSource";
 
 const WEB_KEY = "deen-web-reminders-v1";
 
@@ -46,6 +47,7 @@ export function ReminderEngine() {
   const prayers = useAppStore((state) => state.prayers);
   const prayerTracking = useAppStore((state) => state.prayerTracking);
   const nativeTimer = useRef<number | null>(null);
+  const officialPrayer = useOfficialPrayerSync(settings.location);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -76,6 +78,7 @@ export function ReminderEngine() {
     quietEnd: settings.quietEnd,
     reminders: calendar.reminders,
     offset: settings.hijriOffset,
+    official: officialPrayer.version,
   });
 
   useEffect(() => {
@@ -83,7 +86,7 @@ export function ReminderEngine() {
     if (nativeTimer.current) window.clearTimeout(nativeTimer.current);
     nativeTimer.current = window.setTimeout(() => {
       void scheduleAllReminders(useAppStore.getState());
-    }, 700);
+    }, 250);
     return () => {
       if (nativeTimer.current) window.clearTimeout(nativeTimer.current);
     };
@@ -177,7 +180,7 @@ export function ReminderEngine() {
       if (timer) window.clearTimeout(timer);
       window.clearInterval(interval);
     };
-  }, [hydrated, settings.prayerReminders, settings.prayerLogReminders, settings.prayerLogTime, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.calendarReminders, settings.notifyName, settings.name, settings.quietHours, settings.quietStart, settings.quietEnd, settings.hijriOffset, calendar.reminders, prayers, prayerTracking, today]);
+  }, [hydrated, settings.prayerReminders, settings.prayerLogReminders, settings.prayerLogTime, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.calendarReminders, settings.notifyName, settings.name, settings.quietHours, settings.quietStart, settings.quietEnd, settings.hijriOffset, calendar.reminders, prayers, prayerTracking, today, officialPrayer.version]);
 
   return null;
 }

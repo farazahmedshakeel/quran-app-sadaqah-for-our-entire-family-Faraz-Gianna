@@ -9,6 +9,7 @@ import { dateKeyInTimeZone, formatPrayerDateTime, getPrayerDay, locationTimeZone
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { localDateKey } from "@/lib/utils";
 import { syncHomeWidget, widgetNative, type HomeWidgetData, type HomeWidgetDhikr } from "@/lib/widget";
+import { useOfficialPrayerSync } from "@/lib/prayerSource";
 
 /** Keeps the Android home screen widget data current without sending anything to a server. */
 export function HomeWidgetSync() {
@@ -23,6 +24,7 @@ export function HomeWidgetSync() {
   const prayers = useAppStore((state) => state.prayers);
   const prayerTracking = useAppStore((state) => state.prayerTracking);
   const quran = useAppStore((state) => state.quran);
+  const officialPrayer = useOfficialPrayerSync(location);
   const [adhkar, setAdhkar] = useState<HomeWidgetDhikr[]>([]);
 
   useEffect(() => {
@@ -109,7 +111,7 @@ export function HomeWidgetSync() {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [hydrated, native, adhkar, location, method, madhab, hijriOffset, today, widgetTemplate, prayers, prayerTracking, quran]);
+  }, [hydrated, native, adhkar, location, method, madhab, hijriOffset, today, widgetTemplate, prayers, prayerTracking, quran, officialPrayer.version]);
 
   return null;
 }

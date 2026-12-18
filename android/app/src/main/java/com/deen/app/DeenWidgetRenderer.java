@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
@@ -26,15 +27,18 @@ import java.util.List;
 final class DeenWidgetRenderer {
     static final String PREFS = "deen_widget";
     static final String KEY_PAYLOAD = "payload";
-    static final String KEY_INDEX_AUTO = "index_auto";
-    static final String KEY_INDEX_MANUAL = "index_manual";
     static final String ACTION_NEXT_AUTO = "com.deen.app.widget.NEXT_AUTO";
     static final String ACTION_NEXT_MANUAL = "com.deen.app.widget.NEXT_MANUAL";
     private static final long ROTATE_MS = 15L * 60L * 1000L;
     private static final int ALARM_REQUEST = 4201;
-    private static final int NEXT_AUTO_REQUEST = 4202;
-    private static final int OPEN_REQUEST = 4203;
-    private static final int NEXT_MANUAL_REQUEST = 4204;
+    private static final String KEY_INDEX_PREFIX = "index_widget_";
+    private static final String KEY_TEMPLATE_PREFIX = "template_widget_";
+    private static final String KEY_PENDING_TEMPLATE_PREFIX = "pending_template_";
+    private static final String KEY_TEMPLATE_COUNTER = "template_assign_counter";
+    private static final String[] TEMPLATE_IDS = {
+        "emerald", "nightstars", "mosquenight", "emeraldarch", "midnight", "cream", "pearlarch",
+        "sand", "amberdusk", "rose", "ocean", "royalviolet", "blackgold"
+    };
 
     private static final int[] TIME_NAME_IDS = {
         R.id.widget_time_name_1, R.id.widget_time_name_2, R.id.widget_time_name_3,
@@ -44,8 +48,66 @@ final class DeenWidgetRenderer {
         R.id.widget_time_time_1, R.id.widget_time_time_2, R.id.widget_time_time_3,
         R.id.widget_time_time_4, R.id.widget_time_time_5
     };
+    private static final int[] SCHEDULE_CELL_IDS = {
+        R.id.widget_cell_1, R.id.widget_cell_2, R.id.widget_cell_3,
+        R.id.widget_cell_4, R.id.widget_cell_5
+    };
+    private static final int[] SCHEDULE_NAME_IDS = {
+        R.id.widget_cell_name_1, R.id.widget_cell_name_2, R.id.widget_cell_name_3,
+        R.id.widget_cell_name_4, R.id.widget_cell_name_5
+    };
+    private static final int[] SCHEDULE_TIME_IDS = {
+        R.id.widget_cell_time_1, R.id.widget_cell_time_2, R.id.widget_cell_time_3,
+        R.id.widget_cell_time_4, R.id.widget_cell_time_5
+    };
+    private static final int[] SCHEDULE_ROWS = {
+        R.id.widget_schedule_row_1, R.id.widget_schedule_row_2, R.id.widget_schedule_row_3
+    };
 
     private DeenWidgetRenderer() {}
+
+    private static String indexKey(int appWidgetId, boolean auto) {
+        return KEY_INDEX_PREFIX + appWidgetId + (auto ? "_auto" : "_manual");
+    }
+
+    private static String templateKey(int appWidgetId) {
+        return KEY_TEMPLATE_PREFIX + appWidgetId;
+    }
+
+    private static boolean isKnownTemplate(String id) {
+        if (id == null) return false;
+        for (String candidate : TEMPLATE_IDS) {
+            if (candidate.equals(id)) return true;
+        }
+        return false;
+    }
+
+    static void setPendingTemplate(Context context, boolean auto, String templateId) {
+        if (context == null || !isKnownTemplate(templateId)) return;
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_PENDING_TEMPLATE_PREFIX + (auto ? "auto" : "manual"), templateId)
+            .apply();
+    }
+
+    private static String resolveTemplate(SharedPreferences prefs, int appWidgetId, boolean auto) {
+        String key = templateKey(appWidgetId);
+        String saved = prefs.getString(key, null);
+        if (isKnownTemplate(saved)) return saved;
+        String pendingKey = KEY_PENDING_TEMPLATE_PREFIX + (auto ? "auto" : "manual");
+        String pending = prefs.getString(pendingKey, null);
+        String chosen;
+        if (isKnownTemplate(pending)) {
+            chosen = pending;
+            prefs.edit().remove(pendingKey).apply();
+        } else {
+            int counter = prefs.getInt(KEY_TEMPLATE_COUNTER, 0);
+            chosen = TEMPLATE_IDS[Math.abs(counter) % TEMPLATE_IDS.length];
+            prefs.edit().putInt(KEY_TEMPLATE_COUNTER, counter + 1).apply();
+        }
+        prefs.edit().putString(key, chosen).apply();
+        return chosen;
+    }
 
     private static final class Template {
         final int bg;
@@ -121,13 +183,32 @@ final class DeenWidgetRenderer {
         }
     }
 
-    static void advance(Context context, boolean auto) {
+    static void advanceOne(Context context, boolean auto, int appWidgetId) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            advanceAll(context, auto);
+            return;
+        }
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String key = auto ? KEY_INDEX_AUTO : KEY_INDEX_MANUAL;
+        String key = indexKey(appWidgetId, auto);
         int index = prefs.getInt(key, 0) + 1;
         if (index > 1000000) index = index % 1000;
         prefs.edit().putInt(key, index).apply();
-        updateAll(context, auto);
+        render(context, manager, appWidgetId, auto);
+    }
+
+    static void advanceAll(Context context, boolean auto) {
+        Class<?> provider = auto ? DeenWidgetProvider.class : DeenWidgetStaticProvider.class;
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        for (int appWidgetId : ids) {
+            String key = indexKey(appWidgetId, auto);
+            int index = prefs.getInt(key, 0) + 1;
+            if (index > 1000000) index = index % 1000;
+            prefs.edit().putInt(key, index).apply();
+            render(context, manager, appWidgetId, auto);
+        }
     }
 
     static void scheduleRotation(Context context) {
@@ -179,7 +260,8 @@ final class DeenWidgetRenderer {
             data = null;
         }
 
-        Template template = templateFor(data != null ? data.optString("template", "emerald") : "emerald");
+        String chosenTemplate = resolveTemplate(prefs, appWidgetId, auto);
+        Template template = templateFor(chosenTemplate);
         applyTemplate(views, template);
 
         JSONArray adhkar = data != null ? data.optJSONArray("adhkar") : null;
@@ -201,8 +283,8 @@ final class DeenWidgetRenderer {
         if (hasHijri) slides.add("hijri");
         if (hasEvent) slides.add("event");
 
-        String indexKey = auto ? KEY_INDEX_AUTO : KEY_INDEX_MANUAL;
-        int index = prefs.getInt(indexKey, 0);
+        String widgetIndexKey = indexKey(appWidgetId, auto);
+        int index = prefs.getInt(widgetIndexKey, 0);
         if (index < 0) index = 0;
         int slideNumber = index % slides.size();
         String slide = slides.get(slideNumber);
@@ -210,6 +292,7 @@ final class DeenWidgetRenderer {
         views.setTextViewText(R.id.widget_index, (slideNumber + 1) + " / " + slides.size());
         views.setViewVisibility(R.id.widget_arabic, View.GONE);
         views.setViewVisibility(R.id.widget_times, View.GONE);
+        views.setViewVisibility(R.id.widget_schedule, View.GONE);
         views.setViewVisibility(R.id.widget_title, View.VISIBLE);
         views.setViewVisibility(R.id.widget_sub, View.VISIBLE);
         views.setViewVisibility(R.id.widget_next, View.VISIBLE);
@@ -230,11 +313,13 @@ final class DeenWidgetRenderer {
             renderSetup(views, "next");
         }
 
+        int requestBase = appWidgetId * 100;
         Intent openIntent = new Intent(context, MainActivity.class);
+        openIntent.setData(Uri.parse("deen://widget/open/" + appWidgetId));
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent openPending = PendingIntent.getActivity(
             context,
-            OPEN_REQUEST,
+            requestBase + 1,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
@@ -242,9 +327,11 @@ final class DeenWidgetRenderer {
 
         Intent nextIntent = new Intent(context, auto ? DeenWidgetProvider.class : DeenWidgetStaticProvider.class);
         nextIntent.setAction(auto ? ACTION_NEXT_AUTO : ACTION_NEXT_MANUAL);
+        nextIntent.setData(Uri.parse("deen://widget/next/" + (auto ? "auto" : "manual") + "/" + appWidgetId));
+        nextIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
         PendingIntent nextPending = PendingIntent.getBroadcast(
             context,
-            auto ? NEXT_AUTO_REQUEST : NEXT_MANUAL_REQUEST,
+            requestBase + 2,
             nextIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
@@ -268,6 +355,14 @@ final class DeenWidgetRenderer {
         for (int i = 0; i < TIME_NAME_IDS.length; i++) {
             views.setTextColor(TIME_NAME_IDS[i], t.title);
             views.setTextColor(TIME_VALUE_IDS[i], t.accent);
+        }
+        views.setInt(R.id.widget_times_hero, "setBackgroundResource", t.pill);
+        views.setTextColor(R.id.widget_hero_kicker, t.accent);
+        views.setTextColor(R.id.widget_hero_name, t.title);
+        views.setTextColor(R.id.widget_hero_time, t.accent);
+        for (int i = 0; i < SCHEDULE_NAME_IDS.length; i++) {
+            views.setTextColor(SCHEDULE_NAME_IDS[i], t.sub);
+            views.setTextColor(SCHEDULE_TIME_IDS[i], t.accent);
         }
     }
 
@@ -355,19 +450,74 @@ final class DeenWidgetRenderer {
         views.setTextViewText(R.id.widget_label, "TODAY'S PRAYERS");
         views.setViewVisibility(R.id.widget_title, View.GONE);
         views.setViewVisibility(R.id.widget_sub, View.GONE);
-        views.setViewVisibility(R.id.widget_times, View.VISIBLE);
-        JSONArray day = data != null ? data.optJSONArray("day") : null;
-        for (int i = 0; i < TIME_NAME_IDS.length; i++) {
-            JSONObject item = day != null && i < day.length() ? day.optJSONObject(i) : null;
-            views.setTextViewText(TIME_NAME_IDS[i], item != null ? item.optString("name", "") : "");
-            views.setTextViewText(TIME_VALUE_IDS[i], item != null ? item.optString("time", "") : "");
+        views.setViewVisibility(R.id.widget_times, View.GONE);
+        views.setViewVisibility(R.id.widget_schedule, View.VISIBLE);
+        views.setViewVisibility(R.id.widget_times_hero, View.GONE);
+        for (int i = 0; i < SCHEDULE_CELL_IDS.length; i++) {
+            views.setTextViewText(SCHEDULE_NAME_IDS[i], "");
+            views.setTextViewText(SCHEDULE_TIME_IDS[i], "");
+            views.setViewVisibility(SCHEDULE_CELL_IDS[i], View.GONE);
         }
+        for (int row : SCHEDULE_ROWS) views.setViewVisibility(row, View.GONE);
+
+        JSONArray day = data != null ? data.optJSONArray("day") : null;
+        if (day == null || day.length() == 0) return;
+
+        // The next prayer still to enter today becomes the focused row above a two-column grid.
+        String nextName = "";
+        JSONArray upcoming = data.optJSONArray("upcoming");
+        long now = System.currentTimeMillis();
+        if (upcoming != null) {
+            for (int i = 0; i < upcoming.length(); i++) {
+                JSONObject item = upcoming.optJSONObject(i);
+                if (item == null) continue;
+                if (item.optBoolean("tomorrow", false)) continue;
+                if (item.optLong("at", 0L) <= now) continue;
+                nextName = item.optString("name", "");
+                break;
+            }
+        }
+
+        int heroIndex = -1;
+        if (!nextName.isEmpty()) {
+            for (int i = 0; i < day.length(); i++) {
+                JSONObject item = day.optJSONObject(i);
+                if (item != null && nextName.equals(item.optString("name", ""))) {
+                    heroIndex = i;
+                    break;
+                }
+            }
+        }
+
+        if (heroIndex >= 0) {
+            JSONObject hero = day.optJSONObject(heroIndex);
+            views.setViewVisibility(R.id.widget_times_hero, View.VISIBLE);
+            views.setTextViewText(R.id.widget_hero_kicker, "UP NEXT");
+            views.setTextViewText(R.id.widget_hero_name, hero != null ? hero.optString("name", "") : "");
+            views.setTextViewText(R.id.widget_hero_time, hero != null ? hero.optString("time", "") : "");
+        }
+
+        int cell = 0;
+        for (int i = 0; i < day.length() && cell < SCHEDULE_CELL_IDS.length; i++) {
+            if (i == heroIndex) continue;
+            JSONObject item = day.optJSONObject(i);
+            if (item == null) continue;
+            views.setTextViewText(SCHEDULE_NAME_IDS[cell], item.optString("name", ""));
+            views.setTextViewText(SCHEDULE_TIME_IDS[cell], item.optString("time", ""));
+            views.setViewVisibility(SCHEDULE_CELL_IDS[cell], View.VISIBLE);
+            cell += 1;
+        }
+
+        if (cell > 0) views.setViewVisibility(SCHEDULE_ROWS[0], View.VISIBLE);
+        if (cell > 2) views.setViewVisibility(SCHEDULE_ROWS[1], View.VISIBLE);
+        if (cell > 4) views.setViewVisibility(SCHEDULE_ROWS[2], View.VISIBLE);
     }
 
     private static void renderPrayerLog(RemoteViews views, JSONObject data, Template t) {
         views.setTextViewText(R.id.widget_label, "TODAY'S PRAYER LOG");
         views.setViewVisibility(R.id.widget_title, View.GONE);
         views.setViewVisibility(R.id.widget_sub, View.GONE);
+        views.setViewVisibility(R.id.widget_schedule, View.GONE);
         views.setViewVisibility(R.id.widget_times, View.VISIBLE);
         JSONArray prayers = data != null ? data.optJSONArray("prayers") : null;
         String[] fallback = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};

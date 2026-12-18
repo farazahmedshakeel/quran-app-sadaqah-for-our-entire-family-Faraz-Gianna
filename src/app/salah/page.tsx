@@ -15,6 +15,7 @@ import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, 
 import { getReviewCount, getUnloggedCount } from "@/lib/prayerLog";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { prayerRewardKind, useReward } from "@/lib/rewards";
+import { describeOfficialSource, refreshOfficialTimes, useOfficialPrayerSync } from "@/lib/prayerSource";
 import type { PrayerKey, PrayerStatus } from "@/lib/types";
 import { cn, formatDate, parseDateKey, secondsToClock } from "@/lib/utils";
 
@@ -120,10 +121,11 @@ export default function SalahPage() {
     if (notificationsNative()) void exactAlarmPermission().then(setExactAlarm);
   }, [hydrated]);
 
-  const next = useMemo(() => (location ? getNextPrayer(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab]);
-  const activeWindow = useMemo(() => (location ? getCurrentPrayerWindow(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab]);
   const dayKey = selectedDay || todayKey;
-  const dayTimes = useMemo(() => (location ? getPrayerDay(location, dayKey, settings.method, settings.madhab) : null), [location, dayKey, settings.method, settings.madhab]);
+  const officialPrayer = useOfficialPrayerSync(location, dayKey);
+  const next = useMemo(() => (location ? getNextPrayer(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab, officialPrayer.version]);
+  const activeWindow = useMemo(() => (location ? getCurrentPrayerWindow(location, now, settings.method, settings.madhab) : null), [location, now, settings.method, settings.madhab, officialPrayer.version]);
+  const dayTimes = useMemo(() => (location ? getPrayerDay(location, dayKey, settings.method, settings.madhab) : null), [location, dayKey, settings.method, settings.madhab, officialPrayer.version]);
   const qibla = useMemo(() => (location ? getQiblaDirection(location.lat, location.lng) : null), [location]);
   const dayLog = prayers[dayKey] || {};
   const isToday = dayKey === todayKey;
@@ -440,7 +442,13 @@ export default function SalahPage() {
               )}
 
               <p className="tiny muted" style={{ marginTop: 14 }}>
-                Times are calculated for {location?.label || "your location"} using the {selectedMethod.name} method and the {settings.madhab === "hanafi" ? "Hanafi" : settings.madhab === "maliki" ? "Maliki" : settings.madhab === "hanbali" ? "Hanbali" : "Shafi'i"} Asr calculation. At high latitudes Deen applies the middle-of-the-night safety rule, while Moonsighting Committee uses its own seasonal rule. Local mosques may follow a different timetable, so follow your mosque when it differs.
+                {officialPrayer.status?.state === "loading" && !officialPrayer.source ? (
+                  <>Finding the closest official timetable for {location?.label || "your location"}...</>
+                ) : officialPrayer.status?.state === "official" && officialPrayer.source ? (
+                  <>Times are fetched live from the {describeOfficialSource(officialPrayer.source)} for {location?.label || "your location"}. Local mosques may follow a slightly different timetable, so follow your mosque when it differs.</>
+                ) : (
+                  <>Times are calculated for {location?.label || "your location"} using the {selectedMethod.name} method and the {settings.madhab === "hanafi" ? "Hanafi" : settings.madhab === "maliki" ? "Maliki" : settings.madhab === "hanbali" ? "Hanbali" : "Shafi'i"} Asr calculation. {officialPrayer.status?.note || "Official timetable data is not available for this location yet."} Calculated times are the offline fallback. At high latitudes Deen applies the middle-of-the-night safety rule, while Moonsighting Committee uses its own seasonal rule.</>
+                )}
               </p>
             </Card>
 
@@ -539,10 +547,10 @@ export default function SalahPage() {
                 <p className="tiny muted">{cityQuery.trim() ? "Tap a matching city to set it." : "Popular cities. Type to search all cities."}</p>
                 <Button icon="pin" onClick={useMyLocation} loading={locating}>Use my current location</Button>
                 {location ? (
-                  <Button variant="ghost" size="sm" icon="refresh" onClick={() => { if (location.city === "Current location" || location.label.startsWith("My location")) useMyLocation(); else toast.show("Prayer times refreshed for your city."); }}>Refresh prayer times</Button>
+                  <Button variant="ghost" size="sm" icon="refresh" onClick={() => { if (location.city === "Current location" || location.label.startsWith("My location")) useMyLocation(); else { toast.show("Refreshing prayer times for your city."); void refreshOfficialTimes(location, dayKey).then(() => toast.show("Prayer times refreshed.")); } }}>Refresh prayer times</Button>
                 ) : null}
               </div>
-              <p className="tiny muted" style={{ marginTop: 10 }}>Your location stays on this device and is never sent to a server. If location is off, search for your city or a nearby city.</p>
+              <p className="tiny muted" style={{ marginTop: 10 }}>Your coordinates stay on this device. Deen sends only the matched timetable zone to fetch your official prayer times. If location is off, search for your city or a nearby city.</p>
             </Card>
 
             <Card>

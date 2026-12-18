@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Ornament } from "@/components/Brand";
 import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, ErrorBlock, Modal, PageHeader, SaveButton, SectionHead, Segmented, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
@@ -10,6 +10,7 @@ import { ayahAudioUrl, getQuranIndex, getSurah, getSurahWords, getTafsir } from 
 import { useAsync } from "@/lib/hooks";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
+import { usePlayer, type PlayerTrack } from "@/lib/player";
 import type { QuranIndex, QuranSurah, QuranVerse, QuranWord, QuranWordsFile, TafsirFile } from "@/lib/types";
 import { cn, copyText, localDateKey } from "@/lib/utils";
 
@@ -280,6 +281,7 @@ function QuranReader() {
   const markAyahRead = useAppStore((state) => state.markAyahRead);
   const readAyahs = useAppStore((state) => state.quran.readAyahs);
   const recordQuranOpen = useAppStore((state) => state.recordQuranOpen);
+  const { track, status: playerStatus, playQueue, togglePlay: togglePlayback, stop: stopPlayer } = usePlayer();
 
   const markReadAndCelebrate = (global: number, showReward = true) => {
     const state = useAppStore.getState();
@@ -302,83 +304,41 @@ function QuranReader() {
   const [tafsir, setTafsir] = useState<TafsirFile | null>(null);
   const [tafsirOpen, setTafsirOpen] = useState<number | null>(null);
   const [tafsirLoading, setTafsirLoading] = useState(false);
-  const [player, setPlayer] = useState<{ global: number; status: "playing" | "paused" | "loading" | "error" } | null>(null);
-  const [autoplay, setAutoplay] = useState(true);
   const [selectedWord, setSelectedWord] = useState<{ surah: QuranSurah; verse: QuranVerse; word: QuranWord; position: number; edition: string } | null>(null);
-
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const playerRef = useRef(player);
-  const autoRef = useRef(autoplay);
-  const surahRef = useRef(surahState.data);
-  const reciterRef = useRef(indexState.data?.reciters || []);
-  const settingsRef = useRef(settings);
-  const endedRef = useRef<() => void>(() => undefined);
-  playerRef.current = player;
-  autoRef.current = autoplay;
-  surahRef.current = surahState.data;
-  reciterRef.current = indexState.data?.reciters || [];
-  settingsRef.current = settings;
 
   const index = indexState.data;
   const surah = surahState.data && surahState.data.id === surahId ? surahState.data : null;
 
-  const startAyah = useCallback(async (global: number) => {
-    const audio = audioRef.current;
-    const data = surahRef.current;
-    if (!audio || !data) return;
-    const url = ayahAudioUrl(global, settingsRef.current.reciterId, reciterRef.current);
-    setPlayer({ global, status: "loading" });
-    setActiveAyah(global);
-    audio.src = url;
-    try {
-      await audio.play();
-      setPlayer((current) => (current && current.global === global ? { global, status: "playing" } : current));
-    } catch {
-      if (playerRef.current?.global === global) setPlayer({ global, status: "error" });
-    }
-  }, []);
-
-  useEffect(() => {
-    const audio = new Audio();
-    audio.preload = "auto";
-    audioRef.current = audio;
-    const onEnded = () => endedRef.current();
-    const onError = () => {
-      // Ignore the error that is fired when the source is cleared on purpose.
-      if (!audio.getAttribute("src")) return;
-      if (audio.error && audio.error.code === 1) return;
-      const current = playerRef.current;
-      if (current && current.status === "loading") setPlayer({ global: current.global, status: "error" });
-    };
-    audio.addEventListener("ended", onEnded);
-    audio.addEventListener("error", onError);
-    return () => {
-      audio.pause();
-      audio.removeEventListener("ended", onEnded);
-      audio.removeEventListener("error", onError);
-      audio.src = "";
-      audioRef.current = null;
-    };
-  }, []);
-
-  endedRef.current = () => {
-    const current = playerRef.current;
-    const data = surahRef.current;
-    if (!current || !data) return;
-    markReadAndCelebrate(current.global, false);
-    const nextGlobal = current.global + 1;
-    if (autoRef.current && nextGlobal <= data.endGlobal) {
-      void startAyah(nextGlobal);
-    } else {
-      setPlayer(null);
-    }
+  const buildTracks = (surahData: QuranSurah, fromGlobal: number): PlayerTrack[] => {
+    const reciters = indexState.data?.reciters || [];
+    const reciterInfo = reciters.find((item) => item.id === settings.reciterId) || reciters[0];
+    return surahData.verses
+      .filter((verse) => verse.global >= fromGlobal)
+      .map((verse) => ({
+        id: `quran:${verse.global}`,
+        title: `${surahData.translitName} ${surahData.id}:${verse.n}`,
+        subtitle: reciterInfo?.name || "Reciter",
+        url: ayahAudioUrl(verse.global, settings.reciterId, reciters),
+        kind: "quran" as const,
+        meta: { markReadGlobal: verse.global, surahId: surahData.id, ayahNo: verse.n },
+      }));
   };
 
-  // Stop the player when the reader changes to another surah.
+  const startAyah = (global: number) => {
+    if (!surah) return;
+    setActiveAyah(global);
+    playQueue(buildTracks(surah, global), 0);
+  };
+
+  // Keep the highlighted ayah in step with the persistent player.
   useEffect(() => {
-    const audio = audioRef.current;
-    if (audio) audio.pause();
-    setPlayer(null);
+    if (track?.kind === "quran" && track.meta?.surahId === surahId && track.meta?.ayahNo) {
+      setActiveAyah(track.meta.ayahNo);
+    }
+  }, [track?.id, track?.kind, track?.meta?.surahId, track?.meta?.ayahNo, surahId]);
+
+  // Audio keeps playing across surah and page changes. Clear only the reader panels here.
+  useEffect(() => {
     setTafsir(null);
     setTafsirOpen(null);
     setSelectedWord(null);
@@ -414,33 +374,13 @@ function QuranReader() {
     }
   };
 
-  const togglePlayer = async (global: number) => {
-    const audio = audioRef.current;
-    const current = playerRef.current;
-    if (!audio) return;
-    if (current && current.global === global) {
-      if (current.status === "playing") {
-        audio.pause();
-        setPlayer({ global, status: "paused" });
-      } else if (current.status === "paused") {
-        try {
-          await audio.play();
-          setPlayer({ global, status: "playing" });
-        } catch {
-          setPlayer({ global, status: "error" });
-        }
-      } else {
-        void startAyah(global);
-      }
+  const toggleAyah = (global: number) => {
+    const isCurrent = track?.kind === "quran" && track.meta?.markReadGlobal === global;
+    if (isCurrent) {
+      togglePlayback();
       return;
     }
-    void startAyah(global);
-  };
-
-  const stopPlayer = () => {
-    audioRef.current?.pause();
-    if (audioRef.current) audioRef.current.removeAttribute("src");
-    setPlayer(null);
+    startAyah(global);
   };
 
   const shareAyah = async (surahData: QuranSurah, verse: QuranSurah["verses"][number]) => {
@@ -491,7 +431,7 @@ function QuranReader() {
             {isMushaf ? (
               <Button variant="primary" size="sm" icon="book" onClick={() => openSurahView(surahId)}>Single surah view</Button>
             ) : (
-              <Button variant="primary" size="sm" icon="layers" onClick={() => { stopPlayer(); router.push("/quran/?view=mushaf"); }}>Read full mushaf</Button>
+              <Button variant="primary" size="sm" icon="layers" onClick={() => router.push("/quran/?view=mushaf")}>Read full mushaf</Button>
             )}
             <Link href="/memorize/" className="btn btn-secondary btn-sm"><Icon name="memorize" size={15} /> Memorize</Link>
             <Link href="/settings/" className="btn btn-secondary btn-sm"><Icon name="sliders" size={15} /> Reading settings</Link>
@@ -631,8 +571,8 @@ function QuranReader() {
                 ) : null}
 
                 {surah.verses.map((verse) => {
-                  const isPlaying = player?.global === verse.global && player.status !== "paused" && player.status !== "error";
-                  const isCurrentAudio = player?.global === verse.global;
+                  const isCurrentAudio = track?.kind === "quran" && track.meta?.markReadGlobal === verse.global;
+                  const isPlaying = Boolean(isCurrentAudio) && playerStatus !== "paused" && playerStatus !== "error" && playerStatus !== "idle";
                   const isRead = readAyahs.includes(verse.global);
                   return (
                     <section key={verse.n} id={`ayah-${verse.n}`} className={cn("ayah", activeAyah === verse.n && "active")} onClick={() => setActiveAyah(verse.n)}>
@@ -660,7 +600,7 @@ function QuranReader() {
 
                       <div className="ayah-actions">
                         <Tooltip label={isCurrentAudio && isPlaying ? "Pause recitation" : "Listen to this ayah"}>
-                          <Button variant="secondary" size="sm" icon={isCurrentAudio && isPlaying ? "pause" : "play"} onClick={(event) => { event.stopPropagation(); void togglePlayer(verse.global); }} loading={isCurrentAudio && player?.status === "loading"}>
+                          <Button variant="secondary" size="sm" icon={isCurrentAudio && isPlaying ? "pause" : "play"} onClick={(event) => { event.stopPropagation(); toggleAyah(verse.global); }} loading={isCurrentAudio && playerStatus === "loading"}>
                             {isCurrentAudio && isPlaying ? "Pause" : "Listen"}
                           </Button>
                         </Tooltip>
@@ -712,34 +652,6 @@ function QuranReader() {
                   );
                 })}
               </article>
-
-              {player ? (
-                <div className="player-bar" role="region" aria-label="Quran audio player">
-                  <Tooltip label={player.status === "playing" ? "Pause recitation" : "Resume recitation"}>
-                    <Button variant="primary" size="icon" className="btn-circle" aria-label={player.status === "playing" ? "Pause" : "Play"} onClick={() => { if (player.status === "playing") { audioRef.current?.pause(); setPlayer({ ...player, status: "paused" }); } else if (player.status === "paused") { void audioRef.current?.play().then(() => setPlayer({ ...player, status: "playing" })).catch(() => setPlayer({ ...player, status: "error" })); } else if (player.status !== "loading") { void startAyah(player.global); } }}>
-                      <Icon name={player.status === "playing" ? "pause" : "play"} size={16} />
-                    </Button>
-                  </Tooltip>
-                  <div className="now">
-                    <strong>{surah.translitName} {surah.id}:{surah.verses.find((item) => item.global === player.global)?.n || ""}</strong>
-                    <small>{player.status === "error" ? "Audio did not load. Check your connection and try again." : player.status === "loading" ? "Loading recitation" : player.status === "paused" ? "Paused" : `Playing · ${reciter?.name || "Reciter"}`}</small>
-                  </div>
-                  <div className="row" style={{ gap: 4 }}>
-                    <Tooltip label="Previous ayah">
-                      <Button variant="ghost" size="icon-sm" aria-label="Previous ayah" onClick={() => { if (player.global > surah.startGlobal) void startAyah(player.global - 1); }}><Icon name="chevronLeft" size={17} /></Button>
-                    </Tooltip>
-                    <Tooltip label={autoplay ? "Continuous play is on" : "Continuous play is off"}>
-                      <Button variant={autoplay ? "secondary" : "ghost"} size="icon-sm" aria-label="Toggle continuous play" onClick={() => setAutoplay((value) => !value)}><Icon name="refresh" size={16} /></Button>
-                    </Tooltip>
-                    <Tooltip label="Next ayah">
-                      <Button variant="ghost" size="icon-sm" aria-label="Next ayah" onClick={() => { if (player.global < surah.endGlobal) void startAyah(player.global + 1); }}><Icon name="chevronRight" size={17} /></Button>
-                    </Tooltip>
-                    <Tooltip label="Stop recitation">
-                      <Button variant="ghost" size="icon-sm" aria-label="Stop audio" onClick={stopPlayer}><Icon name="stop" size={15} /></Button>
-                    </Tooltip>
-                  </div>
-                </div>
-              ) : null}
 
               <div className="row-between" style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line)" }}>
                 <Button variant="secondary" size="sm" icon="chevronLeft" disabled={surah.id <= 1} onClick={() => goSurah(surah.id - 1)}>Previous surah</Button>

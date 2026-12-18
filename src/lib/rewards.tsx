@@ -218,7 +218,7 @@ export function RewardProvider({ children }: { children: ReactNode }) {
       timerRef.current = window.setTimeout(() => {
         setReward(null);
         timerRef.current = null;
-      }, 14000);
+      }, 5000);
     },
     [profileName],
   );

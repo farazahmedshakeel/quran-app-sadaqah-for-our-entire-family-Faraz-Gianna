@@ -9,6 +9,7 @@ import { getHadithIndex, getQuranIndex } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, scheduleAllReminders, sendTestNotification } from "@/lib/notifications";
 import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
+import { describeOfficialSource, useOfficialPrayerSync } from "@/lib/prayerSource";
 import { isNativePlatform } from "@/lib/speech";
 import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
 import { pinHomeWidget, WIDGET_TEMPLATES } from "@/lib/widget";
@@ -62,6 +63,16 @@ export default function SettingsPage() {
       }
     }
     updateSettings({ [key]: checked });
+    if (checked && notificationsNative()) {
+      const status = await exactAlarmPermission();
+      setExactAlarm(status);
+      if (status !== "granted" && status !== "unsupported") {
+        const updated = await openExactAlarmSettings();
+        setExactAlarm(updated);
+        toast.show(updated === "granted" ? "Reminder turned on. Exact alarms are allowed, so it will arrive on time." : "Reminder turned on. Allow Deen in Alarms and reminders so it is not delayed.");
+        return;
+      }
+    }
     toast.show(checked ? "Reminder turned on." : "Reminder turned off.");
   };
   const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
@@ -189,7 +200,9 @@ export default function SettingsPage() {
 
   const reciters = indexState.data?.reciters || [];
   const location = settings.location;
-  const sampleTimes = location ? getPrayerDay(location, currentDateKeyFor(location, new Date()), settings.method, settings.madhab) : null;
+  const sampleDayKey = location ? currentDateKeyFor(location, new Date()) : "";
+  const officialPrayer = useOfficialPrayerSync(location, sampleDayKey || undefined);
+  const sampleTimes = location ? getPrayerDay(location, sampleDayKey, settings.method, settings.madhab) : null;
   const activeWidgetTemplate = WIDGET_TEMPLATES.find((template) => template.id === (settings.widgetTemplate || "emerald")) || WIDGET_TEMPLATES[0];
 
   return (
@@ -347,7 +360,7 @@ export default function SettingsPage() {
               </div>
             ) : null}
             <div className="setting-row">
-              <div className="meta"><strong>Today&apos;s sample times</strong><small>{sampleTimes ? `Fajr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.fajr)} · Dhuhr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.dhuhr)} · Asr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.asr)} · Maghrib ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.maghrib)} · Isha ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.isha)}` : "Set a location to see today's times here."}</small></div>
+              <div className="meta"><strong>Today&apos;s sample times</strong><small>{sampleTimes ? `Fajr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.fajr)} · Dhuhr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.dhuhr)} · Asr ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.asr)} · Maghrib ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.maghrib)} · Isha ${new Intl.DateTimeFormat("en-GB", { timeZone: sampleTimes.timeZone, hour: "numeric", minute: "2-digit" }).format(sampleTimes.isha)}` : "Set a location to see today's times here."} {location && officialPrayer.source ? `Source: ${describeOfficialSource(officialPrayer.source)}.` : location && officialPrayer.status?.state === "loading" ? "Fetching the closest official timetable..." : location ? "Calculated fallback." : ""}</small></div>
               <span className="pill">{location ? location.label.split(",")[0] : "No location"}</span>
             </div>
           </Card>
@@ -457,7 +470,7 @@ export default function SettingsPage() {
                 <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy === "auto"} onClick={async () => {
                   if (widgetBusy) return;
                   setWidgetBusy("auto");
-                  const pinned = await pinHomeWidget("auto");
+                  const pinned = await pinHomeWidget("auto", settings.widgetTemplate || "emerald");
                   setWidgetBusy("");
                   toast.show(pinned ? "Look at your home screen and tap Add." : "Long press your home screen, open Widgets, then choose Deen Auto slideshow.");
                 }}>Add auto widget</Button>
@@ -467,7 +480,7 @@ export default function SettingsPage() {
                 <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy === "manual"} onClick={async () => {
                   if (widgetBusy) return;
                   setWidgetBusy("manual");
-                  const pinned = await pinHomeWidget("manual");
+                  const pinned = await pinHomeWidget("manual", settings.widgetTemplate || "emerald");
                   setWidgetBusy("");
                   toast.show(pinned ? "Look at your home screen and tap Add." : "Long press your home screen, open Widgets, then choose Deen Tap for next.");
                 }}>Add tap widget</Button>
@@ -511,7 +524,7 @@ export default function SettingsPage() {
                       key={template.id}
                       type="button"
                       className={cn("design-palette", (settings.widgetTemplate || "emerald") === template.id && "active")}
-                      onClick={() => { updateSettings({ widgetTemplate: template.id }); toast.show(`${template.name} widget template saved. Choose Add auto widget or Add tap widget to place it.`); }}
+                      onClick={() => { updateSettings({ widgetTemplate: template.id }); toast.show(`${template.name} saved for your next widget. Choose Add auto widget or Add tap widget to place it.`); }}
                       aria-pressed={(settings.widgetTemplate || "emerald") === template.id}
                     >
                       <span className="design-swatches"><span style={{ background: template.bg }} /><span style={{ background: template.accent }} /><span style={{ background: template.bg2 }} /></span>
@@ -520,7 +533,7 @@ export default function SettingsPage() {
                     </button>
                   ))}
                 </div>
-                <p className="tiny muted" style={{ marginTop: 8 }}>Both widgets use the template you choose here. The design and content update the next time you open Deen on your Android phone. If you already added a widget, update Deen to version {APP_VERSION} to see the new designs and extra cards.</p>
+                <p className="tiny muted" style={{ marginTop: 8 }}>The design you pick here is used for the next widget you add, and each widget keeps its own design and its own slide. Add more widgets with different designs, or remove a widget and add it again to change its design. Widgets update the next time you open Deen on your Android phone. Update Deen to version {APP_VERSION} to see the new designs, the per-widget designs and the Next button that stays visible on every card.</p>
               </div>
             </Card>
           ) : null}

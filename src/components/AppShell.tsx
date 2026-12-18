@@ -17,6 +17,8 @@ import { AnnouncementLive } from "./AnnouncementLive";
 import { ReminderEngine } from "./ReminderEngine";
 import { RewardProvider } from "@/lib/rewards";
 import { UpdateNotifier } from "./UpdateNotifier";
+import { useOfficialPrayerSync } from "@/lib/prayerSource";
+import { MiniPlayer, PlayerProvider } from "@/lib/player";
 import { Button, Tooltip } from "./ui";
 import { isNativePlatform } from "@/lib/speech";
 
@@ -85,6 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     [config.features, settings.sex],
   );
   const hijri = useMemo(() => getHijriParts(new Date(), settings.hijriOffset), [settings.hijriOffset, mounted]);
+  useOfficialPrayerSync(settings.location);
 
   useEffect(() => {
     setMounted(true);
@@ -206,6 +209,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <RewardProvider>
+    <PlayerProvider>
     <div className="app-shell">
       <a href="#main-content" className="sr-only">Skip to main content</a>
       <aside className="sidebar" aria-label="Main navigation">
@@ -353,11 +357,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       ) : null}
+      <MiniPlayer />
       <ReminderEngine />
       <HomeWidgetSync />
       <NameGate />
       <AnnouncementLive />
     </div>
+    </PlayerProvider>
     </RewardProvider>
   );
 }

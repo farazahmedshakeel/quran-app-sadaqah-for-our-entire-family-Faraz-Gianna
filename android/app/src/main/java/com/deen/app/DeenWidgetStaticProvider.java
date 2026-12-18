@@ -18,7 +18,8 @@ public class DeenWidgetStaticProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         String action = intent != null ? intent.getAction() : null;
         if (DeenWidgetRenderer.ACTION_NEXT_MANUAL.equals(action)) {
-            DeenWidgetRenderer.advance(context, false);
+            int appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+            DeenWidgetRenderer.advanceOne(context, false, appWidgetId);
             return;
         }
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
