@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T04:00:41.124Z",
+  "updatedAt": "2026-12-18T22:29:57.185Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.11",
-    "message": "Deen 1.0.11 makes Quran recitation clearer with the Uthmanic Hafs font, adds verified audio for all 176 adhkar and duas, adds the Deen notification chime, and expands prayer calculation methods with sources and regional guidance.",
+    "version": "1.0.12",
+    "message": "Deen 1.0.12 is ready: a clearer prayer widget, a louder reminder chime with on-time reminders, official prayer times and audio that keeps playing across the app.",
     "href": "/download/"
   },
   "design": {
@@ -52,18 +52,17 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.11",
+    "version": "1.0.12",
     "releaseDate": "2026-12-18",
-    "sizeBytes": 21623706,
+    "sizeBytes": 21693442,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.11.apk",
-    "sha256": "3bc08d5ce222daa864ad38aeaaa7f49609cc515a2415de71069bfcc9f9a95813",
+    "apkUrl": "/downloads/deen-1.0.12.apk",
+    "sha256": "79485a64acd68156fee26b42ce2428bf542b7924293e912b0185468496d3f326",
     "notes": [
-      "Quran text now uses the Uthmanic Hafs font so shadda and all vowel marks stay clear for recitation. Duas and hadith use Scheherazade New.",
-      "All 176 adhkar and duas have verified recitations. Ayat al-Kursi and other Quranic adhkar render in the Quran typeface and play Mishary Alafasy.",
-      "Android reminders now use a soft custom Deen notification chime.",
-      "Prayer calculation methods are expanded with verified sources for North America, Europe, the Middle East, North Africa, South Asia, Southeast Asia, Russia and more, plus a regional guide in Salah.",
-      "Settings now says only Stored only on this device under Your name. Version text and small wording issues are fixed."
+      "Today's Prayers widget now highlights the next prayer in an Up Next row and lists the other prayers in a compact two-column grid.",
+      "Prayer and other reminders now use a new, louder Deen chime on fresh Android channels so the sound is applied after an update.",
+      "Reminder scheduling now asks for exact alarm access, schedules 14 days ahead and reschedules without overlap so reminders arrive on time.",
+      "Prayer times fetch live from the closest official timetable source, and audio keeps playing while you move around the app."
     ]
   }
 }
