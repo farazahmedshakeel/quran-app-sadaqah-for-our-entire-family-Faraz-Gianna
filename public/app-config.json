@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.10",
-    "message": "Deen 1.0.10 adds a prayer record with missed and made up prayers, filters and bulk logging, plus new star and mosque widgets with more content.",
+    "version": "1.0.11",
+    "message": "Deen 1.0.11 makes Quran recitation clearer with the Uthmanic Hafs font, adds verified audio for all 176 adhkar and duas, adds the Deen notification chime, and expands prayer calculation methods with sources and regional guidance.",
     "href": "/download/"
   },
   "design": {
@@ -52,14 +52,14 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.10",
+    "version": "1.0.11",
     "releaseDate": "2026-12-18",
     "sizeBytes": 21330337,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.10.apk",
+    "apkUrl": "/downloads/deen-1.0.11.apk",
     "sha256": "fe8d5040c32ab89a9df7e2a656da0be306f4cbd27c1d96c054b374c7f891ccd6",
     "notes": [
-      "Prayer record with full dates, filters, sort, select all and bulk logging. Unlogged prayers are marked missed after the day ends so you can review and correct them. Optional unlogged prayer reminder. Period page privacy statement. Seven new widget designs with stars, mosques and arches. Widgets now also show today's prayer log, Hijri date, Quran goal and review count."
+      "Quran text uses the Uthmanic Hafs font for clear shadda and vowel marks. Duas and hadith use Scheherazade New. All 176 adhkar and duas have real recitations, including Ayat al-Kursi in the Quran typeface. Android reminders use a soft Deen chime. Prayer calculation methods are expanded with verified sources for North America, Europe, the Middle East, North Africa, South Asia, Southeast Asia, Russia and more, with a regional guide."
     ]
   }
 }

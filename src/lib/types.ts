@@ -292,8 +292,8 @@ export interface AdhkarAudioEntry {
 
 export interface AdhkarAudioFile {
   generatedAt: string;
-  source: { name: string; url: string; licence: string; quranAudio: string };
-  counts: { total: number; recitations: number; quran: number; deviceVoice: number };
+  source: { name: string; url: string; licence: string; quranAudio: string; masnunUrl?: string; matching?: string };
+  counts: { total: number; recitations: number; quran: number; deviceVoice: number; opendua?: number; masnun?: number };
   items: Record<string, AdhkarAudioEntry>;
 }
 

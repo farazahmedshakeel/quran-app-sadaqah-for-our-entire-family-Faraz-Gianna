@@ -8,7 +8,7 @@ import { QiblaCompass } from "@/components/QiblaCompass";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { PrayerGuide } from "@/components/PrayerGuide";
 import { PrayerRecord } from "@/components/PrayerRecord";
-import { CALC_METHODS, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, type CityOption } from "@/lib/constants";
+import { CALC_METHOD_BY_ID, CALC_METHOD_GROUPS, CALC_METHODS, CALC_REGION_GUIDANCE, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, recommendedMethodForCountry, type CityOption } from "@/lib/constants";
 import { useNow } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, nearestCity, shiftDateKey } from "@/lib/prayer";
@@ -327,6 +327,9 @@ export default function SalahPage() {
     return CITIES.filter((city) => `${city.name} ${city.country} ${city.label}`.toLowerCase().includes(query)).slice(0, 12);
   }, [cityQuery]);
   const selectedDate = parseDateKey(dayKey);
+  const selectedMethod = CALC_METHOD_BY_ID[settings.method] || CALC_METHOD_BY_ID.MuslimWorldLeague;
+  const recommendedMethod = recommendedMethodForCountry(location?.country);
+  const recommendedMethodInfo = CALC_METHOD_BY_ID[recommendedMethod.methodId];
 
   return (
     <div>
@@ -411,7 +414,7 @@ export default function SalahPage() {
                         <span className="time-glyph-wrap"><TimeGlyph kind={row.kind} /></span>
                         <div className="grow">
                           <strong>{row.name} {isNext ? <Badge tone="gold">Next</Badge> : null}</strong>
-                          <small>{row.arabic} · {formatPrayerDateTime(time, timeZone)}</small>
+                          <small><span className="arabic-ui" lang="ar" dir="rtl">{row.arabic}</span> · {formatPrayerDateTime(time, timeZone)}</small>
                         </div>
                         {isPrayerKey(row.key) ? (
                           <Tooltip label={status ? `${PRAYER_STATUS_LABELS[status]}. Tap to change.` : "Tap to log this prayer"}>
@@ -437,7 +440,7 @@ export default function SalahPage() {
               )}
 
               <p className="tiny muted" style={{ marginTop: 14 }}>
-                Times are calculated for {location?.label || "your location"} using the {CALC_METHODS.find((item) => item.id === settings.method)?.name || "selected"} method and the {settings.madhab === "hanafi" ? "Hanafi" : settings.madhab === "maliki" ? "Maliki" : settings.madhab === "hanbali" ? "Hanbali" : "Shafi'i"} Asr calculation. Local mosques may follow a slightly different timetable, so follow your mosque when it differs.
+                Times are calculated for {location?.label || "your location"} using the {selectedMethod.name} method and the {settings.madhab === "hanafi" ? "Hanafi" : settings.madhab === "maliki" ? "Maliki" : settings.madhab === "hanbali" ? "Hanbali" : "Shafi'i"} Asr calculation. At high latitudes Deen applies the middle-of-the-night safety rule, while Moonsighting Committee uses its own seasonal rule. Local mosques may follow a different timetable, so follow your mosque when it differs.
               </p>
             </Card>
 
@@ -615,11 +618,32 @@ export default function SalahPage() {
                 </div>
               ) : null}
               <div className="setting-row">
-                <div className="meta"><strong>Calculation method</strong><small>Matches your local authority when possible.</small></div>
-                <select className="select" style={{ width: 180 }} value={settings.method} onChange={(event) => updateSettings({ method: event.target.value })} aria-label="Calculation method">
-                  {CALC_METHODS.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                <div className="meta">
+                  <strong>Calculation method</strong>
+                  <small>{selectedMethod.params}. {selectedMethod.note}</small>
+                </div>
+                <select className="select" style={{ width: 240, maxWidth: "100%" }} value={settings.method} onChange={(event) => { updateSettings({ method: event.target.value }); const picked = CALC_METHOD_BY_ID[event.target.value]; if (picked) toast.show(`${picked.name} selected.`); }} aria-label="Calculation method">
+                  {CALC_METHOD_GROUPS.map((group) => (
+                    <optgroup key={group} label={group}>
+                      {CALC_METHODS.filter((method) => method.group === group).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                    </optgroup>
+                  ))}
                 </select>
               </div>
+              <p className="tiny muted" style={{ marginTop: 8 }}>
+                Source: <a className="link" href={selectedMethod.sourceUrl} target="_blank" rel="noreferrer">{selectedMethod.source} <Icon name="external" size={11} /></a>
+              </p>
+              {recommendedMethodInfo && recommendedMethod.methodId !== settings.method ? (
+                <div className="row-wrap" style={{ marginTop: 10, gap: 10 }}>
+                  <div className="meta grow" style={{ flex: "1 1 240px", minWidth: 0 }}>
+                    <strong className="small">Commonly used for {location?.country || "your location"}: {recommendedMethodInfo.name}</strong>
+                    <small className="tiny muted" style={{ display: "block", marginTop: 2 }}>{recommendedMethod.note}</small>
+                  </div>
+                  <Button size="sm" variant="secondary" onClick={() => { updateSettings({ method: recommendedMethod.methodId }); toast.show(`${recommendedMethodInfo.name} selected.`); }}>Use this method</Button>
+                </div>
+              ) : (
+                <p className="tiny muted" style={{ marginTop: 8 }}>{recommendedMethod.note}</p>
+              )}
               <div className="setting-row">
                 <div className="meta"><strong>Asr calculation (madhab)</strong><small>Shafi&apos;i, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time. Local mosques follow their own timetable.</small></div>
                 <select className="select" style={{ width: 190 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label="Asr calculation">
@@ -629,6 +653,20 @@ export default function SalahPage() {
                   <option value="hanbali">Hanbali</option>
                 </select>
               </div>
+              <details className="faq-item" style={{ marginTop: 4, borderTop: "1px solid var(--line)" }}>
+                <summary>Calculation methods by region and sources</summary>
+                <div style={{ display: "grid", gap: 10, paddingBottom: 12 }}>
+                  {CALC_REGION_GUIDANCE.map((item) => (
+                    <div key={item.region}>
+                      <strong className="small">{item.region}</strong>
+                      <p className="tiny muted" style={{ lineHeight: 1.6, marginTop: 2 }}>{item.text}</p>
+                    </div>
+                  ))}
+                  <p className="tiny muted" style={{ lineHeight: 1.6 }}>
+                    Parameters follow the official bodies where published and the <a className="link" href="https://aladhan.com/calculation-methods" target="_blank" rel="noreferrer">AlAdhan method reference</a> for the rest. The Fiqh Council of North America guidance is at <a className="link" href="https://fiqhcouncil.org/the-suggested-calculation-method-for-fajr-and-isha" target="_blank" rel="noreferrer">fiqhcouncil.org</a> and Moonsighting Committee guidance is at <a className="link" href="https://www.moonsighting.com/how-we.html" target="_blank" rel="noreferrer">moonsighting.com</a>.
+                  </p>
+                </div>
+              </details>
               <div className="row-wrap" style={{ marginTop: 10 }}>
                 <Button size="sm" icon="bell" onClick={() => void runTest()} loading={testing}>Send a test notification</Button>
                 <span className="tiny muted">Permission: {permission === "granted" ? "allowed" : permission === "denied" ? "blocked in settings" : permission === "unsupported" ? "not supported here" : "not asked yet"}</span>

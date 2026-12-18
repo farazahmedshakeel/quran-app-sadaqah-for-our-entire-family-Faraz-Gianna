@@ -167,7 +167,7 @@ export default function MemorizePage() {
           <Link href={`/quran/?surah=${surahData.id}&ayah=${verse.n}`} className="link small" style={{ flex: "none" }}>Open in Quran <Icon name="arrowRight" size={13} /></Link>
         </div>
 
-        <p className={cn("arabic", hide && "hide-verse")} lang="ar" dir="rtl" style={{ fontSize: "1.9rem", lineHeight: 2 }}>{verse.ar}</p>
+        <p className={cn("arabic arabic-quran", hide && "hide-verse")} lang="ar" dir="rtl" style={{ fontSize: "1.9rem", lineHeight: 2 }}>{verse.ar}</p>
 
         {mode === "review" ? (
           hide ? (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
-import { APP_VERSION, CALC_METHODS } from "@/lib/constants";
+import { APP_VERSION, CALC_METHOD_BY_ID, CALC_METHOD_GROUPS, CALC_METHODS } from "@/lib/constants";
 import { getHadithIndex, getQuranIndex } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, scheduleAllReminders, sendTestNotification } from "@/lib/notifications";
@@ -214,7 +214,7 @@ export default function SettingsPage() {
           <Card id="settings-profile" className="settings-section">
             <SectionHead title="Your profile" description="Your name, your profile and the way you follow prayer. Stored only on this device." />
             <div className="setting-row">
-              <div className="meta"><strong>Your name</strong><small>Used in reward messages and in notifications such as 'Your name, Dhuhr is coming'. Stored only on this device.</small></div>
+              <div className="meta"><strong>Your name</strong><small>Stored only on this device.</small></div>
               <div className="row-wrap" style={{ gap: 6, justifyContent: "flex-end" }}>
                 <input className="input" value={nameInput} onChange={(event) => setNameInput(event.target.value)} placeholder="Your name" maxLength={40} aria-label="Your name" style={{ width: 160, minHeight: 36, padding: "6px 10px", fontSize: "0.82rem" }} />
                 <Button variant="secondary" size="sm" icon="save" disabled={!nameInput.trim() || nameInput.trim() === (settings.name || "")} onClick={() => { updateSettings({ name: nameInput.trim().replace(/\s+/g, " ").slice(0, 40) }); toast.show("Your name is saved."); }}>Save</Button>
@@ -268,7 +268,7 @@ export default function SettingsPage() {
               <Toggle checked={settings.translation} onChange={(checked) => updateSettings({ translation: checked })} label="Translation" />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Arabic text size</strong><small>Current size: {settings.arabicFontSize} pixels. The Arabic uses the Amiri Quran typeface.</small></div>
+              <div className="meta"><strong>Arabic text size</strong><small>Current size: {settings.arabicFontSize} pixels. The Arabic uses the Scheherazade New typeface for duas and hadith, and the Uthmanic Hafs typeface for Quran ayahs.</small></div>
               <div className="row" style={{ gap: 10, minWidth: 210 }}>
                 <span className="tiny muted">A</span>
                 <input type="range" min={24} max={48} step={2} value={settings.arabicFontSize} onChange={(event) => updateSettings({ arabicFontSize: Number(event.target.value) })} aria-label="Arabic text size" style={{ flex: 1, accentColor: "var(--brand-2)" }} />
@@ -299,10 +299,18 @@ export default function SettingsPage() {
             </div>
             <div className="setting-row">
               <div className="meta"><strong>Calculation method</strong><small>Choose the method used by your local mosque or authority when possible.</small></div>
-              <select className="select" style={{ width: 240 }} value={settings.method} onChange={(event) => updateSettings({ method: event.target.value })} aria-label="Calculation method">
-                {CALC_METHODS.map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+              <select className="select" style={{ width: 260, maxWidth: "100%" }} value={settings.method} onChange={(event) => updateSettings({ method: event.target.value })} aria-label="Calculation method">
+                {CALC_METHOD_GROUPS.map((group) => (
+                  <optgroup key={group} label={group}>
+                    {CALC_METHODS.filter((method) => method.group === group).map((method) => <option key={method.id} value={method.id}>{method.name}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </div>
+            <p className="tiny muted" style={{ marginTop: 8 }}>
+              {CALC_METHOD_BY_ID[settings.method] ? `${CALC_METHOD_BY_ID[settings.method].params}. ` : null}
+              <Link href="/salah/" className="link">See parameters, regions and sources</Link>
+            </p>
             <div className="setting-row">
               <div className="meta"><strong>Prayer school (madhab)</strong><small>Shafi, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time. You can also change this in Your profile.</small></div>
               <select className="select" style={{ width: 220 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label="Prayer school">
@@ -313,7 +321,7 @@ export default function SettingsPage() {
               </select>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Prayer reminders</strong><small>{native ? "Scheduled on this device by the Android app, even when the app is closed. They appear in your phone notification bar." : "On the website, reminders appear while a Deen tab stays open. The Android app sends them when closed."}</small></div>
+              <div className="meta"><strong>Prayer reminders</strong><small>{native ? "Scheduled on this device by the Android app, even when the app is closed. They appear in your phone notification bar with Deen's own soft chime." : "On the website, reminders appear while a Deen tab stays open. The Android app sends them when closed."}</small></div>
               <Toggle checked={settings.prayerReminders} onChange={(checked) => void toggleReminder("prayerReminders", checked)} label="Prayer reminders" />
             </div>
             <div className="setting-row">
@@ -512,7 +520,7 @@ export default function SettingsPage() {
                     </button>
                   ))}
                 </div>
-                <p className="tiny muted" style={{ marginTop: 8 }}>Both widgets use the template you choose here. The design and content update the next time you open Deen on your Android phone. If you already added a widget, update Deen to version 1.0.10 to see the new designs and extra cards.</p>
+                <p className="tiny muted" style={{ marginTop: 8 }}>Both widgets use the template you choose here. The design and content update the next time you open Deen on your Android phone. If you already added a widget, update Deen to version {APP_VERSION} to see the new designs and extra cards.</p>
               </div>
             </Card>
           ) : null}

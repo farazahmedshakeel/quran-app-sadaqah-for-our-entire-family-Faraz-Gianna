@@ -224,7 +224,7 @@ function SearchInner() {
                     <span className="link small" style={{ flex: "none" }}>Open <Icon name="arrowRight" size={13} /></span>
                   </div>
                   <div className="tiny muted" style={{ marginTop: 2 }}><Highlight text={item.subtitle} query={qParam} /></div>
-                  {item.arabic && /[\u0600-\u06FF]/.test(qParam) ? <p className="arabic" lang="ar" dir="rtl" style={{ fontSize: "1.25rem", lineHeight: 1.9, margin: "6px 0" }}>{item.arabic}</p> : null}
+                  {item.arabic && /[\u0600-\u06FF]/.test(qParam) ? <p className={item.id.startsWith("quran-") ? "arabic arabic-quran" : "arabic"} lang="ar" dir="rtl" style={{ fontSize: "1.25rem", lineHeight: 1.9, margin: "6px 0" }}>{item.arabic}</p> : null}
                   <p className="result-snippet"><Highlight text={item.snippet} query={qParam} /></p>
                 </Link>
               ))}

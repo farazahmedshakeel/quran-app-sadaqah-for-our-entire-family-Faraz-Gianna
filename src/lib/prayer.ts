@@ -98,9 +98,51 @@ export function zonedWallTimeToInstant(dateKey: string, hour: number, minute: nu
   return new Date(instant);
 }
 
+type CustomMethodBuilder = (params: CalculationParameters) => void;
+
+const CUSTOM_METHODS: Record<string, CustomMethodBuilder> = {
+  FCNACanada: (params) => {
+    params.fajrAngle = 13;
+    params.ishaAngle = 13;
+  },
+  Morocco: (params) => {
+    params.fajrAngle = 19;
+    params.ishaAngle = 17;
+    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 5, maghrib: 5 };
+  },
+  Algeria: (params) => {
+    params.fajrAngle = 18;
+    params.ishaAngle = 17;
+  },
+  Tunisia: (params) => {
+    params.fajrAngle = 18;
+    params.ishaAngle = 18;
+  },
+  JAKIM: (params) => {
+    params.fajrAngle = 18;
+    params.ishaAngle = 18;
+    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 1 };
+  },
+  Kemenag: (params) => {
+    params.fajrAngle = 20;
+    params.ishaAngle = 18;
+    params.methodAdjustments = { ...params.methodAdjustments, dhuhr: 1 };
+  },
+  Russia: (params) => {
+    params.fajrAngle = 16;
+    params.ishaAngle = 15;
+  },
+  UOIF: (params) => {
+    params.fajrAngle = 12;
+    params.ishaAngle = 12;
+  },
+};
+
 export function getCalculationParams(method: string, madhab: MadhabName): CalculationParameters {
   const methods = CalculationMethod as unknown as Record<string, (() => CalculationParameters) | undefined>;
-  const params = methods[method]?.() || CalculationMethod.MuslimWorldLeague();
+  const custom = CUSTOM_METHODS[method] as CustomMethodBuilder | undefined;
+  const params = custom ? CalculationMethod.Other() : methods[method]?.() || CalculationMethod.MuslimWorldLeague();
+  if (custom) custom(params);
   params.madhab = madhab === "hanafi" ? Madhab.Hanafi : Madhab.Shafi;
   return params;
 }

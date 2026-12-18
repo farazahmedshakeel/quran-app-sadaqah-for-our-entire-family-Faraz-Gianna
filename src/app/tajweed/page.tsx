@@ -220,7 +220,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
                           ) : null}
                         </div>
                       </div>
-                      {match ? <p className="arabic" lang="ar" dir="rtl">{match.verse.ar}</p> : null}
+                      {match ? <p className="arabic arabic-quran" lang="ar" dir="rtl">{match.verse.ar}</p> : null}
                       <p className="small muted" style={{ margin: "4px 0 10px" }}>{example.note}</p>
                       {match ? (
                         <>

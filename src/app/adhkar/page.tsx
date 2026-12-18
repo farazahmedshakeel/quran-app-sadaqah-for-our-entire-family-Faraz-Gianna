@@ -321,7 +321,7 @@ function AdhkarReader() {
       <div className="notice" style={{ marginBottom: 16 }}>
         <Icon name="info" />
         <span>
-          Entries come from the cited collections and duas from the Quran and Sunnah. Four narrations with known weakness were removed from this library: the ten times tahlil after Fajr and Maghrib, two copies of the seven times &quot;Hasbiyallahu&quot; narration, and the longer entering home dua. Audio uses real recitations by Muhammad Jumah for OpenDua (CC BY 4.0) and Quran ayahs by Mishary Alafasy. A recording is used only when its Arabic text matches the entry exactly. {audioState.data ? `${audioState.data.counts.deviceVoice} entries without a verified recording use your device's Arabic voice.` : "Entries without a verified recording use your device's Arabic voice."}
+          Entries come from the cited collections and duas from the Quran and Sunnah. Four narrations with known weakness were removed from this library: the ten times tahlil after Fajr and Maghrib, two copies of the seven times &quot;Hasbiyallahu&quot; narration, and the longer entering home dua. Audio uses real recitations by Muhammad Jumah for OpenDua (CC BY 4.0), Masnun Dua open recordings, and Quran ayahs by Mishary Alafasy. {audioState.data ? (audioState.data.counts.deviceVoice > 0 ? `${audioState.data.counts.deviceVoice} entries without a verified recording use your device's Arabic voice.` : `All ${audioState.data.counts.total} entries have a real recording.`) : "Every entry is linked to a real recording."}
         </span>
       </div>
 
@@ -393,6 +393,7 @@ function AdhkarReader() {
                 const playingThis = isCurrent;
                 const audioEntry = audioState.data?.items[item.id];
                 const topCategory = item.categories[0] || activeId;
+                const isQuranText = item.title === "Ayat al-Kursi" || item.title === "Last Two Verses of Al-Baqarah";
                 return (
                   <article key={item.id} className={cn("adhkar-card", isCurrent && "current")} aria-current={isCurrent ? "true" : undefined}>
                     <div className="row-between" style={{ alignItems: "flex-start" }}>
@@ -435,7 +436,7 @@ function AdhkarReader() {
                       </div>
                     </div>
 
-                    <p className="arabic" lang="ar" dir="rtl">{item.arabic}</p>
+                    <p className={cn("arabic", isQuranText && "arabic-quran")} lang="ar" dir="rtl">{item.arabic}</p>
                     {item.transliteration ? <p className="small" style={{ fontWeight: 600, lineHeight: 1.75, marginBottom: 8 }}>{item.transliteration}</p> : null}
                     <p className="small muted" style={{ lineHeight: 1.75 }}>{item.translation}</p>
                     <p className="tiny muted" style={{ marginTop: 6 }}>

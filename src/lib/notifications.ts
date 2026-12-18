@@ -107,9 +107,9 @@ export async function requestNotificationPermission(): Promise<boolean> {
 async function ensureChannels(): Promise<void> {
   if (!notificationsNative()) return;
   const channels = [
-    { id: "prayers", name: "Prayer reminders", description: "Reminders before each prayer time.", importance: 5 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#C4923F" },
-    { id: "adhkar", name: "Morning and evening adhkar", description: "Daily reminders for your adhkar session.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58" },
-    { id: "fasting", name: "Fasting reminders", description: "Reminders for voluntary fasts and Ramadan.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58" },
+    { id: "prayers_v2", name: "Prayer reminders", description: "Reminders before each prayer time.", importance: 5 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#C4923F", sound: "deen_notification.wav" },
+    { id: "adhkar_v2", name: "Morning and evening adhkar", description: "Daily reminders for your adhkar session.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: "deen_notification.wav" },
+    { id: "fasting_v2", name: "Fasting reminders", description: "Reminders for voluntary fasts and Ramadan.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: "deen_notification.wav" },
   ];
   for (const channel of channels) {
     try {
@@ -181,7 +181,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
               ? `${name} enters at ${formatPrayerDateTime(times[key], tz)}. That is in ${settings.preMinutes} minutes.`
               : `${name} enters now at ${formatPrayerDateTime(times[key], tz)}.`,
           schedule: { at, allowWhileIdle: true },
-          channelId: "prayers",
+          channelId: "prayers_v2",
           extra: { group: GROUP_PRAYER, href: "/salah/" },
         });
       });
@@ -208,7 +208,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           title: `${prefix}You still have unlogged prayers`,
           body,
           schedule: { at, allowWhileIdle: true },
-          channelId: "prayers",
+          channelId: "prayers_v2",
           extra: { group: GROUP_PRAYER, href: "/salah/?tab=record" },
         });
       }
@@ -233,7 +233,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           title: `${prefix}${item.title}`,
           body: item.body,
           schedule: { at, allowWhileIdle: true },
-          channelId: "adhkar",
+          channelId: "adhkar_v2",
           extra: { group: GROUP_ADHKAR, href: item.id === 0 ? "/adhkar/?category=morning" : "/adhkar/?category=evening" },
         });
       });
@@ -256,7 +256,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           ? `${event.title} is on ${formatDate(event.startDate)}. Remember the intention to fast.`
           : `${event.title} begins on ${formatDate(event.startDate)}.`,
         schedule: { at, allowWhileIdle: true },
-        channelId: "fasting",
+        channelId: "fasting_v2",
         extra: { group: GROUP_FAST, href: "/calendar/" },
       });
       index += 1;
@@ -293,7 +293,7 @@ export async function sendTestNotification(settings?: Pick<Settings, "name" | "n
             title: `${prefix}Deen reminders are working`,
             body: "This is a test notification. Your prayer and adhkar reminders will look like this.",
             schedule: { at: new Date(Date.now() + 4000), allowWhileIdle: true },
-            channelId: "prayers",
+            channelId: "prayers_v2",
             extra: { group: "test", href: "/settings/" },
           },
         ],

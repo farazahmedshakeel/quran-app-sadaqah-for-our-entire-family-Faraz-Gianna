@@ -1,6 +1,6 @@
 {
   "name": "deen",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "author": "Faraz and Gianna",
   "description": "Deen: a daily worship companion with the full Quran, transliteration, prayer times, adhkar, hadith, learning, and Android app.",
@@ -25,7 +25,7 @@
     "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/noto-sans-arabic": "^5.3.1",
-    "@fontsource/amiri-quran": "^5.3.1",
+    "@fontsource/scheherazade-new": "^5.3.1",
     "adhan": "^4.4.6",
     "next": "^16.5.1",
     "react": "^19.3.1",

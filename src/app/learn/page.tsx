@@ -204,7 +204,7 @@ function LessonView({ lessonId }: { lessonId: string }) {
                   {(versesState.data || []).map(({ ref, surah, verse }) => (
                     <div key={ref} className="verse-card">
                       <div className="ref-ornament" style={{ marginBottom: 6 }}><Ornament size={24} /> {surah.translitName} {surah.id}:{verse.n}</div>
-                      <p className="arabic" lang="ar" dir="rtl">{verse.ar}</p>
+                      <p className="arabic arabic-quran" lang="ar" dir="rtl">{verse.ar}</p>
                       <p className="small" style={{ color: "var(--ink-2)", lineHeight: 1.75 }}>{verse.en}</p>
                       <div className="row-wrap" style={{ marginTop: 10 }}>
                         <Link href={`/quran/?surah=${surah.id}&ayah=${verse.n}`} className="link small">Open in Quran <Icon name="arrowRight" size={13} /></Link>

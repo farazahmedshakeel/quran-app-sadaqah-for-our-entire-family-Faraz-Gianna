@@ -11,12 +11,13 @@ const SOURCES = [
   { name: "Hadith", detail: "HadithsJSONFormat (github.com/CheeseWithSauce/HadithsJSONFormat), MIT licence. Text and gradings follow the sunnah.com editions used by that dataset, including al-Albani and Darussalam gradings." },
   { name: "Adhkar and duas", detail: "Daily Dhikr, Adhkar and Duas JSON Dataset (github.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset), used with attribution. Four narrations with known weakness were removed and one authentic entering home entry from Sahih Muslim 2018a was added." },
   { name: "Quran audio", detail: "Islamic Network CDN (cdn.islamic.network). Recitations by Mishary Rashid Alafasy, Maher Al Muaiqly and Mahmoud Khalil Al-Husary." },
-  { name: "Typefaces", detail: "Manrope, Fraunces, Noto Sans Arabic and Amiri Quran, served from self-hosted open source font packages. No AI generated fonts are used." },
+  { name: "Adhkar audio", detail: "OpenDua Hisn al-Muslim audio (CC BY 4.0, recitation by Muhammad Jumah), Masnun Dua open audio library served through jsDelivr, and Quran ayah audio from the Islamic Network CDN." },
+  { name: "Typefaces", detail: "Manrope, Fraunces, Noto Sans Arabic and Scheherazade New are served from self-hosted open source font packages. Quran text uses the unmodified KFGQPC Uthmanic Hafs font, copyright King Fahd Glorious Quran Printing Complex, used under its free use and redistribution terms. No AI generated fonts are used." },
 ];
 
 const PRIVACY = [
   { title: "What stays on your device", text: "Your settings, prayer log, Quran reading position, saved items, folders, adhkar counts, memorization plans, notes, quiz attempts and calendar records are stored in your browser or app storage on this device. They are not sent anywhere." },
-  { title: "What leaves your device", text: "Quran text, word meanings, hadith, adhkar and tafsir files load from this website and are cached for offline use. Quran audio and adhkar audio stream from the Islamic Network CDN and OpenDua audio servers, which receive your IP address and request as any audio stream does." },
+  { title: "What leaves your device", text: "Quran text, word meanings, hadith, adhkar and tafsir files load from this website and are cached for offline use. Quran audio and adhkar audio stream from the Islamic Network CDN, OpenDua audio servers and jsDelivr for Masnun Dua audio, which receive your IP address and request as any audio stream does." },
   { title: "No advertising or tracking", text: "Deen has no advertising, no analytics scripts and no third party trackers. No account is needed to use any part of the app." },
   { title: "Your data", text: "Deen has no sign in and no cloud account. You can export a backup file or reset your local data from Settings at any time." },
   { title: "Reminders", text: "Prayer, adhkar and calendar reminders are computed on your device. In the Android app they are scheduled with the device's local notification system. No reminder data is sent to a server." },

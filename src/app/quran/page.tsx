@@ -196,7 +196,7 @@ function MushafView({
               </div>
             </div>
             {surah.basmala ? (
-              <div className="basmala">{surah.basmala}</div>
+              <div className="basmala" lang="ar" dir="rtl">{surah.basmala}</div>
             ) : surah.id === 9 ? (
               <div className="notice" style={{ marginTop: 12 }}><Icon name="info" /><span>Surah At-Tawbah does not open with the basmala.</span></div>
             ) : null}
@@ -625,7 +625,7 @@ function QuranReader() {
 
               <article style={{ ["--arabic-size" as string]: settings.arabicFontSize } as CSSProperties}>
                 {surah.basmala ? (
-                  <div className="basmala">{surah.basmala}</div>
+                  <div className="basmala" lang="ar" dir="rtl">{surah.basmala}</div>
                 ) : surah.id === 9 ? (
                   <div className="notice" style={{ marginTop: 16 }}><Icon name="info" /><span>Surah At-Tawbah does not open with the basmala.</span></div>
                 ) : null}

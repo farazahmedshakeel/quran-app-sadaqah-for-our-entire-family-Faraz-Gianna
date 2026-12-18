@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/noto-sans-arabic";
-import "@fontsource/amiri-quran/arabic-400.css";
+import "@fontsource/scheherazade-new/arabic-400.css";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
