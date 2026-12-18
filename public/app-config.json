@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-18T01:56:20.023Z",
+  "updatedAt": "2026-12-18T01:56:28.714Z",
   "announcement": {
-    "active": true,
+    "active": false,
     "text": "Gianna does this work?",
     "href": "/download/",
     "label": "Open"
