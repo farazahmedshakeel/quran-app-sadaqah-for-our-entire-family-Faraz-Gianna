@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T01:56:28.714Z",
+  "updatedAt": "2026-12-18T02:57:56.633Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.9",
-    "message": "Deen 1.0.9 fixes the home screen widgets so they load and show your chosen template.",
+    "version": "1.0.10",
+    "message": "Deen 1.0.10 adds a prayer record with missed and made up prayers, filters and bulk logging, plus new star and mosque widgets with more content.",
     "href": "/download/"
   },
   "design": {
@@ -52,14 +52,14 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.9",
-    "releaseDate": "2026-12-17",
-    "sizeBytes": 21276452,
+    "version": "1.0.10",
+    "releaseDate": "2026-12-18",
+    "sizeBytes": 21330337,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.9.apk",
-    "sha256": "f9782589ab8ee1531fba06c700586ac52ff6f8a80a208c3f00218dacc3b0f2c1",
+    "apkUrl": "/downloads/deen-1.0.10.apk",
+    "sha256": "fe8d5040c32ab89a9df7e2a656da0be306f4cbd27c1d96c054b374c7f891ccd6",
     "notes": [
-      "Two home screen widgets with six templates now load correctly on Android."
+      "Prayer record with full dates, filters, sort, select all and bulk logging. Unlogged prayers are marked missed after the day ends so you can review and correct them. Optional unlogged prayer reminder. Period page privacy statement. Seven new widget designs with stars, mosques and arches. Widgets now also show today's prayer log, Hijri date, Quran goal and review count."
     ]
   }
 }
