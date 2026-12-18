@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/components/Icon";
 import { Badge, Button, Card, EmptyState, Modal, PageHeader, SectionHead, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { SavedItem, SavedType } from "@/lib/types";
-import { cn, copyText } from "@/lib/utils";
+import { cn, copyText, formatDate } from "@/lib/utils";
 
 const TYPE_LABELS: Record<SavedType, string> = {
   ayah: "Quran ayah",
@@ -244,6 +244,7 @@ export default function LibraryPage() {
                         <div className="row-wrap" style={{ gap: 7, marginBottom: 3 }}>
                           <Badge>{TYPE_LABELS[item.type] || item.type}</Badge>
                           {inFolders.map((folder) => <Badge key={folder.id} icon="folder">{folder.name}</Badge>)}
+                          <Badge icon="calendar">Saved {formatDate(new Date(item.addedAt), { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</Badge>
                         </div>
                         {item.href ? (
                           <Link href={item.href} style={{ fontWeight: 680, fontSize: "0.92rem", lineHeight: 1.35, display: "inline-block" }}>{item.title}</Link>

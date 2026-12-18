@@ -11,9 +11,11 @@ export interface GeoLocation {
 }
 
 export type ThemeChoice = "light" | "dark" | "system";
-
+export type Madhab = "shafi" | "hanafi" | "maliki" | "hanbali";
+export type Sex = "male" | "female" | "";
 export interface Settings {
   name: string;
+  sex: Sex;
   theme: ThemeChoice;
   translit: boolean;
   translation: boolean;
@@ -21,12 +23,17 @@ export interface Settings {
   reciterId: string;
   location: GeoLocation | null;
   method: string;
-  madhab: "shafi" | "hanafi";
+  madhab: Madhab;
   prayerReminders: boolean;
   preMinutes: number;
   adhkarReminders: boolean;
   morningTime: string;
   eveningTime: string;
+  calendarReminders: boolean;
+  notifyName: boolean;
+  quietHours: boolean;
+  quietStart: string;
+  quietEnd: string;
   dashboardWidgets: string[];
   hijriOffset: number;
   reduceMotion: boolean;
@@ -141,6 +148,14 @@ export interface CalendarState {
   reminders: string[];
 }
 
+export type PeriodFlow = "period" | "spotting";
+
+export interface PeriodState {
+  days: Record<string, PeriodFlow>;
+  cycleLength: number;
+  periodLength: number;
+}
+
 export interface CloudState {
   userId: string | null;
   email: string | null;
@@ -164,6 +179,7 @@ export interface AppState {
   library: LibraryState;
   quizzes: { attempts: QuizAttempt[] };
   calendar: CalendarState;
+  period: PeriodState;
   hajj: { checklist: Record<string, boolean> };
   cloud: CloudState;
   onboarded: boolean;

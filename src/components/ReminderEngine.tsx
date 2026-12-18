@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { useAppStore, useHydrated } from "@/lib/store";
-import { getNextPrayer, locationTimeZone, dateKeyInTimeZone, shiftDateKey } from "@/lib/prayer";
+import { getNextPrayer, locationTimeZone, shiftDateKey } from "@/lib/prayer";
 import { getIslamicEvents } from "@/lib/calendar";
 import { formatTime, localDateKey } from "@/lib/utils";
-import { notificationsNative, scheduleAllReminders, showWebNotification } from "@/lib/notifications";
+import { isQuietTime, notificationPrefix, notificationsNative, scheduleAllReminders, showWebNotification } from "@/lib/notifications";
 
 const WEB_KEY = "deen-web-reminders-v1";
 
@@ -51,6 +51,12 @@ export function ReminderEngine() {
     adhkarReminders: settings.adhkarReminders,
     morningTime: settings.morningTime,
     eveningTime: settings.eveningTime,
+    calendarReminders: settings.calendarReminders,
+    notifyName: settings.notifyName,
+    name: settings.name,
+    quietHours: settings.quietHours,
+    quietStart: settings.quietStart,
+    quietEnd: settings.quietEnd,
     reminders: calendar.reminders,
     offset: settings.hijriOffset,
   });
@@ -89,7 +95,7 @@ export function ReminderEngine() {
           settings.preMinutes > 0
             ? `${next.name} enters at ${new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(next.time)}. That is in ${settings.preMinutes} minutes.`
             : `${next.name} enters now.`;
-        showWebNotification(`${next.name} is coming`, body, "/salah/");
+        showWebNotification(`${notificationPrefix(settings)}${next.name} is coming`, body, "/salah/");
         scheduleNextPrayer();
       }, delay);
     };
@@ -100,31 +106,30 @@ export function ReminderEngine() {
       const log = readLog(today);
       let changed = false;
       const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      if (settings.adhkarReminders) {
+      const tzNow = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const prefix = notificationPrefix(settings);
+      if (settings.adhkarReminders && !isQuietTime(settings, now, tzNow)) {
         if (!log.morning && hhmm === settings.morningTime) {
           log.morning = true;
           changed = true;
-          showWebNotification("Morning adhkar", "Start your day with the morning adhkar. Open Deen to listen and read.", "/adhkar/?category=morning");
+          showWebNotification(`${prefix}Morning adhkar`, "Start your day with the morning adhkar. Open Deen to listen and read.", "/adhkar/?category=morning");
         }
         if (!log.evening && hhmm === settings.eveningTime) {
           log.evening = true;
           changed = true;
-          showWebNotification("Evening adhkar", "Close your day with the evening adhkar. Open Deen to listen and read.", "/adhkar/?category=evening");
+          showWebNotification(`${prefix}Evening adhkar`, "Close your day with the evening adhkar. Open Deen to listen and read.", "/adhkar/?category=evening");
         }
       }
-      if (settings.prayerReminders && settings.location) {
-        const timeZone = locationTimeZone(settings.location);
-        const tzKey = dateKeyInTimeZone(now, timeZone);
-        const todayLocal = shiftDateKey(tzKey, 0);
+      if (settings.calendarReminders && !isQuietTime(settings, now, tzNow)) {
         const events = getIslamicEvents(settings.hijriOffset, today).filter((event) => calendar.reminders.includes(event.id));
         for (const event of events) {
           const notifyAt = new Date(`${shiftDateKey(event.startDate, -1)}T20:00:00`);
-          if (todayLocal === shiftDateKey(event.startDate, -1) && Math.abs(now.getTime() - notifyAt.getTime()) < 65000) {
+          if (today === shiftDateKey(event.startDate, -1) && Math.abs(now.getTime() - notifyAt.getTime()) < 65000) {
             const fired = log.fasting || [];
             if (!fired.includes(event.id)) {
               log.fasting = [...fired, event.id];
               changed = true;
-              showWebNotification(event.isFasting ? `Fast tomorrow: ${event.title}` : `Tomorrow: ${event.title}`, `${event.title} is on ${formatTime(new Date(`${event.startDate}T12:00:00`))}.`, "/calendar/");
+              showWebNotification(`${prefix}${event.isFasting ? `Fast tomorrow: ${event.title}` : `Tomorrow: ${event.title}`}`, `${event.title} is on ${formatTime(new Date(`${event.startDate}T12:00:00`))}.`, "/calendar/");
             }
           }
         }
@@ -143,7 +148,7 @@ export function ReminderEngine() {
       if (timer) window.clearTimeout(timer);
       window.clearInterval(interval);
     };
-  }, [hydrated, settings.prayerReminders, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.hijriOffset, calendar.reminders]);
+  }, [hydrated, settings.prayerReminders, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.calendarReminders, settings.notifyName, settings.name, settings.quietHours, settings.quietStart, settings.quietEnd, settings.hijriOffset, calendar.reminders]);
 
   return null;
 }

@@ -15,7 +15,7 @@ import { notificationsNative, requestNotificationPermission } from "@/lib/notifi
 import { prayerRewardKind, useReward } from "@/lib/rewards";
 import { getHijriParts, daysUntil, nextIslamicEvent } from "@/lib/calendar";
 import { LESSONS } from "@/content/learning";
-import { addDaysKey, cn, formatLongDate, formatTime, localDateKey, pct, secondsToClock } from "@/lib/utils";
+import { addDaysKey, cn, formatDate, formatLongDate, formatTime, localDateKey, parseDateKey, pct, secondsToClock } from "@/lib/utils";
 import type { PrayerKey, PrayerStatus } from "@/lib/types";
 
 function greeting(hour: number): string {
@@ -219,6 +219,7 @@ export default function DashboardPage() {
         <Link href="/hadith/" className="quick-link"><Icon name="scroll" size={15} /> Hadith</Link>
         <Link href="/learn/" className="quick-link"><Icon name="lamp" size={15} /> Learn</Link>
         <Link href="/calendar/" className="quick-link"><Icon name="calendar" size={15} /> Calendar</Link>
+        {settings.sex === "female" ? <Link href="/period/" className="quick-link"><Icon name="heart" size={15} /> Period tracker</Link> : null}
         <Link href="/quizzes/" className="quick-link"><Icon name="quiz" size={15} /> Quizzes</Link>
         <Link href="/about/" className="quick-link"><Icon name="info" size={15} /> About</Link>
       </nav>
@@ -392,7 +393,7 @@ export default function DashboardPage() {
               <div className="event-date"><strong>{new Date(`${nextEvent.startDate}T12:00:00`).getDate()}</strong><span>{new Date(`${nextEvent.startDate}T12:00:00`).toLocaleDateString("en-GB", { month: "short" })}</span></div>
               <div className="grow">
                 <h3>{nextEvent.title} {nextEvent.arabic ? <span className="arabic-ui" style={{ fontWeight: 500, color: "var(--muted)", fontSize: "0.95rem" }}>{nextEvent.arabic}</span> : null}</h3>
-                <p className="small muted" style={{ margin: "4px 0 8px" }}>{nextEvent.hijriLabel}</p>
+                <p className="small muted" style={{ margin: "4px 0 8px" }}>{nextEvent.hijriLabel} · {formatDate(parseDateKey(nextEvent.startDate), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
                 <div className="row-wrap"><Badge tone="gold">{eventDays === 0 ? "Today" : eventDays === 1 ? "Tomorrow" : `In ${eventDays} days`}</Badge>{nextEvent.isFasting ? <Badge icon="moon">Fasting day</Badge> : null}</div>
               </div>
             </div>
@@ -405,7 +406,7 @@ export default function DashboardPage() {
             <SectionHead title={quran.lastRead ? "Continue reading" : "Start your Quran journey"} action={<Link href="/quran/" className="link small">Quran <Icon name="arrowRight" size={13} /></Link>} />
             {quran.lastRead ? (
               <>
-                <p className="small muted">You stopped at Surah {quran.lastRead.surah}, ayah {quran.lastRead.ayah}, {formatTime(quran.lastRead.at)}.</p>
+                <p className="small muted">You stopped at Surah {quran.lastRead.surah}, ayah {quran.lastRead.ayah}, on {formatDate(new Date(quran.lastRead.at), { weekday: "short", day: "numeric", month: "long", year: "numeric" })} at {formatTime(quran.lastRead.at)}.</p>
                 <div className="row-wrap" style={{ marginTop: 12 }}>
                   <Link href={`/quran/?surah=${quran.lastRead.surah}&ayah=${quran.lastRead.ayah}`} className="btn btn-primary btn-sm"><Icon name="book" size={15} /> Resume reading</Link>
                   <Link href="/quran/?surah=1" className="btn btn-secondary btn-sm">Open Al-Fatihah</Link>
@@ -460,7 +461,7 @@ export default function DashboardPage() {
                     <span className="routine-icon"><Icon name={item.type === "ayah" ? "book" : item.type === "hadith" ? "scroll" : item.type === "lesson" ? "lamp" : "bookmark"} /></span>
                     <span className="grow">
                       <strong style={{ display: "block", fontSize: "0.86rem", lineHeight: 1.35 }}>{item.title}</strong>
-                      <span className="tiny muted" style={{ display: "block", marginTop: 3 }}>{item.subtitle || item.type}</span>
+                      <span className="tiny muted" style={{ display: "block", marginTop: 3 }}>{item.subtitle ? `${item.subtitle} · ` : ""}Saved {formatDate(new Date(item.addedAt), { day: "numeric", month: "short", year: "numeric" })}</span>
                     </span>
                   </Link>
                 ))}

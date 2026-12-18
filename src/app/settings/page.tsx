@@ -7,20 +7,21 @@ import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toas
 import { APP_VERSION, CALC_METHODS } from "@/lib/constants";
 import { getHadithIndex, getQuranIndex } from "@/lib/data";
 import { useAsync } from "@/lib/hooks";
-import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, scheduleAllReminders, sendTestNotification } from "@/lib/notifications";
+import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, scheduleAllReminders, sendTestNotification } from "@/lib/notifications";
 import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
 import { isNativePlatform } from "@/lib/speech";
 import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
 import { pinHomeWidget, WIDGET_TEMPLATES } from "@/lib/widget";
 import { cn, downloadText, formatDate, timeAgo } from "@/lib/utils";
 
-type SectionId = "appearance" | "quran" | "prayers" | "adhkar" | "offline" | "data" | "about";
+type SectionId = "profile" | "appearance" | "quran" | "prayers" | "adhkar" | "offline" | "data" | "about";
 
 const SECTIONS: { id: SectionId; label: string; icon: IconName }[] = [
+  { id: "profile", label: "Your profile", icon: "user" },
   { id: "appearance", label: "Appearance", icon: "sun" },
   { id: "quran", label: "Quran reading", icon: "book" },
   { id: "prayers", label: "Prayer", icon: "prayer" },
-  { id: "adhkar", label: "Adhkar and alerts", icon: "bell" },
+  { id: "adhkar", label: "Notifications", icon: "bell" },
   { id: "offline", label: "Offline content", icon: "download" },
   { id: "data", label: "Your data", icon: "shield" },
   { id: "about", label: "About Deen", icon: "info" },
@@ -50,6 +51,19 @@ export default function SettingsPage() {
   const [widgetBusy, setWidgetBusy] = useState<"" | "auto" | "manual">("");
   const [nameInput, setNameInput] = useState("");
   const [offlineInfo, setOfflineInfo] = useState<OfflineInfo | null>(null);
+
+  const toggleReminder = async (key: "prayerReminders" | "adhkarReminders" | "calendarReminders", checked: boolean) => {
+    if (checked) {
+      const allowed = await requestNotificationPermission();
+      void notificationPermission().then(setPermission);
+      if (!allowed) {
+        toast.show(notificationsNative() ? "Allow notifications in your device settings to receive reminders." : "Notifications are blocked in this browser. Allow them in site settings to receive reminders.");
+        return;
+      }
+    }
+    updateSettings({ [key]: checked });
+    toast.show(checked ? "Reminder turned on." : "Reminder turned off.");
+  };
   const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
 
   useEffect(() => {
@@ -196,15 +210,38 @@ export default function SettingsPage() {
         </nav>
 
         <div className="stack" style={{ gap: 20 }}>
-          <Card id="settings-appearance" className="settings-section">
-            <SectionHead title="Appearance" description="Light, dark, or follow your device." />
+          <Card id="settings-profile" className="settings-section">
+            <SectionHead title="Your profile" description="Your name, your profile and the way you follow prayer. Stored only on this device." />
             <div className="setting-row">
-              <div className="meta"><strong>Your name</strong><small>Used in your reward messages. Stored only on this device.</small></div>
+              <div className="meta"><strong>Your name</strong><small>Used in reward messages and in notifications such as 'Your name, Dhuhr is coming'. Stored only on this device.</small></div>
               <div className="row-wrap" style={{ gap: 6, justifyContent: "flex-end" }}>
                 <input className="input" value={nameInput} onChange={(event) => setNameInput(event.target.value)} placeholder="Your name" maxLength={40} aria-label="Your name" style={{ width: 160, minHeight: 36, padding: "6px 10px", fontSize: "0.82rem" }} />
                 <Button variant="secondary" size="sm" icon="save" disabled={!nameInput.trim() || nameInput.trim() === (settings.name || "")} onClick={() => { updateSettings({ name: nameInput.trim().replace(/\s+/g, " ").slice(0, 40) }); toast.show("Your name is saved."); }}>Save</Button>
               </div>
             </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Profile</strong><small>Choosing Female adds a private Period tracker to your menu and dashboard links. You can change this any time.</small></div>
+              <Segmented value={settings.sex || "unset"} onChange={(value) => updateSettings({ sex: value === "unset" ? "" : (value as "male" | "female") })} label="Profile" options={[{ value: "unset", label: "Not set" }, { value: "male", label: "Male" }, { value: "female", label: "Female" }]} />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>Prayer school (madhab)</strong><small>Used for the Asr prayer time and to point you to the right study guide. Shafi, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time.</small></div>
+              <select className="select" style={{ width: 220 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label="Prayer school">
+                <option value="shafi">Shafi&apos;i</option>
+                <option value="hanafi">Hanafi</option>
+                <option value="maliki">Maliki</option>
+                <option value="hanbali">Hanbali</option>
+              </select>
+            </div>
+            {settings.sex === "female" ? (
+              <div className="row-wrap" style={{ marginTop: 12 }}>
+                <Link href="/period/" className="btn btn-primary btn-sm"><Icon name="heart" size={15} /> Open Period tracker</Link>
+                <span className="tiny muted">Log period days and see a simple private prediction.</span>
+              </div>
+            ) : null}
+          </Card>
+
+          <Card id="settings-appearance" className="settings-section">
+            <SectionHead title="Appearance" description="Light, dark, or follow your device." />
             <div className="setting-row">
               <div className="meta"><strong>Theme</strong><small>Your choice applies across the whole app and is remembered on this device.</small></div>
               <Segmented value={settings.theme} onChange={(value) => updateSettings({ theme: value })} label="Theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Device" }]} />
@@ -266,12 +303,17 @@ export default function SettingsPage() {
               </select>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Asr calculation (madhab)</strong><small>Shafi, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time.</small></div>
-              <Segmented value={settings.madhab} onChange={(value) => updateSettings({ madhab: value })} label="Asr calculation" options={[{ value: "shafi", label: "Shafi" }, { value: "hanafi", label: "Hanafi" }]} />
+              <div className="meta"><strong>Prayer school (madhab)</strong><small>Shafi, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time. You can also change this in Your profile.</small></div>
+              <select className="select" style={{ width: 220 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label="Prayer school">
+                <option value="shafi">Shafi&apos;i</option>
+                <option value="hanafi">Hanafi</option>
+                <option value="maliki">Maliki</option>
+                <option value="hanbali">Hanbali</option>
+              </select>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Prayer reminders</strong><small>{native ? "Scheduled on this device by the Android app, even when the app is closed." : "On the website, reminders appear while a Deen tab stays open. The Android app sends them when closed."}</small></div>
-              <Toggle checked={settings.prayerReminders} onChange={(checked) => updateSettings({ prayerReminders: checked })} label="Prayer reminders" />
+              <div className="meta"><strong>Prayer reminders</strong><small>{native ? "Scheduled on this device by the Android app, even when the app is closed. They appear in your phone notification bar." : "On the website, reminders appear while a Deen tab stays open. The Android app sends them when closed."}</small></div>
+              <Toggle checked={settings.prayerReminders} onChange={(checked) => void toggleReminder("prayerReminders", checked)} label="Prayer reminders" />
             </div>
             <div className="setting-row">
               <div className="meta"><strong>Remind me before prayer</strong><small>How early each reminder arrives.</small></div>
@@ -292,22 +334,73 @@ export default function SettingsPage() {
           </Card>
 
           <Card id="settings-adhkar" className="settings-section">
-            <SectionHead title="Adhkar and alerts" description="Gentle reminders for your morning and evening remembrance." />
+            <SectionHead title="Notifications" description="Choose what is sent, when it arrives and whether it uses your name. On Android, reminders arrive in your phone notification bar even when the app is closed." />
             <div className="setting-row">
-              <div className="meta"><strong>Morning and evening adhkar reminders</strong><small>Two short reminders each day at the times you choose.</small></div>
-              <Toggle checked={settings.adhkarReminders} onChange={(checked) => updateSettings({ adhkarReminders: checked })} label="Adhkar reminders" />
+              <div className="meta"><strong>Use my name in notifications</strong><small>{settings.name ? `Notifications start with "${settings.name}" so you know the reminder is for you.` : "Add your name in Your profile first. Until then notifications use a general greeting."}</small></div>
+              <Toggle checked={settings.notifyName} onChange={(checked) => updateSettings({ notifyName: checked })} label="Use my name in notifications" />
             </div>
-            <div className="grid grid-2" style={{ gap: 12, margin: "12px 0" }}>
-              <label className="field">
-                <span className="label">Morning reminder</span>
-                <input className="input" type="time" value={settings.morningTime} onChange={(event) => updateSettings({ morningTime: event.target.value })} />
-              </label>
-              <label className="field">
-                <span className="label">Evening reminder</span>
-                <input className="input" type="time" value={settings.eveningTime} onChange={(event) => updateSettings({ eveningTime: event.target.value })} />
-              </label>
+
+            <div className="notify-group">
+              <div className="notify-group-head"><Icon name="prayer" size={16} /><strong>Prayer reminders</strong></div>
+              <div className="setting-row">
+                <div className="meta"><strong>Remind me before each prayer</strong><small>{native ? "Sent by the Android app to your phone notification bar." : "Shown while a Deen tab stays open."}</small></div>
+                <Toggle checked={settings.prayerReminders} onChange={(checked) => void toggleReminder("prayerReminders", checked)} label="Prayer reminders" />
+              </div>
+              <div className="setting-row">
+                <div className="meta"><strong>How early</strong><small>How early the reminder arrives before the prayer time.</small></div>
+                <select className="select" style={{ width: 170 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
+                  {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
+                </select>
+              </div>
             </div>
-            <div className="row-wrap" style={{ marginTop: 6 }}>
+
+            <div className="notify-group">
+              <div className="notify-group-head"><Icon name="beads" size={16} /><strong>Adhkar reminders</strong></div>
+              <div className="setting-row">
+                <div className="meta"><strong>Morning and evening adhkar</strong><small>Two short reminders each day at the times you choose below.</small></div>
+                <Toggle checked={settings.adhkarReminders} onChange={(checked) => void toggleReminder("adhkarReminders", checked)} label="Adhkar reminders" />
+              </div>
+              <div className="grid grid-2" style={{ gap: 12, margin: "10px 0" }}>
+                <label className="field">
+                  <span className="label">Morning reminder time</span>
+                  <input className="input" type="time" value={settings.morningTime} onChange={(event) => updateSettings({ morningTime: event.target.value })} />
+                </label>
+                <label className="field">
+                  <span className="label">Evening reminder time</span>
+                  <input className="input" type="time" value={settings.eveningTime} onChange={(event) => updateSettings({ eveningTime: event.target.value })} />
+                </label>
+              </div>
+            </div>
+
+            <div className="notify-group">
+              <div className="notify-group-head"><Icon name="calendar" size={16} /><strong>Islamic calendar reminders</strong></div>
+              <div className="setting-row">
+                <div className="meta"><strong>Remind me the evening before</strong><small>For the blessed days you mark with the bell button on the Calendar page, such as Ramadan, Arafah and Ashura.</small></div>
+                <Toggle checked={settings.calendarReminders} onChange={(checked) => void toggleReminder("calendarReminders", checked)} label="Calendar reminders" />
+              </div>
+            </div>
+
+            <div className="notify-group">
+              <div className="notify-group-head"><Icon name="moon" size={16} /><strong>Quiet hours</strong></div>
+              <div className="setting-row">
+                <div className="meta"><strong>Pause adhkar and calendar reminders</strong><small>Prayer reminders still arrive so you do not miss a prayer.</small></div>
+                <Toggle checked={settings.quietHours} onChange={(checked) => updateSettings({ quietHours: checked })} label="Quiet hours" />
+              </div>
+              {settings.quietHours ? (
+                <div className="grid grid-2" style={{ gap: 12, margin: "10px 0" }}>
+                  <label className="field">
+                    <span className="label">Quiet hours start</span>
+                    <input className="input" type="time" value={settings.quietStart} onChange={(event) => updateSettings({ quietStart: event.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span className="label">Quiet hours end</span>
+                    <input className="input" type="time" value={settings.quietEnd} onChange={(event) => updateSettings({ quietEnd: event.target.value })} />
+                  </label>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="row-wrap" style={{ marginTop: 10 }}>
               <Button size="sm" icon="bell" loading={testing} onClick={() => void runTest()}>Send a test notification</Button>
               <span className="tiny muted">Permission: {permission === "granted" ? "allowed" : permission === "denied" ? "blocked in settings" : permission === "unsupported" ? "not supported here" : "not asked yet"}. {native ? "The app asks when you first enable a reminder." : "The website asks when you send a test or turn on a reminder."}</span>
             </div>

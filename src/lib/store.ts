@@ -6,7 +6,9 @@ import type {
   AppState,
   GeoLocation,
   LibraryFolder,
+  Madhab,
   MemPlan,
+  PeriodFlow,
   PrayerKey,
   PrayerStatus,
   QuizAttempt,
@@ -18,6 +20,7 @@ import { useEffect, useState } from "react";
 
 export const DEFAULT_SETTINGS: Settings = {
   name: "",
+  sex: "",
   theme: "light",
   translit: true,
   translation: true,
@@ -31,6 +34,11 @@ export const DEFAULT_SETTINGS: Settings = {
   adhkarReminders: false,
   morningTime: "06:30",
   eveningTime: "18:30",
+  calendarReminders: true,
+  notifyName: true,
+  quietHours: false,
+  quietStart: "22:00",
+  quietEnd: "06:00",
   dashboardWidgets: ["prayer", "routine", "activity", "calendar", "library", "continue", "learning"],
   hijriOffset: 0,
   reduceMotion: false,
@@ -48,6 +56,7 @@ export const INITIAL_STATE: AppState = {
   library: { saved: [], folders: [] },
   quizzes: { attempts: [] },
   calendar: { fastingLog: {}, reminders: [] },
+  period: { days: {}, cycleLength: 28, periodLength: 5 },
   hajj: { checklist: {} },
   cloud: {
     userId: null,
@@ -90,6 +99,8 @@ interface AppActions {
   recordQuizAttempt: (attempt: QuizAttempt) => void;
   toggleFast: (date: string) => void;
   toggleCalendarReminder: (eventId: string) => void;
+  setPeriodDay: (date: string, flow: PeriodFlow | null) => void;
+  updatePeriodSettings: (patch: Partial<{ cycleLength: number; periodLength: number }>) => void;
   toggleHajjCheck: (key: string) => void;
   setCloud: (patch: Partial<AppState["cloud"]>) => void;
   replaceSyncableData: (remote: Partial<SyncableData> & { updatedAt?: number }) => void;
@@ -401,6 +412,17 @@ export const useAppStore = create<AppStore>()(
           };
         }),
 
+      setPeriodDay: (date, flow) =>
+        set((state) => {
+          const days = { ...state.period.days };
+          if (flow) days[date] = flow;
+          else delete days[date];
+          return { period: { ...state.period, days }, updatedAt: touch() };
+        }),
+
+      updatePeriodSettings: (patch) =>
+        set((state) => ({ period: { ...state.period, ...patch }, updatedAt: touch() })),
+
       toggleHajjCheck: (key) =>
         set((state) => {
           const next = { ...state.hajj.checklist };
@@ -422,6 +444,7 @@ export const useAppStore = create<AppStore>()(
           library: { ...INITIAL_STATE.library, ...(remote.library || {}) },
           quizzes: { ...INITIAL_STATE.quizzes, ...(remote.quizzes || {}) },
           calendar: { ...INITIAL_STATE.calendar, ...(remote.calendar || {}) },
+          period: { ...INITIAL_STATE.period, ...(remote.period || {}) },
           hajj: { ...INITIAL_STATE.hajj, ...(remote.hajj || {}) },
           onboarded: remote.onboarded ?? state.onboarded,
           updatedAt: remote.updatedAt || touch(),
@@ -437,35 +460,31 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: "deen-state-v1",
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       migrate: (persisted: unknown, version: number) => {
         const state = (persisted || {}) as Partial<AppStore>;
-        if (version < 3 && state.settings) {
-          return {
-            ...state,
-            settings: {
-              ...state.settings,
-              name: typeof state.settings.name === "string" ? state.settings.name : "",
-              dashboardWidgets: Array.isArray(state.settings.dashboardWidgets)
-                ? state.settings.dashboardWidgets.filter((id) => id !== "slideshow")
-                : DEFAULT_SETTINGS.dashboardWidgets,
-              widgetTemplate: "emerald",
-            },
-          };
+        if (!state.settings) return state as AppStore;
+        const settings = { ...DEFAULT_SETTINGS, ...state.settings };
+        if (version < 3) {
+          settings.name = typeof state.settings.name === "string" ? state.settings.name : "";
+          settings.dashboardWidgets = Array.isArray(state.settings.dashboardWidgets)
+            ? state.settings.dashboardWidgets.filter((id) => id !== "slideshow")
+            : DEFAULT_SETTINGS.dashboardWidgets;
+          settings.widgetTemplate = "emerald";
         }
-        if (version < 4 && state.settings) {
-          return {
-            ...state,
-            settings: {
-              ...DEFAULT_SETTINGS,
-              ...state.settings,
-              widgetTemplate: typeof state.settings.widgetTemplate === "string" ? state.settings.widgetTemplate : "emerald",
-            },
-          };
+        if (version < 4) {
+          settings.widgetTemplate = typeof state.settings.widgetTemplate === "string" ? state.settings.widgetTemplate : "emerald";
         }
-        return state as AppStore;
+        const madhabs: Madhab[] = ["shafi", "hanafi", "maliki", "hanbali"];
+        if (!madhabs.includes(settings.madhab as Madhab)) settings.madhab = "shafi";
+        if (settings.sex !== "male" && settings.sex !== "female") settings.sex = "";
+        return {
+          ...state,
+          settings,
+          period: { ...INITIAL_STATE.period, ...(state.period || {}) },
+        } as AppStore;
       },
     },
   ),
@@ -483,6 +502,7 @@ export function getSyncableData(): SyncableData {
     library: state.library,
     quizzes: state.quizzes,
     calendar: state.calendar,
+    period: state.period,
     hajj: state.hajj,
     onboarded: state.onboarded,
   };

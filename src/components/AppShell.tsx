@@ -39,6 +39,7 @@ const NAV: NavItem[] = [
   { href: "/memorize/", label: "Memorization", icon: "memorize", feature: "memorize", group: "Learn" },
   { href: "/calendar/", label: "Islamic Calendar", icon: "calendar", feature: "calendar", group: "Learn" },
   { href: "/hajj/", label: "Hajj and Umrah", icon: "kaaba", feature: "hajj", group: "Learn" },
+  { href: "/period/", label: "Period tracker", icon: "heart", feature: "period", group: "Personal" },
   { href: "/library/", label: "Personal Library", icon: "bookmark", feature: "library", group: "Personal" },
   { href: "/quizzes/", label: "Quizzes", icon: "quiz", feature: "quizzes", group: "Personal" },
   { href: "/search/", label: "Search", icon: "search", group: "Personal" },
@@ -75,7 +76,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const brandName = config.design.brandName || "Deen";
   const brandTagline = config.design.brandTagline || "Worship, with meaning";
-  const visibleNav = useMemo(() => NAV.filter((item) => !item.feature || config.features[item.feature] !== false), [config.features]);
+  const visibleNav = useMemo(
+    () =>
+      NAV.filter((item) => {
+        if (item.feature === "period") return settings.sex === "female";
+        return !item.feature || config.features[item.feature] !== false;
+      }),
+    [config.features, settings.sex],
+  );
   const hijri = useMemo(() => getHijriParts(new Date(), settings.hijriOffset), [settings.hijriOffset, mounted]);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, type CalculationParameters } from "adhan";
-import type { GeoLocation, PrayerKey } from "./types";
+import type { GeoLocation, Madhab as MadhabName, PrayerKey } from "./types";
 import { CITIES, type CityOption } from "./cities";
 import { localDateKey } from "./utils";
 
@@ -98,7 +98,7 @@ export function zonedWallTimeToInstant(dateKey: string, hour: number, minute: nu
   return new Date(instant);
 }
 
-export function getCalculationParams(method: string, madhab: "shafi" | "hanafi"): CalculationParameters {
+export function getCalculationParams(method: string, madhab: MadhabName): CalculationParameters {
   const methods = CalculationMethod as unknown as Record<string, (() => CalculationParameters) | undefined>;
   const params = methods[method]?.() || CalculationMethod.MuslimWorldLeague();
   params.madhab = madhab === "hanafi" ? Madhab.Hanafi : Madhab.Shafi;
@@ -116,7 +116,7 @@ export interface PrayerDay {
   isha: Date;
 }
 
-export function getPrayerDay(location: GeoLocation, dateKey: string, method: string, madhab: "shafi" | "hanafi"): PrayerDay {
+export function getPrayerDay(location: GeoLocation, dateKey: string, method: string, madhab: MadhabName): PrayerDay {
   const timeZone = locationTimeZone(location);
   const [y, m, d] = dateKey.split("-").map(Number);
   // Noon on the requested calendar date. Adhan returns the correct UTC instants for the coordinates.
@@ -153,7 +153,7 @@ const NEXT_LABELS: Record<PrayerKey | "sunrise", string> = {
   isha: "Isha",
 };
 
-export function getNextPrayer(location: GeoLocation, now: Date, method: string, madhab: "shafi" | "hanafi"): NextPrayer {
+export function getNextPrayer(location: GeoLocation, now: Date, method: string, madhab: MadhabName): NextPrayer {
   const timeZone = locationTimeZone(location);
   const todayKey = dateKeyInTimeZone(now, timeZone);
   const today = getPrayerDay(location, todayKey, method, madhab);
@@ -186,7 +186,7 @@ export function getNextPrayer(location: GeoLocation, now: Date, method: string, 
   };
 }
 
-export function getCurrentPrayerWindow(location: GeoLocation, now: Date, method: string, madhab: "shafi" | "hanafi"): PrayerKey | null {
+export function getCurrentPrayerWindow(location: GeoLocation, now: Date, method: string, madhab: MadhabName): PrayerKey | null {
   const timeZone = locationTimeZone(location);
   const today = getPrayerDay(location, dateKeyInTimeZone(now, timeZone), method, madhab);
   const t = now.getTime();

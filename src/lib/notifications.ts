@@ -2,7 +2,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import type { AppState } from "./types";
+import type { AppState, Settings } from "./types";
 import { PRAYER_ORDER, dateKeyInTimeZone, formatPrayerDateTime, getPrayerDay, locationTimeZone, shiftDateKey, zonedWallTimeToInstant } from "./prayer";
 import { getIslamicEvents } from "./calendar";
 import { formatDate, localDateKey, parseDateKey } from "./utils";
@@ -10,6 +10,38 @@ import { formatDate, localDateKey, parseDateKey } from "./utils";
 const GROUP_PRAYER = "prayer";
 const GROUP_ADHKAR = "adhkar";
 const GROUP_FAST = "fasting";
+
+export function notificationPrefix(settings: Pick<Settings, "name" | "notifyName">): string {
+  const name = settings.name.trim();
+  return settings.notifyName && name ? `${name}, ` : "";
+}
+
+function minutesInZone(date: Date, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+    const hour = Number(parts.find((part) => part.type === "hour")?.value || 0);
+    const minute = Number(parts.find((part) => part.type === "minute")?.value || 0);
+    return hour * 60 + minute;
+  } catch {
+    return date.getHours() * 60 + date.getMinutes();
+  }
+}
+
+function parseClock(value: string, fallback: number): number {
+  const [hour, minute] = value.split(":").map(Number);
+  if (Number.isNaN(hour) || Number.isNaN(minute)) return fallback;
+  return Math.max(0, Math.min(1439, hour * 60 + minute));
+}
+
+export function isQuietTime(settings: Pick<Settings, "quietHours" | "quietStart" | "quietEnd">, date: Date, timeZone: string): boolean {
+  if (!settings.quietHours) return false;
+  const start = parseClock(settings.quietStart || "22:00", 22 * 60);
+  const end = parseClock(settings.quietEnd || "06:00", 6 * 60);
+  if (start === end) return false;
+  const current = minutesInZone(date, timeZone);
+  if (start < end) return current >= start && current < end;
+  return current >= start || current < end;
+}
 
 export function notificationsNative(): boolean {
   try {
@@ -115,7 +147,8 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
     };
   }
   const { settings } = state;
-  const wantsAny = settings.prayerReminders || settings.adhkarReminders || state.calendar.reminders.length > 0;
+  const prefix = notificationPrefix(settings);
+  const wantsAny = settings.prayerReminders || settings.adhkarReminders || (settings.calendarReminders && state.calendar.reminders.length > 0);
   if (!wantsAny) {
     await cancelAppNotifications();
     return { ok: true, scheduled: 0, message: "Reminders are off." };
@@ -141,7 +174,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
         const name = key.charAt(0).toUpperCase() + key.slice(1);
         notifications.push({
           id: 710000000 + day * 10 + index,
-          title: `${name} is coming`,
+          title: `${prefix}${name} is coming`,
           body:
             settings.preMinutes > 0
               ? `${name} enters at ${formatPrayerDateTime(times[key], tz)}. That is in ${settings.preMinutes} minutes.`
@@ -166,9 +199,10 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
         if (Number.isNaN(hour) || Number.isNaN(minute)) return;
         const at = zonedWallTimeToInstant(dateKey, hour, minute, tz);
         if (at.getTime() <= now.getTime() + 15000) return;
+        if (isQuietTime(settings, at, tz)) return;
         notifications.push({
           id: 720000000 + day * 10 + item.id,
-          title: item.title,
+          title: `${prefix}${item.title}`,
           body: item.body,
           schedule: { at, allowWhileIdle: true },
           channelId: "adhkar",
@@ -178,7 +212,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
     }
   }
 
-  if (state.calendar.reminders.length > 0) {
+  if (settings.calendarReminders && state.calendar.reminders.length > 0) {
     const events = getIslamicEvents(settings.hijriOffset, localDateKey(now)).filter((event) => state.calendar.reminders.includes(event.id));
     let index = 0;
     for (const event of events) {
@@ -186,9 +220,10 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
       dayBefore.setDate(dayBefore.getDate() - 1);
       const at = new Date(dayBefore.getFullYear(), dayBefore.getMonth(), dayBefore.getDate(), 20, 0, 0);
       if (at.getTime() <= now.getTime()) continue;
+      if (isQuietTime(settings, at, tz)) continue;
       notifications.push({
         id: 730000000 + index,
-        title: event.isFasting ? `Fast tomorrow: ${event.title}` : `Tomorrow: ${event.title}`,
+        title: `${prefix}${event.isFasting ? `Fast tomorrow: ${event.title}` : `Tomorrow: ${event.title}`}`,
         body: event.isFasting
           ? `${event.title} is on ${formatDate(event.startDate)}. Remember the intention to fast.`
           : `${event.title} begins on ${formatDate(event.startDate)}.`,
@@ -215,9 +250,11 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
   }
 }
 
-export async function sendTestNotification(): Promise<{ ok: boolean; message: string }> {
+export async function sendTestNotification(settings?: Pick<Settings, "name" | "notifyName">): Promise<{ ok: boolean; message: string }> {
   const allowed = await requestNotificationPermission();
   if (!allowed) return { ok: false, message: "Notification permission was not granted." };
+  const activeSettings = settings || (await import("./store")).useAppStore.getState().settings;
+  const prefix = notificationPrefix(activeSettings);
   if (notificationsNative()) {
     await ensureChannels();
     try {
@@ -225,7 +262,7 @@ export async function sendTestNotification(): Promise<{ ok: boolean; message: st
         notifications: [
           {
             id: 799999999,
-            title: "Deen reminders are working",
+            title: `${prefix}Deen reminders are working`,
             body: "This is a test notification. Your prayer and adhkar reminders will look like this.",
             schedule: { at: new Date(Date.now() + 4000), allowWhileIdle: true },
             channelId: "prayers",
@@ -239,7 +276,7 @@ export async function sendTestNotification(): Promise<{ ok: boolean; message: st
     }
   }
   try {
-    new Notification("Deen reminders are working", {
+    new Notification(`${prefix}Deen reminders are working`, {
       body: "This is a test notification. On the website, reminders show while this tab stays open.",
       icon: "/icons/icon-192.png",
     });

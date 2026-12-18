@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Tooltip, useToast } from "@/components/ui";
 import { HIJRI_MONTHS, buildHijriMonth, daysUntil, eventLength, getHijriParts, getIslamicEvents, type IslamicEvent } from "@/lib/calendar";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
+import { requestNotificationPermission } from "@/lib/notifications";
 import { useReward } from "@/lib/rewards";
 import { cn, formatDate, formatLongDate, localDateKey, parseDateKey } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export default function CalendarPage() {
   const toast = useToast();
   const { celebrate } = useReward();
   const offset = useAppStore((state) => state.settings.hijriOffset);
+  const calendarReminders = useAppStore((state) => state.settings.calendarReminders);
   const fastingLog = useAppStore((state) => state.calendar.fastingLog);
   const reminders = useAppStore((state) => state.calendar.reminders);
   const toggleFast = useAppStore((state) => state.toggleFast);
@@ -69,6 +71,24 @@ export default function CalendarPage() {
   const selectedHijri = useMemo(() => getHijriParts(selectedDate, offset), [selectedDate, offset]);
   const selectedEvents = useMemo(() => events.filter((event) => selectedDate >= event.startDate && selectedDate <= (event.endDate || event.startDate)), [events, selectedDate]);
   const selectedFasted = Boolean(fastingLog[selectedDate]);
+
+  const setEventReminder = (event: IslamicEvent) => {
+    const has = reminders.includes(event.id);
+    if (has) {
+      toggleCalendarReminder(event.id);
+      toast.show("Reminder removed.");
+      return;
+    }
+    void requestNotificationPermission().then((allowed) => {
+      if (!allowed) {
+        toast.show("Allow notifications in your device or browser settings to get calendar reminders.");
+        return;
+      }
+      toggleCalendarReminder(event.id);
+      if (!calendarReminders) updateSettings({ calendarReminders: true });
+      toast.show("Reminder set for the evening before.");
+    });
+  };
 
   const moveMonth = (delta: number) => {
     setView((current) => {
@@ -183,9 +203,9 @@ export default function CalendarPage() {
                       <div className="event-date"><strong>{parseDateKey(event.startDate).getDate()}</strong><span>{parseDateKey(event.startDate).toLocaleDateString("en-GB", { month: "short" })}</span></div>
                       <div className="grow">
                         <strong style={{ fontSize: "0.9rem" }}>{event.title} {event.arabic ? <span className="arabic-ui" style={{ fontWeight: 500, color: "var(--muted)", fontSize: "0.86rem" }}>{event.arabic}</span> : null}</strong>
-                        <p className="tiny muted">{event.hijriLabel} · {until === 0 ? "Today" : until === 1 ? "Tomorrow" : `In ${until} days`}{eventLength(event) > 1 ? ` · ${eventLength(event)} days` : ""}</p>
+                        <p className="tiny muted">{formatDate(parseDateKey(event.startDate), { weekday: "short", day: "numeric", month: "long", year: "numeric" })} · {event.hijriLabel} · {until === 0 ? "Today" : until === 1 ? "Tomorrow" : `In ${until} days`}{eventLength(event) > 1 ? ` · ${eventLength(event)} days` : ""}</p>
                       </div>
-                      <Button variant="ghost" size="icon-sm" aria-label={reminders.includes(event.id) ? `Remove reminder for ${event.title}` : `Remind me about ${event.title}`} onClick={() => { toggleCalendarReminder(event.id); toast.show(reminders.includes(event.id) ? "Reminder removed." : "Reminder set for the evening before."); }}>
+                      <Button variant="ghost" size="icon-sm" aria-label={reminders.includes(event.id) ? `Remove reminder for ${event.title}` : `Remind me about ${event.title}`} onClick={() => setEventReminder(event)}>
                         <Icon name={reminders.includes(event.id) ? "bell" : "calendar"} size={16} style={reminders.includes(event.id) ? { color: "var(--gold-strong)" } : undefined} />
                       </Button>
                     </div>
@@ -244,9 +264,12 @@ export default function CalendarPage() {
           </Card>
 
           <Card>
-            <SectionHead title="Reminders" description={`${reminders.length} calendar ${reminders.length === 1 ? "reminder" : "reminders"} set.`} />
-            <p className="small muted">Calendar reminders arrive on the evening before the event in the Android app. On the website they appear while a Deen tab is open. Prayer and adhkar reminders are managed on the Salah page.</p>
-            <Link href="/salah/" className="btn btn-secondary btn-sm" style={{ marginTop: 10 }}><Icon name="bell" size={15} /> Open reminder settings</Link>
+            <SectionHead title="Reminders" description={`${reminders.length} calendar ${reminders.length === 1 ? "reminder" : "reminders"} set. ${calendarReminders ? "Calendar reminders are on." : "Calendar reminders are paused in Notifications settings."}`} />
+            <p className="small muted">Calendar reminders arrive on the evening before the event in the Android app and in your phone notification bar. On the website they appear while a Deen tab is open. The bell adds a reminder and turns calendar reminders on. Manage your name, quiet hours and every reminder in Settings.</p>
+            <div className="row-wrap" style={{ marginTop: 10 }}>
+              <Link href="/settings/#settings-adhkar" className="btn btn-secondary btn-sm"><Icon name="bell" size={15} /> Notification settings</Link>
+              <Link href="/salah/" className="btn btn-secondary btn-sm"><Icon name="prayer" size={15} /> Salah and prayer guides</Link>
+            </div>
           </Card>
         </div>
       </div>
@@ -270,7 +293,7 @@ export default function CalendarPage() {
                       </div>
                       {event.canRemind ? (
                         <Tooltip label={hasReminder ? "Remove reminder" : "Remind me the evening before"}>
-                          <Button variant={hasReminder ? "primary" : "secondary"} size="sm" icon={hasReminder ? "bell" : "bell"} onClick={() => { toggleCalendarReminder(event.id); toast.show(hasReminder ? "Reminder removed." : "Reminder set for the evening before."); }} aria-pressed={hasReminder}>{hasReminder ? "Reminder on" : "Remind me"}</Button>
+                          <Button variant={hasReminder ? "primary" : "secondary"} size="sm" icon="bell" onClick={() => setEventReminder(event)} aria-pressed={hasReminder}>{hasReminder ? "Reminder on" : "Remind me"}</Button>
                         </Tooltip>
                       ) : null}
                     </div>

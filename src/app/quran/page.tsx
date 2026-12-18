@@ -28,27 +28,26 @@ function toArabicNumber(value: number): string {
   return value.toLocaleString("ar-EG");
 }
 
-function WordText({ words, fallback, onWord }: { words?: QuranWord[]; fallback: string; onWord: (word: QuranWord, position: number) => void }) {
-  if (!words || !words.length) return <>{fallback}</>;
+function WordList({ words, onWord }: { words?: QuranWord[]; onWord: (word: QuranWord, position: number) => void }) {
+  if (!words || !words.length) return <p className="tiny muted">Word by word meanings are not available for this ayah.</p>;
   return (
-    <>
+    <div className="word-chips">
       {words.map((word, index) => (
-        <span key={index}>
-          {index > 0 ? " " : ""}
-          <button
-            type="button"
-            className="q-word"
-            title={word[2] ? `${word[1]}${word[1] ? " · " : ""}${word[2]}` : word[0]}
-            onClick={(event) => {
-              event.stopPropagation();
-              onWord(word, index);
-            }}
-          >
-            {word[0]}
-          </button>
-        </span>
+        <button
+          key={index}
+          type="button"
+          className="word-chip"
+          title={word[2] ? `${word[1]}${word[1] ? " · " : ""}${word[2]}` : word[0]}
+          onClick={(event) => {
+            event.stopPropagation();
+            onWord(word, index);
+          }}
+        >
+          <span className="word-chip-ar" lang="ar" dir="rtl">{word[0]}</span>
+          <span className="word-chip-en">{word[2] || word[1]}</span>
+        </button>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -147,7 +146,7 @@ function MushafView({
       <div className="card-soft mushaf-intro">
         <div>
           <strong>The full mushaf</strong>
-          <p className="tiny muted">Read every surah in order. Tap any Arabic word to see its meaning and save it. Tap a surah or an ayah to open audio and tafsir.</p>
+          <p className="tiny muted">Read every surah in order in the Uthmani script. Open Word by word under an ayah to see word meanings and save a word. Tap a surah or an ayah to open audio and tafsir.</p>
         </div>
         <Badge tone="green" icon="book">{`Surahs 1 to ${Math.min(visibleCount, total)} of ${total}`}</Badge>
       </div>
@@ -227,11 +226,17 @@ function MushafView({
                       </div>
                     </div>
                     <div className="ayah-ar" lang="ar" dir="rtl">
-                      <WordText words={verseWords} fallback={verse.ar} onWord={(word, position) => onWord(surah, verse, word, position, words?.edition || "Quran.com word by word")} />
+                      {verse.ar}
                       <span className="mushaf-ayah-num">{toArabicNumber(verse.n)}</span>
                     </div>
                     {settings.translit && verse.translit ? <p className="ayah-translit" lang="en">{verse.translit}</p> : null}
                     {settings.translation ? <p className="ayah-en">{cleanTranslation(verse.en)}</p> : null}
+                    {verseWords && verseWords.length ? (
+                      <details className="ayah-notes">
+                        <summary>Word by word</summary>
+                        <WordList words={verseWords} onWord={(word, position) => onWord(surah, verse, word, position, words?.edition || "Quran.com word by word")} />
+                      </details>
+                    ) : null}
                   </div>
                 );
               })}
@@ -339,8 +344,11 @@ function QuranReader() {
     audioRef.current = audio;
     const onEnded = () => endedRef.current();
     const onError = () => {
+      // Ignore the error that is fired when the source is cleared on purpose.
+      if (!audio.getAttribute("src")) return;
+      if (audio.error && audio.error.code === 1) return;
       const current = playerRef.current;
-      if (current) setPlayer({ global: current.global, status: "error" });
+      if (current && current.status === "loading") setPlayer({ global: current.global, status: "error" });
     };
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
@@ -609,7 +617,7 @@ function QuranReader() {
                 </div>
               </div>
 
-              <p className="tiny muted" style={{ marginTop: 8 }}>Tap any Arabic word to see its meaning and save it.</p>
+              <p className="tiny muted" style={{ marginTop: 8 }}>The Arabic text is shown exactly as received from the QPC Hafs Mushaf. Open Word by word under an ayah to see each word's meaning and save it.</p>
 
               {!showTranslit && !settings.translation ? (
                 <div className="notice" style={{ marginTop: 12 }}><Icon name="info" /><span>Arabic only is on. Turn on Transliteration or Meaning above whenever you want help with the words.</span></div>
@@ -636,11 +644,13 @@ function QuranReader() {
                         <span className="tiny muted">Ayah {verse.n} of {surah.total}</span>
                         {isRead ? <Badge tone="green" icon="check">Read</Badge> : null}
                       </div>
-                      <div className="ayah-ar" lang="ar" dir="rtl">
-                        <WordText words={wordsState.data?.verses[String(verse.n)]} fallback={verse.ar} onWord={(word, position) => openWord(surah, verse, word, position, wordsState.data?.edition || "Quran.com word by word")} />
-                      </div>
+                      <div className="ayah-ar" lang="ar" dir="rtl">{verse.ar}</div>
                       {showTranslit ? <p className="ayah-translit" lang="en">{verse.translit || "Transliteration is not available for this ayah."}</p> : null}
                       {settings.translation ? <p className="ayah-en">{cleanTranslation(verse.en)}</p> : null}
+                      <details className="ayah-notes">
+                        <summary>Word by word</summary>
+                        <WordList words={wordsState.data?.verses[String(verse.n)]} onWord={(word, position) => openWord(surah, verse, word, position, wordsState.data?.edition || "Quran.com word by word")} />
+                      </details>
                       {settings.translation && verse.footnotes ? (
                         <details className="ayah-notes">
                           <summary>Translation notes</summary>
@@ -706,7 +716,7 @@ function QuranReader() {
               {player ? (
                 <div className="player-bar" role="region" aria-label="Quran audio player">
                   <Tooltip label={player.status === "playing" ? "Pause recitation" : "Resume recitation"}>
-                    <Button variant="primary" size="icon" className="btn-circle" aria-label={player.status === "playing" ? "Pause" : "Play"} loading={player.status === "loading"} onClick={() => { if (player.status === "playing") { audioRef.current?.pause(); setPlayer({ ...player, status: "paused" }); } else if (player.status === "paused") { void audioRef.current?.play().then(() => setPlayer({ ...player, status: "playing" })).catch(() => setPlayer({ ...player, status: "error" })); } else { void startAyah(player.global); } }}>
+                    <Button variant="primary" size="icon" className="btn-circle" aria-label={player.status === "playing" ? "Pause" : "Play"} onClick={() => { if (player.status === "playing") { audioRef.current?.pause(); setPlayer({ ...player, status: "paused" }); } else if (player.status === "paused") { void audioRef.current?.play().then(() => setPlayer({ ...player, status: "playing" })).catch(() => setPlayer({ ...player, status: "error" })); } else if (player.status !== "loading") { void startAyah(player.global); } }}>
                       <Icon name={player.status === "playing" ? "pause" : "play"} size={16} />
                     </Button>
                   </Tooltip>

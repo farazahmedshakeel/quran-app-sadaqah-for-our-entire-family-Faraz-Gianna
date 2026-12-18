@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { QiblaCompass } from "@/components/QiblaCompass";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
+import { PrayerGuide } from "@/components/PrayerGuide";
 import { CALC_METHODS, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, type CityOption } from "@/lib/constants";
 import { useNow } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
@@ -84,6 +85,7 @@ export default function SalahPage() {
   const [exactAlarm, setExactAlarm] = useState("unsupported");
   const [cityQuery, setCityQuery] = useState("");
   const [statusModal, setStatusModal] = useState<{ key: PrayerKey; name: string } | null>(null);
+  const [pageTab, setPageTab] = useState<"times" | "guide">("times");
   const [heading, setHeading] = useState<number | null>(null);
   const [compassState, setCompassState] = useState<"idle" | "active" | "unsupported" | "denied">("idle");
   const compassHandler = useRef<((event: Event) => void) | null>(null);
@@ -307,11 +309,18 @@ export default function SalahPage() {
       <PageHeader
         eyebrow="Salah and worship"
         icon="prayer"
-        title="Prayer times, qibla and reminders"
-        description="Accurate prayer times for your city, the direction of the qibla, a gentle reminder before each prayer and a private log of the prayers you have prayed."
+        title="Prayer times, qibla and how to pray"
+        description="Prayer times for your city, the direction of the qibla, quiet reminders, your prayer log and verified guides for Fard, Sunnah, Witr, Tahajjud, Taraweeh, Istikhara and Nafl prayers."
       />
 
-      {!hydrated ? (
+      <div className="segmented" role="tablist" aria-label="Salah sections" style={{ marginBottom: 18 }}>
+        <button type="button" role="tab" aria-selected={pageTab === "times"} className={pageTab === "times" ? "active" : ""} onClick={() => setPageTab("times")}>Prayer times and qibla</button>
+        <button type="button" role="tab" aria-selected={pageTab === "guide"} className={pageTab === "guide" ? "active" : ""} onClick={() => setPageTab("guide")}>How to pray</button>
+      </div>
+
+      {pageTab === "guide" ? (
+        <PrayerGuide />
+      ) : !hydrated ? (
         <div className="grid">
           <Skeleton className="col-7 skeleton-card" style={{ height: 430 }} />
           <div className="col-5 stack">
@@ -385,7 +394,7 @@ export default function SalahPage() {
               )}
 
               <p className="tiny muted" style={{ marginTop: 14 }}>
-                Times are calculated for {location?.label || "your location"} using the {CALC_METHODS.find((item) => item.id === settings.method)?.name || "selected"} method and the {settings.madhab === "hanafi" ? "Hanafi" : "Shafi"} Asr calculation. Local mosques may follow a slightly different timetable, so follow your mosque when it differs.
+                Times are calculated for {location?.label || "your location"} using the {CALC_METHODS.find((item) => item.id === settings.method)?.name || "selected"} method and the {settings.madhab === "hanafi" ? "Hanafi" : settings.madhab === "maliki" ? "Maliki" : settings.madhab === "hanbali" ? "Hanbali" : "Shafi'i"} Asr calculation. Local mosques may follow a slightly different timetable, so follow your mosque when it differs.
               </p>
             </Card>
 
@@ -549,8 +558,13 @@ export default function SalahPage() {
                 </select>
               </div>
               <div className="setting-row">
-                <div className="meta"><strong>Asr calculation</strong><small>Shafi and Hanafi differ on the start of Asr.</small></div>
-                <Segmented value={settings.madhab} onChange={(value) => updateSettings({ madhab: value })} label="Asr calculation" options={[{ value: "shafi", label: "Shafi" }, { value: "hanafi", label: "Hanafi" }]} />
+                <div className="meta"><strong>Asr calculation (madhab)</strong><small>Shafi&apos;i, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time. Local mosques follow their own timetable.</small></div>
+                <select className="select" style={{ width: 190 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label="Asr calculation">
+                  <option value="shafi">Shafi&apos;i</option>
+                  <option value="hanafi">Hanafi</option>
+                  <option value="maliki">Maliki</option>
+                  <option value="hanbali">Hanbali</option>
+                </select>
               </div>
               <div className="row-wrap" style={{ marginTop: 10 }}>
                 <Button size="sm" icon="bell" onClick={() => void runTest()} loading={testing}>Send a test notification</Button>

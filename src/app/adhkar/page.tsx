@@ -68,12 +68,18 @@ function AdhkarReader() {
   const [category, setCategory] = useState(paramCategory || "morning");
   const [query, setQuery] = useState("");
   const [playingIndex, setPlayingIndex] = useState(-1);
+  const [loadingIndex, setLoadingIndex] = useState(-1);
+  const [playMode, setPlayMode] = useState<"single" | "queue">("single");
   const playerRef = useRef<SpeechPlayer | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const queueRef = useRef<number[]>([]);
   const queuePosRef = useRef(0);
   const speechFallbackRef = useRef(false);
   const nextRef = useRef<() => void>(() => undefined);
+  const stopRef = useRef<() => void>(() => undefined);
+  const playTokenRef = useRef(0);
+  const trackIdRef = useRef(0);
+  const handledTrackRef = useRef(-1);
   const toastRef = useRef(toast.show);
   toastRef.current = toast.show;
 
@@ -91,9 +97,10 @@ function AdhkarReader() {
           }
         },
         onError: (message) => {
+          if (!speechFallbackRef.current) return;
           speechFallbackRef.current = false;
           toastRef.current(message);
-          nextRef.current();
+          stopRef.current();
         },
       },
       { lang: "ar-SA", rate: 0.78 },
@@ -109,10 +116,21 @@ function AdhkarReader() {
     const audio = new Audio();
     audio.preload = "auto";
     audioRef.current = audio;
-    const onEnded = () => nextRef.current();
-    const onError = () => {
-      toastRef.current("Audio did not load. Check your connection and try again.");
+    const onEnded = () => {
+      if (speechFallbackRef.current) return;
       nextRef.current();
+    };
+    const onError = () => {
+      // Clearing src or stopping on purpose also fires error. Ignore those events
+      // so a stopped entry never jumps to the next one.
+      const element = audioRef.current;
+      if (element !== audio || !audio.getAttribute("src")) return;
+      if (audio.error && audio.error.code === 1) return;
+      const track = trackIdRef.current;
+      if (handledTrackRef.current === track) return;
+      handledTrackRef.current = track;
+      toastRef.current("The recitation did not load. Tap the entry again to retry.");
+      stopRef.current();
     };
     audio.addEventListener("ended", onEnded);
     audio.addEventListener("error", onError);
@@ -120,7 +138,7 @@ function AdhkarReader() {
       audio.pause();
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
-      audio.src = "";
+      audio.removeAttribute("src");
       audioRef.current = null;
     };
   }, []);
@@ -143,17 +161,26 @@ function AdhkarReader() {
   }, [data, query, activeId]);
 
   const stopAll = () => {
+    playTokenRef.current += 1;
+    trackIdRef.current += 1;
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
       audio.removeAttribute("src");
+      try {
+        audio.load();
+      } catch {
+        /* the element may already be reset */
+      }
     }
     speechFallbackRef.current = false;
     playerRef.current?.stop();
     queueRef.current = [];
     queuePosRef.current = 0;
+    setLoadingIndex(-1);
     setPlayingIndex(-1);
   };
+  stopRef.current = stopAll;
 
   const playAt = (index: number) => {
     const item = visibleItems[index];
@@ -163,15 +190,29 @@ function AdhkarReader() {
     }
     const audio = audioRef.current;
     const entry = audioState.data?.items[item.id];
+    const token = ++playTokenRef.current;
+    const track = ++trackIdRef.current;
     setPlayingIndex(index);
+    setLoadingIndex(index);
     if (entry && audio) {
-      playerRef.current?.stop();
       speechFallbackRef.current = false;
+      playerRef.current?.stop();
+      audio.pause();
       audio.src = entry.url;
-      void audio.play().catch(() => {
-        toastRef.current("Audio did not load. Check your connection and try again.");
-        stopAll();
-      });
+      void audio
+        .play()
+        .then(() => {
+          if (token !== playTokenRef.current) return;
+          setLoadingIndex(-1);
+        })
+        .catch((error: unknown) => {
+          if (token !== playTokenRef.current) return;
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          if (handledTrackRef.current === track) return;
+          handledTrackRef.current = track;
+          toastRef.current("The recitation did not load. Tap the entry again to retry.");
+          stopAll();
+        });
       return;
     }
     if (audio) {
@@ -181,10 +222,14 @@ function AdhkarReader() {
     const player = playerRef.current;
     if (!player) {
       setPlayingIndex(-1);
+      setLoadingIndex(-1);
       return;
     }
     speechFallbackRef.current = true;
-    void player.playQueue([item.arabic || item.transliteration || item.translation], 0);
+    void player.playQueue([item.arabic || item.transliteration || item.translation], 0).then(() => {
+      if (token !== playTokenRef.current) return;
+      setLoadingIndex(-1);
+    });
   };
 
   const nextInQueue = () => {
@@ -199,21 +244,26 @@ function AdhkarReader() {
   };
   nextRef.current = nextInQueue;
 
-  const startQueue = (startIndex = 0) => {
+  const startQueue = (startIndex = 0, single = false) => {
     if (!visibleItems.length) return;
-    if (playingIndex === startIndex) {
+    const first = startIndex;
+    if (playingIndex === first && loadingIndex < 0 && queueRef.current.length === (single ? 1 : visibleItems.length - startIndex)) {
       stopAll();
       return;
     }
-    queueRef.current = visibleItems.map((_, index) => index).slice(startIndex);
+    const indices = single ? [startIndex] : visibleItems.map((_, index) => index).slice(startIndex);
+    setPlayMode(single ? "single" : "queue");
+    queueRef.current = indices;
     queuePosRef.current = 0;
-    playAt(startIndex);
+    playAt(first);
   };
 
   useEffect(() => {
     stopAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, query]);
+
+  useEffect(() => () => stopRef.current(), []);
 
   if (state.loading) {
     return (
@@ -259,7 +309,7 @@ function AdhkarReader() {
         actions={
           <>
             <Tooltip label={isPlaying ? "Stop the recitation" : "Play the visible items in order"}>
-              <Button variant="primary" icon={isPlaying ? "stop" : "volume"} onClick={() => startQueue(0)} disabled={visibleItems.length === 0}>
+              <Button variant="primary" icon={isPlaying ? "stop" : "volume"} loading={playMode === "queue" && loadingIndex >= 0} onClick={() => startQueue(0)} disabled={visibleItems.length === 0}>
                 {isPlaying ? "Stop listening" : "Play all"}
               </Button>
             </Tooltip>
@@ -271,7 +321,7 @@ function AdhkarReader() {
       <div className="notice" style={{ marginBottom: 16 }}>
         <Icon name="info" />
         <span>
-          Entries come from the cited collections and duas from the Quran and Sunnah. Four narrations with known weakness were removed from this library: the ten times tahlil after Fajr and Maghrib, two copies of the seven times &quot;Hasbiyallahu&quot; narration, and the longer entering home dua. Audio uses real recitations by Muhammad Jumah for OpenDua (CC BY 4.0) and Quran ayahs by Mishary Alafasy. Ten duas use your device&apos;s Arabic voice.
+          Entries come from the cited collections and duas from the Quran and Sunnah. Four narrations with known weakness were removed from this library: the ten times tahlil after Fajr and Maghrib, two copies of the seven times &quot;Hasbiyallahu&quot; narration, and the longer entering home dua. Audio uses real recitations by Muhammad Jumah for OpenDua (CC BY 4.0) and Quran ayahs by Mishary Alafasy. A recording is used only when its Arabic text matches the entry exactly. {audioState.data ? `${audioState.data.counts.deviceVoice} entries without a verified recording use your device's Arabic voice.` : "Entries without a verified recording use your device's Arabic voice."}
         </span>
       </div>
 
@@ -356,8 +406,15 @@ function AdhkarReader() {
                       </div>
                       <div className="row" style={{ gap: 4 }}>
                         <Tooltip label={playingThis ? "Stop recitation" : "Listen to this entry"}>
-                          <Button variant={playingThis ? "primary" : "secondary"} size="icon-sm" aria-label={playingThis ? "Stop recitation" : "Listen"} onClick={() => startQueue(index)}>
-                            <Icon name={playingThis ? "stop" : "volume"} size={15} />
+                          <Button
+                            variant={playingThis ? "primary" : "secondary"}
+                            size="icon-sm"
+                            aria-label={playingThis ? "Stop recitation" : "Listen to this entry"}
+                            aria-busy={loadingIndex === index}
+                            loading={loadingIndex === index}
+                            onClick={() => startQueue(index, true)}
+                          >
+                            {loadingIndex === index ? null : <Icon name={playingThis ? "stop" : "volume"} size={15} />}
                           </Button>
                         </Tooltip>
                         <SaveButton
@@ -382,7 +439,11 @@ function AdhkarReader() {
                     {item.transliteration ? <p className="small" style={{ fontWeight: 600, lineHeight: 1.75, marginBottom: 8 }}>{item.transliteration}</p> : null}
                     <p className="small muted" style={{ lineHeight: 1.75 }}>{item.translation}</p>
                     <p className="tiny muted" style={{ marginTop: 6 }}>
-                      {audioEntry ? `${audioEntry.kind === "quran" ? "Quran recitation" : "Recitation"}: ${audioEntry.label} · ${audioEntry.source}` : "Audio: device voice"}
+                      {loadingIndex === index
+                        ? "Loading recitation..."
+                        : audioEntry
+                          ? `${audioEntry.kind === "quran" ? "Quran recitation" : "Recitation"}: ${audioEntry.label} · ${audioEntry.source}`
+                          : "Audio: device Arabic voice"}
                     </p>
 
                     <div className="row-between" style={{ marginTop: 16, alignItems: "center" }}>
