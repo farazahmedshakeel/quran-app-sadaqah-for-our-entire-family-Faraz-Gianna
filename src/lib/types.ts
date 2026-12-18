@@ -25,6 +25,8 @@ export interface Settings {
   method: string;
   madhab: Madhab;
   prayerReminders: boolean;
+  prayerLogReminders: boolean;
+  prayerLogTime: string;
   preMinutes: number;
   adhkarReminders: boolean;
   morningTime: string;
@@ -172,6 +174,7 @@ export interface AppState {
   updatedAt: number;
   settings: Settings;
   prayers: Record<string, Partial<Record<PrayerKey, PrayerStatus>>>;
+  prayerTracking: { since: string; autoMissed: Record<string, PrayerKey[]> };
   quran: QuranState;
   memorize: MemorizeState;
   adhkar: AdhkarState;

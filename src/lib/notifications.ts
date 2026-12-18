@@ -6,6 +6,7 @@ import type { AppState, Settings } from "./types";
 import { PRAYER_ORDER, dateKeyInTimeZone, formatPrayerDateTime, getPrayerDay, locationTimeZone, shiftDateKey, zonedWallTimeToInstant } from "./prayer";
 import { getIslamicEvents } from "./calendar";
 import { formatDate, localDateKey, parseDateKey } from "./utils";
+import { getReviewCount, getUnloggedCount } from "./prayerLog";
 
 const GROUP_PRAYER = "prayer";
 const GROUP_ADHKAR = "adhkar";
@@ -148,7 +149,7 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
   }
   const { settings } = state;
   const prefix = notificationPrefix(settings);
-  const wantsAny = settings.prayerReminders || settings.adhkarReminders || (settings.calendarReminders && state.calendar.reminders.length > 0);
+  const wantsAny = settings.prayerReminders || settings.prayerLogReminders || settings.adhkarReminders || (settings.calendarReminders && state.calendar.reminders.length > 0);
   if (!wantsAny) {
     await cancelAppNotifications();
     return { ok: true, scheduled: 0, message: "Reminders are off." };
@@ -184,6 +185,33 @@ export async function scheduleAllReminders(state: AppState): Promise<ScheduleRep
           extra: { group: GROUP_PRAYER, href: "/salah/" },
         });
       });
+    }
+  }
+
+  if (settings.prayerLogReminders) {
+    const [hour, minute] = (settings.prayerLogTime || "23:00").split(":").map(Number);
+    if (!Number.isNaN(hour) && !Number.isNaN(minute)) {
+      const unloggedToday = getUnloggedCount(state.prayers, todayKey);
+      const reviewCount = getReviewCount(state.prayers, state.prayerTracking);
+      for (let day = 0; day < 4; day += 1) {
+        const dateKey = shiftDateKey(todayKey, day);
+        const at = zonedWallTimeToInstant(dateKey, hour, minute, tz);
+        if (at.getTime() <= now.getTime() + 15000) continue;
+        if (day === 0 && unloggedToday === 0 && reviewCount === 0) continue;
+        const unlogged = day === 0 ? unloggedToday : 5;
+        const body =
+          unlogged > 0
+            ? `You have ${unlogged} ${unlogged === 1 ? "prayer" : "prayers"} not logged today${day === 0 && reviewCount > 0 ? ` and ${reviewCount} from earlier days to review` : ""}. Open Salah to log them.`
+            : `You have ${reviewCount} ${reviewCount === 1 ? "prayer" : "prayers"} from earlier days to review. Open Salah to log them.`;
+        notifications.push({
+          id: 740000000 + day,
+          title: `${prefix}You still have unlogged prayers`,
+          body,
+          schedule: { at, allowWhileIdle: true },
+          channelId: "prayers",
+          extra: { group: GROUP_PRAYER, href: "/salah/?tab=record" },
+        });
+      }
     }
   }
 

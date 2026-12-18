@@ -6,6 +6,6 @@
     <string name="custom_url_scheme">com.deen.app</string>
     <string name="widget_name_auto">Deen · Auto slideshow</string>
     <string name="widget_name_manual">Deen · Tap for next</string>
-    <string name="widget_description">Automatic slideshow with next prayer, adhkar, prayer times and Islamic events</string>
-    <string name="widget_description_manual">Stays on one card until you tap Next. Shows next prayer, adhkar, prayer times and Islamic events</string>
+    <string name="widget_description">Automatic slideshow with next prayer, adhkar, prayer times, today\'s prayer log, Hijri date with Quran goal and Islamic events. Choose from 13 designs with stars and mosques.</string>
+    <string name="widget_description_manual">Stays on one card until you tap Next. Shows next prayer, adhkar, prayer times, today\'s prayer log, Hijri date with Quran goal and Islamic events</string>
 </resources>

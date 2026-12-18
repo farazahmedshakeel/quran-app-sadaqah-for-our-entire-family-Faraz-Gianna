@@ -30,6 +30,8 @@ export const DEFAULT_SETTINGS: Settings = {
   method: "MuslimWorldLeague",
   madhab: "shafi",
   prayerReminders: false,
+  prayerLogReminders: false,
+  prayerLogTime: "23:00",
   preMinutes: 10,
   adhkarReminders: false,
   morningTime: "06:30",
@@ -49,6 +51,7 @@ export const INITIAL_STATE: AppState = {
   updatedAt: 0,
   settings: DEFAULT_SETTINGS,
   prayers: {},
+  prayerTracking: { since: "", autoMissed: {} },
   quran: { lastRead: null, readAyahs: [], dailyGoal: 5, logs: {} },
   memorize: { plans: [], history: [], notes: {} },
   adhkar: { counts: {}, done: {} },
@@ -79,6 +82,8 @@ interface AppActions {
   updateSettings: (patch: Partial<Settings>) => void;
   setLocation: (location: GeoLocation) => void;
   logPrayer: (date: string, prayer: PrayerKey, status: PrayerStatus | null) => void;
+  logPrayerBulk: (entries: { date: string; key: PrayerKey }[], status: PrayerStatus) => void;
+  reconcilePrayers: (todayKey: string) => void;
   recordQuranOpen: (surah: number, ayah: number, global: number) => void;
   markAyahRead: (global: number) => void;
   setQuranGoal: (goal: number) => void;
@@ -127,7 +132,80 @@ export const useAppStore = create<AppStore>()(
           const day = { ...(state.prayers[date] || {}) };
           if (status) day[prayer] = status;
           else delete day[prayer];
-          return { prayers: { ...state.prayers, [date]: day }, updatedAt: touch() };
+          const auto = { ...state.prayerTracking.autoMissed };
+          const remaining = (auto[date] || []).filter((key) => key !== prayer);
+          if (remaining.length) auto[date] = remaining;
+          else delete auto[date];
+          return {
+            prayers: { ...state.prayers, [date]: day },
+            prayerTracking: { ...state.prayerTracking, autoMissed: auto },
+            updatedAt: touch(),
+          };
+        }),
+
+      logPrayerBulk: (entries, status) =>
+        set((state) => {
+          if (!entries.length) return state;
+          const prayers = { ...state.prayers };
+          const auto = { ...state.prayerTracking.autoMissed };
+          for (const entry of entries) {
+            const day = { ...(prayers[entry.date] || {}) };
+            day[entry.key] = status;
+            prayers[entry.date] = day;
+            const remaining = (auto[entry.date] || []).filter((key) => key !== entry.key);
+            if (remaining.length) auto[entry.date] = remaining;
+            else delete auto[entry.date];
+          }
+          return {
+            prayers,
+            prayerTracking: { ...state.prayerTracking, autoMissed: auto },
+            updatedAt: touch(),
+          };
+        }),
+
+      reconcilePrayers: (todayKey) =>
+        set((state) => {
+          const keys: PrayerKey[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+          const loggedDates = Object.keys(state.prayers).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
+          const since = state.prayerTracking.since && /^\d{4}-\d{2}-\d{2}$/.test(state.prayerTracking.since)
+            ? state.prayerTracking.since
+            : loggedDates[0] || todayKey;
+          const yesterday = addDaysKey(todayKey, -1);
+          if (since > yesterday) {
+            if (state.prayerTracking.since === since) return state;
+            return { prayerTracking: { ...state.prayerTracking, since }, updatedAt: touch() };
+          }
+          const prayers = { ...state.prayers };
+          const auto = { ...state.prayerTracking.autoMissed };
+          let changed = false;
+          let date = since;
+          let guard = 0;
+          while (date <= yesterday && guard < 4000) {
+            const existing = prayers[date] || {};
+            const day = { ...existing };
+            let dayChanged = false;
+            const autoSet = new Set(auto[date] || []);
+            for (const key of keys) {
+              if (!day[key]) {
+                day[key] = "missed";
+                autoSet.add(key);
+                dayChanged = true;
+              }
+            }
+            if (dayChanged) {
+              prayers[date] = day;
+              auto[date] = Array.from(autoSet);
+              changed = true;
+            }
+            date = addDaysKey(date, 1);
+            guard += 1;
+          }
+          if (!changed && state.prayerTracking.since === since) return state;
+          return {
+            prayers,
+            prayerTracking: { since, autoMissed: auto },
+            updatedAt: changed ? touch() : state.updatedAt,
+          };
         }),
 
       recordQuranOpen: (surah, ayah, global) =>
@@ -437,6 +515,7 @@ export const useAppStore = create<AppStore>()(
         set((state) => ({
           settings: { ...DEFAULT_SETTINGS, ...(remote.settings || {}) },
           prayers: remote.prayers || {},
+          prayerTracking: { ...INITIAL_STATE.prayerTracking, ...(remote.prayerTracking || {}) },
           quran: { ...INITIAL_STATE.quran, ...(remote.quran || {}) },
           memorize: { ...INITIAL_STATE.memorize, ...(remote.memorize || {}) },
           adhkar: { ...INITIAL_STATE.adhkar, ...(remote.adhkar || {}) },
@@ -460,7 +539,7 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: "deen-state-v1",
-      version: 5,
+      version: 6,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       migrate: (persisted: unknown, version: number) => {
@@ -480,9 +559,19 @@ export const useAppStore = create<AppStore>()(
         const madhabs: Madhab[] = ["shafi", "hanafi", "maliki", "hanbali"];
         if (!madhabs.includes(settings.madhab as Madhab)) settings.madhab = "shafi";
         if (settings.sex !== "male" && settings.sex !== "female") settings.sex = "";
+        if (typeof settings.prayerLogReminders !== "boolean") settings.prayerLogReminders = DEFAULT_SETTINGS.prayerLogReminders;
+        if (typeof settings.prayerLogTime !== "string" || !/^\d{2}:\d{2}$/.test(settings.prayerLogTime)) settings.prayerLogTime = DEFAULT_SETTINGS.prayerLogTime;
+        const loggedDates = Object.keys(state.prayers || {}).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
+        const tracking = state.prayerTracking && typeof state.prayerTracking === "object"
+          ? state.prayerTracking
+          : { since: loggedDates[0] || localDateKey(), autoMissed: {} };
         return {
           ...state,
           settings,
+          prayerTracking: {
+            since: typeof tracking.since === "string" && tracking.since ? tracking.since : loggedDates[0] || localDateKey(),
+            autoMissed: tracking.autoMissed && typeof tracking.autoMissed === "object" ? tracking.autoMissed : {},
+          },
           period: { ...INITIAL_STATE.period, ...(state.period || {}) },
         } as AppStore;
       },
@@ -495,6 +584,7 @@ export function getSyncableData(): SyncableData {
   return {
     settings: state.settings,
     prayers: state.prayers,
+    prayerTracking: state.prayerTracking,
     quran: state.quran,
     memorize: state.memorize,
     adhkar: state.adhkar,

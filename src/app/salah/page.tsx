@@ -7,10 +7,12 @@ import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { QiblaCompass } from "@/components/QiblaCompass";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { PrayerGuide } from "@/components/PrayerGuide";
+import { PrayerRecord } from "@/components/PrayerRecord";
 import { CALC_METHODS, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, type CityOption } from "@/lib/constants";
 import { useNow } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
 import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, nearestCity, shiftDateKey } from "@/lib/prayer";
+import { getReviewCount, getUnloggedCount } from "@/lib/prayerLog";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { prayerRewardKind, useReward } from "@/lib/rewards";
 import type { PrayerKey, PrayerStatus } from "@/lib/types";
@@ -75,6 +77,7 @@ export default function SalahPage() {
   const { celebrate } = useReward();
   const settings = useAppStore((state) => state.settings);
   const prayers = useAppStore((state) => state.prayers);
+  const prayerTracking = useAppStore((state) => state.prayerTracking);
   const setLocation = useAppStore((state) => state.setLocation);
   const logPrayer = useAppStore((state) => state.logPrayer);
   const updateSettings = useAppStore((state) => state.updateSettings);
@@ -84,8 +87,8 @@ export default function SalahPage() {
   const [testing, setTesting] = useState(false);
   const [exactAlarm, setExactAlarm] = useState("unsupported");
   const [cityQuery, setCityQuery] = useState("");
-  const [statusModal, setStatusModal] = useState<{ key: PrayerKey; name: string } | null>(null);
-  const [pageTab, setPageTab] = useState<"times" | "guide">("times");
+  const [statusModal, setStatusModal] = useState<{ date: string; key: PrayerKey; name: string } | null>(null);
+  const [pageTab, setPageTab] = useState<"times" | "record" | "guide">("times");
   const [heading, setHeading] = useState<number | null>(null);
   const [compassState, setCompassState] = useState<"idle" | "active" | "unsupported" | "denied">("idle");
   const compassHandler = useRef<((event: Event) => void) | null>(null);
@@ -104,6 +107,12 @@ export default function SalahPage() {
     if (hydrated) setSelectedDay(currentDateKeyFor(location, new Date()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, location?.lat, location?.lng, location?.label]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "record") setPageTab("record");
+  }, []);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -255,14 +264,16 @@ export default function SalahPage() {
   };
 
   const missedEntries = useMemo(() => {
-    const entries: { date: string; key: PrayerKey }[] = [];
+    const entries: { date: string; key: PrayerKey; auto: boolean }[] = [];
     for (const [date, day] of Object.entries(prayers)) {
       for (const key of Object.keys(day) as PrayerKey[]) {
-        if (day[key] === "missed") entries.push({ date, key });
+        if (day[key] === "missed") entries.push({ date, key, auto: (prayerTracking.autoMissed[date] || []).includes(key) });
       }
     }
     return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12);
-  }, [prayers]);
+  }, [prayers, prayerTracking.autoMissed]);
+  const reviewCount = useMemo(() => getReviewCount(prayers, prayerTracking), [prayers, prayerTracking]);
+  const todayUnlogged = useMemo(() => getUnloggedCount(prayers, todayKey), [prayers, todayKey]);
 
   const togglePrayerReminders = async (checked: boolean) => {
     if (checked) {
@@ -279,6 +290,19 @@ export default function SalahPage() {
       }
     }
     updateSettings({ prayerReminders: checked });
+  };
+
+  const togglePrayerLogReminders = async (checked: boolean) => {
+    if (checked) {
+      const allowed = await requestNotificationPermission();
+      void notificationPermission().then(setPermission);
+      if (!allowed) {
+        toast.show(notificationsNative() ? "Allow notifications in your device settings to receive the unlogged prayer reminder." : "Notifications are blocked in this browser. Allow them in site settings to receive the unlogged prayer reminder.");
+        return;
+      }
+      toast.show(notificationsNative() ? "Unlogged prayer reminder is on. It will arrive in your notification bar." : "Unlogged prayer reminder is on while this tab stays open.");
+    }
+    updateSettings({ prayerLogReminders: checked });
   };
 
   const allowExactAlarms = async () => {
@@ -310,16 +334,26 @@ export default function SalahPage() {
         eyebrow="Salah and worship"
         icon="prayer"
         title="Prayer times, qibla and how to pray"
-        description="Prayer times for your city, the direction of the qibla, quiet reminders, your prayer log and verified guides for Fard, Sunnah, Witr, Tahajjud, Taraweeh, Istikhara and Nafl prayers."
+        description="Prayer times for your city, the direction of the qibla, quiet reminders, a dated prayer record for prayers you logged, missed or made up, and verified guides for Fard, Sunnah, Witr, Tahajjud, Taraweeh, Istikhara and Nafl prayers."
       />
 
       <div className="segmented" role="tablist" aria-label="Salah sections" style={{ marginBottom: 18 }}>
         <button type="button" role="tab" aria-selected={pageTab === "times"} className={pageTab === "times" ? "active" : ""} onClick={() => setPageTab("times")}>Prayer times and qibla</button>
+        <button type="button" role="tab" aria-selected={pageTab === "record"} className={pageTab === "record" ? "active" : ""} onClick={() => setPageTab("record")}>Prayer record{reviewCount > 0 ? ` (${reviewCount})` : ""}</button>
         <button type="button" role="tab" aria-selected={pageTab === "guide"} className={pageTab === "guide" ? "active" : ""} onClick={() => setPageTab("guide")}>How to pray</button>
       </div>
 
       {pageTab === "guide" ? (
         <PrayerGuide />
+      ) : pageTab === "record" ? (
+        !hydrated ? (
+          <div className="stack">
+            <Skeleton className="skeleton-card" style={{ height: 120 }} />
+            <Skeleton className="skeleton-card" style={{ height: 420 }} />
+          </div>
+        ) : (
+          <PrayerRecord todayKey={todayKey} />
+        )
       ) : !hydrated ? (
         <div className="grid">
           <Skeleton className="col-7 skeleton-card" style={{ height: 430 }} />
@@ -331,9 +365,18 @@ export default function SalahPage() {
       ) : (
         <div className="grid">
           <div className="col-7 stack">
+            {reviewCount > 0 ? (
+              <div className="notice gold">
+                <Icon name="alert" />
+                <span>
+                  <strong>You still have {reviewCount} unlogged {reviewCount === 1 ? "prayer" : "prayers"} from earlier days.</strong> Deen marks unlogged prayers as missed after the day ends. Review them and log them as you actually prayed.
+                </span>
+                <Button size="sm" variant="secondary" icon="list" onClick={() => setPageTab("record")}>Review prayers</Button>
+              </div>
+            ) : null}
             <Card>
               <SectionHead
-                title={isToday ? "Today's prayer times" : formatDate(selectedDate, { weekday: "long", day: "numeric", month: "long" })}
+                title={isToday ? "Today's prayer times" : formatDate(selectedDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
                 description={location ? `${location.label} · ${formatPrayerDateTime(dayTimes?.fajr || now, timeZone)} to ${formatPrayerDateTime(dayTimes?.isha || now, timeZone)}` : "Choose a location to see your prayer times."}
                 action={
                   <div className="row" style={{ gap: 5 }}>
@@ -372,7 +415,7 @@ export default function SalahPage() {
                         </div>
                         {isPrayerKey(row.key) ? (
                           <Tooltip label={status ? `${PRAYER_STATUS_LABELS[status]}. Tap to change.` : "Tap to log this prayer"}>
-                            <button type="button" className={cn("status-chip", status && "logged", passed && !status && "soft")} onClick={() => setStatusModal({ key: row.key as PrayerKey, name: row.name })}>
+                            <button type="button" className={cn("status-chip", status && "logged", passed && !status && "soft")} onClick={() => setStatusModal({ date: dayKey, key: row.key as PrayerKey, name: row.name })}>
                               {status ? <Icon name="checkCircle" size={14} /> : <Icon name="plus" size={14} />}
                               {status ? PRAYER_STATUS_LABELS[status] : "Log"}
                             </button>
@@ -399,7 +442,11 @@ export default function SalahPage() {
             </Card>
 
             <Card>
-              <SectionHead title="Prayer log" description="A private record of the five daily prayers. Tap a prayer above to mark it as on time, in congregation, made up, or missed." />
+              <SectionHead
+                title="Prayer log"
+                description="A private record of the five daily prayers. Tap a prayer above to mark it as on time, in congregation, made up, or missed. Unlogged prayers become missed when the day ends, and you can correct them in the prayer record."
+                action={<Badge tone={todayUnlogged ? "gold" : "green"} icon="checkCircle">{5 - todayUnlogged} of 5 logged today</Badge>}
+              />
               <div className="row-wrap" style={{ gap: 8 }}>
                 {PRAYERS.map((item) => {
                   const status = dayLog[item.key];
@@ -413,23 +460,29 @@ export default function SalahPage() {
                 })}
               </div>
               <div className="row-wrap" style={{ marginTop: 14 }}>
+                <Button size="sm" variant="primary" icon="list" onClick={() => setPageTab("record")}>Open full prayer record</Button>
                 <Link href="/settings/" className="btn btn-secondary btn-sm"><Icon name="shield" size={15} /> Prayer settings</Link>
               </div>
             </Card>
 
             {missedEntries.length ? (
               <Card>
-                <SectionHead title="Missed prayers to make up" description="Prayers you marked as missed. Mark each one as made up, or correct it after you pray." />
+                <SectionHead
+                  title="Missed prayers to make up"
+                  description="Prayers marked as missed, including prayers Deen marked missed after the day ended. Mark each one as made up, or correct it after you pray."
+                  action={<Button size="sm" variant="secondary" icon="list" onClick={() => setPageTab("record")}>Open all</Button>}
+                />
                 <div className="stack-sm">
                   {missedEntries.map((entry) => {
                     const prayer = PRAYERS.find((item) => item.key === entry.key);
                     return (
-                      <div key={`${entry.date}-${entry.key}`} className="missed-row">
+                      <div key={`${entry.date}-${entry.key}`} className={cn("missed-row", entry.auto && "review")}>
                         <div className="meta">
-                          <strong>{prayer?.name || entry.key} · {formatDate(parseDateKey(entry.date), { weekday: "short", day: "numeric", month: "short" })}</strong>
-                          <small>Marked as missed</small>
+                          <strong>{prayer?.name || entry.key} · {formatDate(parseDateKey(entry.date), { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</strong>
+                          <small>{entry.auto ? "Auto-marked missed after the day ended. Tap an option to correct it." : "Marked as missed"}</small>
                         </div>
                         <div className="row-wrap" style={{ gap: 6 }}>
+                          {entry.auto ? <Badge tone="gold">Needs review</Badge> : null}
                           <Button size="sm" variant="secondary" icon="refresh" onClick={() => recordPrayer(entry.date, entry.key, "qada")}>Made up</Button>
                           <Button size="sm" variant="ghost" icon="check" onClick={() => recordPrayer(entry.date, entry.key, "ontime")}>On time</Button>
                           <Button size="sm" variant="ghost" icon="prayer" onClick={() => recordPrayer(entry.date, entry.key, "jamaah")}>Congregation</Button>
@@ -545,6 +598,16 @@ export default function SalahPage() {
                   {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
                 </select>
               </div>
+              <div className="setting-row">
+                <div className="meta"><strong>Unlogged prayer reminder</strong><small>If today&apos;s prayers are still not logged, Deen reminds you in the evening.</small></div>
+                <Toggle checked={settings.prayerLogReminders} onChange={(checked) => void togglePrayerLogReminders(checked)} label="Unlogged prayer reminder" />
+              </div>
+              {settings.prayerLogReminders ? (
+                <div className="setting-row">
+                  <div className="meta"><strong>Reminder time</strong><small>When Deen asks you about unlogged prayers.</small></div>
+                  <input className="input" type="time" style={{ width: 140 }} value={settings.prayerLogTime} onChange={(event) => updateSettings({ prayerLogTime: event.target.value })} aria-label="Unlogged prayer reminder time" />
+                </div>
+              ) : null}
               {notificationsNative() && exactAlarm !== "unsupported" && exactAlarm !== "granted" ? (
                 <div className="setting-row">
                   <div className="meta"><strong>Exact reminders</strong><small>Android asks for this separately. Without it, reminders can arrive late.</small></div>
@@ -577,9 +640,9 @@ export default function SalahPage() {
       <PrayerStatusModal
         open={Boolean(statusModal)}
         prayerName={statusModal?.name || ""}
-        dateLabel={formatDate(selectedDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-        current={statusModal ? dayLog[statusModal.key] || null : null}
-        onSelect={(status) => { if (statusModal) recordPrayer(dayKey, statusModal.key, status); }}
+        dateLabel={formatDate(parseDateKey(statusModal?.date || dayKey), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        current={statusModal ? prayers[statusModal.date]?.[statusModal.key] || null : null}
+        onSelect={(status) => { if (statusModal) recordPrayer(statusModal.date, statusModal.key, status); }}
         onClose={() => setStatusModal(null)}
       />
 

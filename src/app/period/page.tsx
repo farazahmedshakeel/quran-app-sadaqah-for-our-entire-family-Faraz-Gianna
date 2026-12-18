@@ -85,6 +85,13 @@ export default function PeriodPage() {
           <p>Open Settings, go to Your profile and choose Female. The Period tracker then appears in your menu. Your data stays only on this device.</p>
           <Link href="/settings/#settings-profile" className="btn btn-primary btn-sm"><Icon name="sliders" size={15} /> Open profile settings</Link>
         </div>
+        <div className="privacy-note" style={{ marginTop: 18 }}>
+          <span className="privacy-note-icon"><Icon name="shield" size={19} /></span>
+          <div>
+            <strong>Your privacy is strictly protected</strong>
+            <p>Your period data is never picked up by any ad tracker or third party. It is strictly stored on your device and is never sent to a server or shared.</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -300,6 +307,13 @@ export default function PeriodPage() {
               <Link href="/learn/" className="btn btn-secondary btn-sm"><Icon name="lamp" size={15} /> Learn</Link>
             </div>
           </Card>
+        </div>
+      </div>
+      <div className="privacy-note" style={{ marginTop: 20 }}>
+        <span className="privacy-note-icon"><Icon name="shield" size={19} /></span>
+        <div>
+          <strong>Your privacy is strictly protected</strong>
+          <p>Your period data is never picked up by any ad tracker or third party. It is strictly stored on your device and is never sent to a server or shared.</p>
         </div>
       </div>
       <Toast message={toast.message} />

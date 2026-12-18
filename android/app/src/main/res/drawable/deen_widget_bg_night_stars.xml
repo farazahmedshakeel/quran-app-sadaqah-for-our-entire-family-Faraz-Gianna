@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="315" android:startColor="#0E3D31" android:centerColor="#092920" android:endColor="#041411" android:type="linear" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/deen_widget_pattern_stars" android:gravity="fill" />
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="26dp" />
+            <stroke android:width="1dp" android:color="#285344" />
+        </shape>
+    </item>
+</layer-list>

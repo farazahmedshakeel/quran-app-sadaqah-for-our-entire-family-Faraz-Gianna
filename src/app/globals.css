@@ -1132,3 +1132,79 @@ mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inhe
 @media (prefers-reduced-motion: reduce) {
   .cycle-cell, .word-chip, .guide-cat, .counter-btn, .quick-counter-btn { transition: none; }
 }
+
+/* Prayer record and filters */
+.prayer-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.prayer-stat { display: flex; flex-direction: column; gap: 2px; padding: 15px 16px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); min-width: 0; }
+.prayer-stat-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); color: var(--brand-2); margin-bottom: 6px; }
+.prayer-stat strong { font-family: var(--font-display); font-size: 1.65rem; line-height: 1.1; color: var(--ink); }
+.prayer-stat > span:not(.prayer-stat-icon) { font-size: 0.82rem; font-weight: 700; color: var(--ink-2); }
+.prayer-stat small { font-size: 0.7rem; line-height: 1.4; color: var(--muted); margin-top: 3px; }
+.prayer-review-notice { align-items: flex-start; flex-wrap: wrap; }
+.prayer-review-notice .btn { margin-left: auto; }
+.record-controls { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.record-selects { display: flex; flex-wrap: wrap; gap: 8px; }
+.field-inline { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.field-inline .label { font-size: 0.68rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.field-inline .select { min-height: 36px; padding: 6px 30px 6px 10px; font-size: 0.8rem; }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 14px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface-2); }
+.bulk-check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; color: var(--ink); cursor: pointer; }
+.bulk-check input, .prayer-log-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--brand-2); flex: none; }
+.prayer-day { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; }
+.prayer-day-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.prayer-day-head .grow { display: flex; flex-direction: column; min-width: 0; }
+.prayer-day-head strong { font-size: 0.86rem; line-height: 1.35; color: var(--ink); }
+.prayer-day-head small { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+.prayer-day-rows { display: flex; flex-direction: column; }
+.prayer-log-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px dashed var(--line); }
+.prayer-log-row:last-child { border-bottom: 0; }
+.prayer-log-row.review { background: color-mix(in srgb, var(--gold) 7%, transparent); }
+.prayer-log-row.picked { background: color-mix(in srgb, var(--brand-2) 7%, transparent); }
+.prayer-log-main { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 5px 4px; border: 0; border-radius: 10px; background: transparent; text-align: left; color: var(--ink); }
+.prayer-log-main:hover { background: var(--surface-2); }
+.prayer-log-main .grow { display: flex; flex-direction: column; min-width: 0; }
+.prayer-log-main strong { font-size: 0.84rem; line-height: 1.3; }
+.prayer-log-main small { font-size: 0.69rem; line-height: 1.4; color: var(--muted); }
+.prayer-log-main svg { color: var(--muted); flex: none; }
+.missed-row.review { border-color: color-mix(in srgb, var(--gold) 55%, var(--line)); background: color-mix(in srgb, var(--gold) 7%, var(--surface-2)); }
+
+/* Period privacy note */
+.privacy-note { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); }
+.privacy-note-icon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--brand-soft); color: var(--brand-2); }
+.privacy-note strong { display: block; font-size: 0.86rem; color: var(--ink); }
+.privacy-note p { font-size: 0.8rem; line-height: 1.65; color: var(--muted); margin-top: 3px; }
+
+@media (max-width: 900px) {
+  .prayer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .record-controls { align-items: stretch; }
+  .record-selects { width: 100%; }
+  .field-inline { flex: 1 1 140px; }
+  .prayer-log-row { align-items: flex-start; padding: 8px 10px; }
+  .prayer-log-main { flex-wrap: wrap; }
+  .prayer-log-main .grow { flex-basis: calc(100% - 120px); }
+  .bulk-bar .btn { flex: 1 1 auto; }
+}
+
+/* Widget template preview */
+.widget-preview { position: relative; overflow: hidden; min-height: 158px; padding: 14px 16px 12px; margin: 6px 0 12px; border: 1px solid; border-radius: 22px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); isolation: isolate; }
+.widget-preview > * { position: relative; z-index: 1; }
+.widget-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.6rem; font-weight: 750; letter-spacing: 0.12em; }
+.widget-preview-head span:last-child { font-weight: 600; letter-spacing: 0; opacity: 0.75; }
+.widget-preview-line { height: 1px; margin: 9px 0 8px; opacity: 0.8; }
+.widget-preview-kicker { font-size: 0.6rem; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; }
+.widget-preview strong { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; margin-top: 1px; }
+.widget-preview p { font-size: 0.74rem; line-height: 1.5; margin-top: 2px; max-width: 82%; }
+.widget-preview-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 10px; font-size: 0.66rem; font-weight: 600; opacity: 0.95; }
+.widget-preview-pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid; font-size: 0.66rem; font-weight: 750; background: rgba(0, 0, 0, 0.12); }
+.widget-preview.pattern-stars::before, .widget-preview.pattern-starsMosque::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0.85; background-image: radial-gradient(circle at 12% 22%, rgba(236, 204, 140, 0.85) 1px, transparent 1.6px), radial-gradient(circle at 28% 68%, rgba(236, 204, 140, 0.6) 1px, transparent 1.6px), radial-gradient(circle at 46% 16%, rgba(255, 248, 230, 0.7) 1.2px, transparent 1.8px), radial-gradient(circle at 62% 42%, rgba(236, 204, 140, 0.65) 1px, transparent 1.6px), radial-gradient(circle at 78% 18%, rgba(255, 248, 230, 0.7) 1px, transparent 1.6px), radial-gradient(circle at 90% 62%, rgba(236, 204, 140, 0.6) 1px, transparent 1.6px), radial-gradient(circle at 70% 82%, rgba(236, 204, 140, 0.5) 1px, transparent 1.6px), radial-gradient(circle at 38% 88%, rgba(255, 248, 230, 0.5) 1px, transparent 1.6px); }
+.widget-preview.pattern-arch::before, .widget-preview.pattern-archLight::before { content: ""; position: absolute; right: 16px; bottom: -34px; width: 120px; height: 140px; border-radius: 64px 64px 0 0; border: 2px solid rgba(229, 194, 131, 0.38); border-bottom: 0; z-index: 0; pointer-events: none; }
+.widget-preview.pattern-archLight::before { border-color: rgba(27, 107, 87, 0.22); }
+.widget-preview.pattern-arch::after, .widget-preview.pattern-archLight::after { content: ""; position: absolute; right: 38px; bottom: -34px; width: 76px; height: 98px; border-radius: 42px 42px 0 0; border: 1.5px solid rgba(229, 194, 131, 0.24); border-bottom: 0; z-index: 0; pointer-events: none; }
+.widget-preview.pattern-archLight::after { border-color: rgba(27, 107, 87, 0.14); }
+.widget-preview-mosque { position: absolute; right: 8px; bottom: 0; width: 140px; height: 66px; z-index: 0; opacity: 0.28; pointer-events: none; }
+@media (max-width: 560px) {
+  .widget-preview p { max-width: 100%; }
+  .widget-preview-mosque { width: 110px; height: 52px; opacity: 0.22; }
+}

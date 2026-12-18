@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useAppStore, useHydrated } from "@/lib/store";
-import { getNextPrayer, locationTimeZone, shiftDateKey } from "@/lib/prayer";
+import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
+import { dateKeyInTimeZone, getNextPrayer, locationTimeZone, shiftDateKey } from "@/lib/prayer";
+import { getReviewCount, getUnloggedCount } from "@/lib/prayerLog";
 import { getIslamicEvents } from "@/lib/calendar";
 import { formatTime, localDateKey } from "@/lib/utils";
 import { isQuietTime, notificationPrefix, notificationsNative, scheduleAllReminders, showWebNotification } from "@/lib/notifications";
@@ -15,6 +16,7 @@ interface WebLog {
   evening?: boolean;
   fasting?: string[];
   prayers?: string[];
+  prayerLog?: boolean;
 }
 
 function readLog(today: string): WebLog {
@@ -38,15 +40,30 @@ function writeLog(log: WebLog): void {
 /** Schedules native reminders and runs web reminders while the browser tab stays open. */
 export function ReminderEngine() {
   const hydrated = useHydrated();
+  const today = useTodayKey();
   const settings = useAppStore((state) => state.settings);
   const calendar = useAppStore((state) => state.calendar);
+  const prayers = useAppStore((state) => state.prayers);
+  const prayerTracking = useAppStore((state) => state.prayerTracking);
   const nativeTimer = useRef<number | null>(null);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    const now = new Date();
+    const tz = settings.location ? locationTimeZone(settings.location) : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    useAppStore.getState().reconcilePrayers(dateKeyInTimeZone(now, tz));
+  }, [hydrated, settings.location, today]);
+
+  const logDateKey = settings.location ? dateKeyInTimeZone(new Date(), locationTimeZone(settings.location)) : localDateKey();
   const nativeDeps = JSON.stringify({
     loc: settings.location,
     method: settings.method,
     madhab: settings.madhab,
     prayerReminders: settings.prayerReminders,
+    prayerLogReminders: settings.prayerLogReminders,
+    prayerLogTime: settings.prayerLogTime,
+    unlogged: getUnloggedCount(prayers, logDateKey),
+    review: getReviewCount(prayers, prayerTracking),
     preMinutes: settings.preMinutes,
     adhkarReminders: settings.adhkarReminders,
     morningTime: settings.morningTime,
@@ -120,6 +137,18 @@ export function ReminderEngine() {
           showWebNotification(`${prefix}Evening adhkar`, "Close your day with the evening adhkar. Open Deen to listen and read.", "/adhkar/?category=evening");
         }
       }
+      const logDayKey = settings.location ? dateKeyInTimeZone(now, locationTimeZone(settings.location)) : today;
+      const unlogged = getUnloggedCount(prayers, logDayKey);
+      const review = getReviewCount(prayers, prayerTracking);
+      if (settings.prayerLogReminders && hhmm === settings.prayerLogTime && !log.prayerLog && (unlogged > 0 || review > 0)) {
+        log.prayerLog = true;
+        changed = true;
+        const body =
+          unlogged > 0
+            ? `You have ${unlogged} ${unlogged === 1 ? "prayer" : "prayers"} not logged today${review > 0 ? ` and ${review} from earlier days to review` : ""}. Open Salah to log them.`
+            : `You have ${review} ${review === 1 ? "prayer" : "prayers"} from earlier days to review. Open Salah to log them.`;
+        showWebNotification(`${prefix}You still have unlogged prayers`, body, "/salah/?tab=record");
+      }
       if (settings.calendarReminders && !isQuietTime(settings, now, tzNow)) {
         const events = getIslamicEvents(settings.hijriOffset, today).filter((event) => calendar.reminders.includes(event.id));
         for (const event of events) {
@@ -148,7 +177,7 @@ export function ReminderEngine() {
       if (timer) window.clearTimeout(timer);
       window.clearInterval(interval);
     };
-  }, [hydrated, settings.prayerReminders, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.calendarReminders, settings.notifyName, settings.name, settings.quietHours, settings.quietStart, settings.quietEnd, settings.hijriOffset, calendar.reminders]);
+  }, [hydrated, settings.prayerReminders, settings.prayerLogReminders, settings.prayerLogTime, settings.location, settings.method, settings.madhab, settings.preMinutes, settings.adhkarReminders, settings.morningTime, settings.eveningTime, settings.calendarReminders, settings.notifyName, settings.name, settings.quietHours, settings.quietStart, settings.quietEnd, settings.hijriOffset, calendar.reminders, prayers, prayerTracking, today]);
 
   return null;
 }

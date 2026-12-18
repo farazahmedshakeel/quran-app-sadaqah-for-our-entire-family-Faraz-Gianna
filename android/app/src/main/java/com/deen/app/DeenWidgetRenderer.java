@@ -85,6 +85,27 @@ final class DeenWidgetRenderer {
             case "ocean":
                 return new Template(R.drawable.deen_widget_bg_ocean, R.drawable.deen_widget_pill_ocean,
                     0xFFE1C27F, 0xFFF0F8FA, 0xFFBED6DC, 0xFF1E4A57, 0xFF93B5BE);
+            case "nightstars":
+                return new Template(R.drawable.deen_widget_bg_night_stars, R.drawable.deen_widget_pill,
+                    0xFFE8C27A, 0xFFF8F1E3, 0xFFB8CEC4, 0xFF1F473B, 0xFF8FAEA0);
+            case "mosquenight":
+                return new Template(R.drawable.deen_widget_bg_mosque_night, R.drawable.deen_widget_pill_midnight,
+                    0xFFE3C07A, 0xFFF3F6FB, 0xFFB7C6DB, 0xFF1C3152, 0xFF8297B3);
+            case "emeraldarch":
+                return new Template(R.drawable.deen_widget_bg_emerald_arch, R.drawable.deen_widget_pill,
+                    0xFFE5C283, 0xFFF7F1E4, 0xFFC2D4CB, 0xFF275849, 0xFF86A99C);
+            case "pearlarch":
+                return new Template(R.drawable.deen_widget_bg_pearl_arch, R.drawable.deen_widget_pill_cream,
+                    0xFF1B6B57, 0xFF14251E, 0xFF52625A, 0xFFDCD2BF, 0xFF7E8B84);
+            case "amberdusk":
+                return new Template(R.drawable.deen_widget_bg_amber_dusk, R.drawable.deen_widget_pill_sand,
+                    0xFFF0C37D, 0xFFFFF5E6, 0xFFE0C7A9, 0xFF5A3A20, 0xFFB89B7C);
+            case "royalviolet":
+                return new Template(R.drawable.deen_widget_bg_royal_violet, R.drawable.deen_widget_pill_royal_violet,
+                    0xFFE4C17C, 0xFFF7F2FB, 0xFFCABCE0, 0xFF3A2A55, 0xFF9C8CB8);
+            case "blackgold":
+                return new Template(R.drawable.deen_widget_bg_black_gold, R.drawable.deen_widget_pill_black_gold,
+                    0xFFE2BC7C, 0xFFFAF4E8, 0xFFC4BCAA, 0xFF2C2820, 0xFF8F8777);
             default:
                 return new Template(R.drawable.deen_widget_bg, R.drawable.deen_widget_pill,
                     0xFFE2BC7C, 0xFFF6EFE2, 0xFFBFD1C9, 0xFF2A5A4B, 0xFF7FA79A);
@@ -168,12 +189,16 @@ final class DeenWidgetRenderer {
 
         boolean hasTimes = data != null && data.optJSONArray("day") != null && data.optJSONArray("day").length() > 0;
         boolean hasEvent = data != null && data.optJSONObject("event") != null;
+        boolean hasPrayers = data != null && data.optJSONArray("prayers") != null && data.optJSONArray("prayers").length() > 0;
+        boolean hasHijri = data != null && !data.optString("hijri", "").isEmpty();
         JSONObject upcoming = firstUpcoming(data);
 
         List<String> slides = new ArrayList<>();
         slides.add("next");
         slides.add("dhikr");
         if (hasTimes) slides.add("times");
+        if (hasPrayers) slides.add("log");
+        if (hasHijri) slides.add("hijri");
         if (hasEvent) slides.add("event");
 
         String indexKey = auto ? KEY_INDEX_AUTO : KEY_INDEX_MANUAL;
@@ -193,10 +218,14 @@ final class DeenWidgetRenderer {
             renderDhikr(views, adhkar, index, slides.size());
         } else if ("times".equals(slide)) {
             renderTimes(views, data);
+        } else if ("log".equals(slide)) {
+            renderPrayerLog(views, data, template);
+        } else if ("hijri".equals(slide)) {
+            renderHijri(views, data);
         } else if ("event".equals(slide)) {
             renderEvent(views, data);
         } else if (upcoming != null) {
-            renderNextPrayer(views, upcoming);
+            renderNextPrayer(views, upcoming, data);
         } else {
             renderSetup(views, "next");
         }
@@ -280,7 +309,7 @@ final class DeenWidgetRenderer {
         }
     }
 
-    private static void renderNextPrayer(RemoteViews views, JSONObject upcoming) {
+    private static void renderNextPrayer(RemoteViews views, JSONObject upcoming, JSONObject data) {
         views.setTextViewText(R.id.widget_label, "NEXT PRAYER");
         String name = upcoming.optString("name", "Prayer");
         String time = upcoming.optString("time", "");
@@ -304,6 +333,18 @@ final class DeenWidgetRenderer {
             if (subline.length() > 0) subline.append(" · ");
             subline.append(countdown);
         }
+        JSONArray prayers = data != null ? data.optJSONArray("prayers") : null;
+        if (prayers != null && prayers.length() > 0) {
+            int logged = 0;
+            for (int i = 0; i < prayers.length(); i++) {
+                JSONObject item = prayers.optJSONObject(i);
+                if (item == null) continue;
+                String status = item.optString("status", "");
+                if ("On time".equals(status) || "In congregation".equals(status) || "Made up".equals(status)) logged += 1;
+            }
+            if (subline.length() > 0) subline.append(" · ");
+            subline.append(logged).append("/").append(prayers.length()).append(" logged today");
+        }
         views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 24f);
         views.setTextViewText(R.id.widget_title, name);
         views.setTextViewTextSize(R.id.widget_sub, TypedValue.COMPLEX_UNIT_SP, 12f);
@@ -321,6 +362,57 @@ final class DeenWidgetRenderer {
             views.setTextViewText(TIME_NAME_IDS[i], item != null ? item.optString("name", "") : "");
             views.setTextViewText(TIME_VALUE_IDS[i], item != null ? item.optString("time", "") : "");
         }
+    }
+
+    private static void renderPrayerLog(RemoteViews views, JSONObject data, Template t) {
+        views.setTextViewText(R.id.widget_label, "TODAY'S PRAYER LOG");
+        views.setViewVisibility(R.id.widget_title, View.GONE);
+        views.setViewVisibility(R.id.widget_sub, View.GONE);
+        views.setViewVisibility(R.id.widget_times, View.VISIBLE);
+        JSONArray prayers = data != null ? data.optJSONArray("prayers") : null;
+        String[] fallback = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
+        for (int i = 0; i < TIME_NAME_IDS.length; i++) {
+            JSONObject item = prayers != null && i < prayers.length() ? prayers.optJSONObject(i) : null;
+            String name = item != null ? item.optString("name", fallback[i]) : fallback[i];
+            String status = item != null ? item.optString("status", "Not logged") : "Not logged";
+            views.setTextViewText(TIME_NAME_IDS[i], name);
+            views.setTextViewText(TIME_VALUE_IDS[i], status);
+            int color = "Missed".equals(status) ? t.title : ("Not logged".equals(status) ? t.muted : t.accent);
+            views.setTextColor(TIME_VALUE_IDS[i], color);
+        }
+    }
+
+    private static void renderHijri(RemoteViews views, JSONObject data) {
+        views.setTextViewText(R.id.widget_label, "HIJRI DATE");
+        views.setViewVisibility(R.id.widget_times, View.GONE);
+        String hijri = data != null ? data.optString("hijri", "") : "";
+        if (hijri.isEmpty()) {
+            renderSetup(views, "hijri");
+            return;
+        }
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 20f);
+        views.setTextViewText(R.id.widget_title, hijri);
+        views.setTextViewTextSize(R.id.widget_sub, TypedValue.COMPLEX_UNIT_SP, 12f);
+        StringBuilder sub = new StringBuilder();
+        JSONObject quran = data.optJSONObject("quran");
+        if (quran != null) {
+            int today = quran.optInt("today", 0);
+            int goal = quran.optInt("goal", 0);
+            if (goal > 0) {
+                sub.append("Quran today ").append(today).append(" of ").append(goal).append(" ayahs");
+            }
+            String lastRead = quran.optString("lastRead", "");
+            if (!lastRead.isEmpty()) {
+                if (sub.length() > 0) sub.append(" · ");
+                sub.append("Last read: ").append(lastRead);
+            }
+        }
+        int review = data.optInt("review", 0);
+        if (review > 0) {
+            if (sub.length() > 0) sub.append(" · ");
+            sub.append(review).append(review == 1 ? " prayer needs review" : " prayers need review");
+        }
+        views.setTextViewText(R.id.widget_sub, sub.length() > 0 ? sub.toString() : "Open Deen to read the Quran and log your prayers.");
     }
 
     private static void renderEvent(RemoteViews views, JSONObject data) {
@@ -343,7 +435,7 @@ final class DeenWidgetRenderer {
     }
 
     private static void renderSetup(RemoteViews views, String slide) {
-        views.setTextViewText(R.id.widget_label, "event".equals(slide) ? "COMING UP" : "NEXT PRAYER");
+        views.setTextViewText(R.id.widget_label, "event".equals(slide) ? "COMING UP" : ("hijri".equals(slide) ? "HIJRI DATE" : "NEXT PRAYER"));
         views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 16f);
         views.setTextViewText(R.id.widget_title, "Open Deen to set your location and prayer times.");
         views.setViewVisibility(R.id.widget_sub, View.GONE);

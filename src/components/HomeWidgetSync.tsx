@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { nextIslamicEvent } from "@/lib/calendar";
+import { getHijriParts, nextIslamicEvent } from "@/lib/calendar";
+import { getReviewCount, statusLabel } from "@/lib/prayerLog";
 import { PRAYERS } from "@/lib/constants";
 import { getAdhkar } from "@/lib/data";
 import { dateKeyInTimeZone, formatPrayerDateTime, getPrayerDay, locationTimeZone, shiftDateKey } from "@/lib/prayer";
@@ -19,6 +20,9 @@ export function HomeWidgetSync() {
   const madhab = useAppStore((state) => state.settings.madhab);
   const hijriOffset = useAppStore((state) => state.settings.hijriOffset);
   const widgetTemplate = useAppStore((state) => state.settings.widgetTemplate);
+  const prayers = useAppStore((state) => state.prayers);
+  const prayerTracking = useAppStore((state) => state.prayerTracking);
+  const quran = useAppStore((state) => state.quran);
   const [adhkar, setAdhkar] = useState<HomeWidgetDhikr[]>([]);
 
   useEffect(() => {
@@ -48,18 +52,29 @@ export function HomeWidgetSync() {
 
     const run = () => {
       const now = new Date();
-      const event = nextIslamicEvent(hijriOffset, localDateKey(now));
+      const localKey = localDateKey(now);
+      const event = nextIslamicEvent(hijriOffset, localKey);
+      const timeZone = location ? locationTimeZone(location) : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const dayKey = location ? dateKeyInTimeZone(now, timeZone) : localKey;
+      const dayStatuses = prayers[dayKey] || {};
+      const hijri = getHijriParts(now, hijriOffset);
       const payload: HomeWidgetData = {
         adhkar,
         day: [],
         upcoming: [],
+        prayers: PRAYERS.map((prayer) => ({ name: prayer.name, status: statusLabel(dayStatuses[prayer.key] || "unlogged") })),
+        hijri: hijri.formatted,
+        quran: {
+          today: quran.logs[localKey] || 0,
+          goal: quran.dailyGoal,
+          lastRead: quran.lastRead ? `Surah ${quran.lastRead.surah}, ayah ${quran.lastRead.ayah}` : "",
+        },
+        review: getReviewCount(prayers, prayerTracking),
         event: event ? { title: event.title, desc: event.description, date: event.startDate } : null,
         template: widgetTemplate || "emerald",
         updatedAt: now.getTime(),
       };
       if (location) {
-        const timeZone = locationTimeZone(location);
-        const dayKey = dateKeyInTimeZone(now, timeZone);
         const todayTimes = getPrayerDay(location, dayKey, method, madhab);
         payload.day = PRAYERS.map((prayer) => ({
           name: prayer.name,
@@ -94,7 +109,7 @@ export function HomeWidgetSync() {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [hydrated, native, adhkar, location, method, madhab, hijriOffset, today, widgetTemplate]);
+  }, [hydrated, native, adhkar, location, method, madhab, hijriOffset, today, widgetTemplate, prayers, prayerTracking, quran]);
 
   return null;
 }

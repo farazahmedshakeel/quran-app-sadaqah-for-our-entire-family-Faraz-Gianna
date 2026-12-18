@@ -52,7 +52,7 @@ export default function SettingsPage() {
   const [nameInput, setNameInput] = useState("");
   const [offlineInfo, setOfflineInfo] = useState<OfflineInfo | null>(null);
 
-  const toggleReminder = async (key: "prayerReminders" | "adhkarReminders" | "calendarReminders", checked: boolean) => {
+  const toggleReminder = async (key: "prayerReminders" | "prayerLogReminders" | "adhkarReminders" | "calendarReminders", checked: boolean) => {
     if (checked) {
       const allowed = await requestNotificationPermission();
       void notificationPermission().then(setPermission);
@@ -190,6 +190,7 @@ export default function SettingsPage() {
   const reciters = indexState.data?.reciters || [];
   const location = settings.location;
   const sampleTimes = location ? getPrayerDay(location, currentDateKeyFor(location, new Date()), settings.method, settings.madhab) : null;
+  const activeWidgetTemplate = WIDGET_TEMPLATES.find((template) => template.id === (settings.widgetTemplate || "emerald")) || WIDGET_TEMPLATES[0];
 
   return (
     <div>
@@ -316,6 +317,16 @@ export default function SettingsPage() {
               <Toggle checked={settings.prayerReminders} onChange={(checked) => void toggleReminder("prayerReminders", checked)} label="Prayer reminders" />
             </div>
             <div className="setting-row">
+              <div className="meta"><strong>Unlogged prayer reminder</strong><small>If today&apos;s prayers are still not logged, Deen asks you in the evening and reminds you to log them. Unlogged prayers become missed when the day ends.</small></div>
+              <Toggle checked={settings.prayerLogReminders} onChange={(checked) => void toggleReminder("prayerLogReminders", checked)} label="Unlogged prayer reminder" />
+            </div>
+            {settings.prayerLogReminders ? (
+              <div className="setting-row">
+                <div className="meta"><strong>Unlogged reminder time</strong><small>When Deen checks your unlogged prayers and reminds you.</small></div>
+                <input className="input" type="time" style={{ width: 140 }} value={settings.prayerLogTime} onChange={(event) => updateSettings({ prayerLogTime: event.target.value })} aria-label="Unlogged prayer reminder time" />
+              </div>
+            ) : null}
+            <div className="setting-row">
               <div className="meta"><strong>Remind me before prayer</strong><small>How early each reminder arrives.</small></div>
               <select className="select" style={{ width: 170 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
                 {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
@@ -432,9 +443,9 @@ export default function SettingsPage() {
 
           {native ? (
             <Card id="settings-widget" className="settings-section">
-              <SectionHead title="Home screen widget" description="Add one of the two Deen widgets to your Android home screen. Tap the widget to open Deen." />
+              <SectionHead title="Home screen widget" description="Add one of the two Deen widgets to your Android home screen. Each widget now shows more: next prayer, adhkar with translation and transliteration, today&apos;s prayer times, today&apos;s prayer log, the Hijri date with your Quran goal, and the next blessed day. Choose from 13 designs with stars, mosque drawings and soft arches." />
               <div className="setting-row">
-                <div className="meta"><strong>Deen Auto slideshow</strong><small>Changes by itself every 15 minutes between the next prayer, adhkar, today&apos;s prayer times and coming up. Tap Next to skip ahead.</small></div>
+                <div className="meta"><strong>Deen Auto slideshow</strong><small>Changes by itself every 15 minutes between the next prayer, adhkar, today&apos;s prayer times, today&apos;s prayer log, the Hijri date with your Quran goal and the next blessed day. Tap Next to skip ahead.</small></div>
                 <Button variant="secondary" size="sm" icon="plus" loading={widgetBusy === "auto"} onClick={async () => {
                   if (widgetBusy) return;
                   setWidgetBusy("auto");
@@ -454,14 +465,45 @@ export default function SettingsPage() {
                 }}>Add tap widget</Button>
               </div>
               <div style={{ marginTop: 12 }}>
-                <span className="label">Widget template</span>
+                <span className="label">Widget template and preview</span>
+                <div
+                  className={cn("widget-preview", `pattern-${activeWidgetTemplate.pattern}`)}
+                  style={{ background: `linear-gradient(145deg, ${activeWidgetTemplate.bg}, ${activeWidgetTemplate.bg2})`, borderColor: activeWidgetTemplate.border, color: activeWidgetTemplate.title }}
+                >
+                  {activeWidgetTemplate.pattern === "mosque" || activeWidgetTemplate.pattern === "starsMosque" ? (
+                    <svg className="widget-preview-mosque" viewBox="0 0 150 70" aria-hidden="true" style={{ color: activeWidgetTemplate.accent }}>
+                      <path fill="currentColor" d="M75 8c12 10 17 18 17 27v7H58v-7c0-9 5-17 17-27z" />
+                      <rect fill="currentColor" x="50" y="42" width="50" height="28" rx="2" />
+                      <rect fill="currentColor" x="17" y="28" width="7" height="42" />
+                      <rect fill="currentColor" x="12" y="21" width="17" height="8" rx="2" />
+                      <path fill="currentColor" d="M20 21l4-12 4 12z" />
+                      <rect fill="currentColor" x="126" y="28" width="7" height="42" />
+                      <rect fill="currentColor" x="121" y="21" width="17" height="8" rx="2" />
+                      <path fill="currentColor" d="M129 21l4-12 4 12z" />
+                      <path fill="currentColor" d="M32 70V46c8 3 13 9 13 18v6H32zM118 70V46c-8 3-13 9-13 18v6h13z" />
+                      <path fill="currentColor" d="M75 4l2-4 2 4-2 2z" />
+                    </svg>
+                  ) : null}
+                  <div className="widget-preview-head">
+                    <span style={{ color: activeWidgetTemplate.accent }}>DEEN · NEXT PRAYER</span>
+                    <span>1 / 6</span>
+                  </div>
+                  <div className="widget-preview-line" style={{ background: activeWidgetTemplate.border }} />
+                  <span className="widget-preview-kicker" style={{ color: activeWidgetTemplate.accent }}>Next prayer</span>
+                  <strong>Maghrib</strong>
+                  <p style={{ color: activeWidgetTemplate.sub }}>6:42 PM · in 1 h 12 min · 3 of 5 prayers logged</p>
+                  <div className="widget-preview-foot">
+                    <span>Open Deen</span>
+                    <span className="widget-preview-pill" style={{ color: activeWidgetTemplate.accent, borderColor: activeWidgetTemplate.accent }}>Next ›</span>
+                  </div>
+                </div>
                 <div className="design-palettes" style={{ marginTop: 6 }}>
                   {WIDGET_TEMPLATES.map((template) => (
                     <button
                       key={template.id}
                       type="button"
                       className={cn("design-palette", (settings.widgetTemplate || "emerald") === template.id && "active")}
-                      onClick={() => { updateSettings({ widgetTemplate: template.id }); toast.show(`${template.name} widget template saved.`); }}
+                      onClick={() => { updateSettings({ widgetTemplate: template.id }); toast.show(`${template.name} widget template saved. Choose Add auto widget or Add tap widget to place it.`); }}
                       aria-pressed={(settings.widgetTemplate || "emerald") === template.id}
                     >
                       <span className="design-swatches"><span style={{ background: template.bg }} /><span style={{ background: template.accent }} /><span style={{ background: template.bg2 }} /></span>
@@ -470,7 +512,7 @@ export default function SettingsPage() {
                     </button>
                   ))}
                 </div>
-                <p className="tiny muted" style={{ marginTop: 8 }}>Both widgets use the template you choose here. The widget updates the next time you open Deen.</p>
+                <p className="tiny muted" style={{ marginTop: 8 }}>Both widgets use the template you choose here. The design and content update the next time you open Deen on your Android phone. If you already added a widget, update Deen to version 1.0.10 to see the new designs and extra cards.</p>
               </div>
             </Card>
           ) : null}

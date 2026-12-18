@@ -11,6 +11,7 @@ import { useAppConfig } from "@/lib/config";
 import { useNow } from "@/lib/hooks";
 import { DASHBOARD_WIDGETS, PRAYER_STATUS_LABELS, PRAYERS } from "@/lib/constants";
 import { currentDateKeyFor, formatPrayerDateTime, getNextPrayer, getPrayerDay, locationTimeZone } from "@/lib/prayer";
+import { getReviewCount } from "@/lib/prayerLog";
 import { notificationsNative, requestNotificationPermission } from "@/lib/notifications";
 import { prayerRewardKind, useReward } from "@/lib/rewards";
 import { getHijriParts, daysUntil, nextIslamicEvent } from "@/lib/calendar";
@@ -64,6 +65,7 @@ export default function DashboardPage() {
   const greetingKey = useTodayKey();
   const settings = useAppStore((state) => state.settings);
   const prayers = useAppStore((state) => state.prayers);
+  const prayerTracking = useAppStore((state) => state.prayerTracking);
   const quran = useAppStore((state) => state.quran);
   const adhkar = useAppStore((state) => state.adhkar);
   const memorize = useAppStore((state) => state.memorize);
@@ -88,6 +90,7 @@ export default function DashboardPage() {
 
   const dayPrayers = prayers[prayerDateKey] || {};
   const prayersDone = PRAYERS.filter((item) => dayPrayers[item.key]).length;
+  const prayerReviewCount = useMemo(() => getReviewCount(prayers, prayerTracking), [prayers, prayerTracking]);
   const adhkarDone = (adhkar.done[today] || []).filter((id) => id === "morning" || id === "evening");
   const quranToday = quran.logs[today] || 0;
   const dueReviews = useMemo(() => {
@@ -202,6 +205,14 @@ export default function DashboardPage() {
 
       {!location ? (
         <div className="notice gold"><Icon name="pin" /><span><strong>Prayer times are waiting for your location.</strong> Open Salah and Qibla to use your current city or pick one from the list. You can change it any time.</span></div>
+      ) : null}
+
+      {prayerReviewCount > 0 ? (
+        <div className="notice gold">
+          <Icon name="alert" />
+          <span><strong>You still have {prayerReviewCount} unlogged {prayerReviewCount === 1 ? "prayer" : "prayers"} from earlier days.</strong> Select them in the prayer record and log them as you actually prayed, or keep them as missed.</span>
+          <Link href="/salah/?tab=record" className="btn btn-secondary btn-sm"><Icon name="list" size={15} /> Review prayers</Link>
+        </div>
       ) : null}
 
       <div className="row-between">
