@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-17T04:19:50.975Z",
+  "updatedAt": "2026-12-18T01:52:28.603Z",
   "announcement": {
-    "active": false,
-    "text": "Please do your own research for Authentic Hadiths.",
+    "active": true,
+    "text": "TEST Notification from the Developers.",
     "href": "/download/",
     "label": "Open"
   },
