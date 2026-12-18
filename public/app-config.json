@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T02:57:56.633Z",
+  "updatedAt": "2026-12-18T04:00:41.124Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -54,12 +54,16 @@
   "download": {
     "version": "1.0.11",
     "releaseDate": "2026-12-18",
-    "sizeBytes": 21330337,
+    "sizeBytes": 21623706,
     "minAndroid": "Android 7.0 (API 24) or newer",
     "apkUrl": "/downloads/deen-1.0.11.apk",
-    "sha256": "fe8d5040c32ab89a9df7e2a656da0be306f4cbd27c1d96c054b374c7f891ccd6",
+    "sha256": "3bc08d5ce222daa864ad38aeaaa7f49609cc515a2415de71069bfcc9f9a95813",
     "notes": [
-      "Quran text uses the Uthmanic Hafs font for clear shadda and vowel marks. Duas and hadith use Scheherazade New. All 176 adhkar and duas have real recitations, including Ayat al-Kursi in the Quran typeface. Android reminders use a soft Deen chime. Prayer calculation methods are expanded with verified sources for North America, Europe, the Middle East, North Africa, South Asia, Southeast Asia, Russia and more, with a regional guide."
+      "Quran text now uses the Uthmanic Hafs font so shadda and all vowel marks stay clear for recitation. Duas and hadith use Scheherazade New.",
+      "All 176 adhkar and duas have verified recitations. Ayat al-Kursi and other Quranic adhkar render in the Quran typeface and play Mishary Alafasy.",
+      "Android reminders now use a soft custom Deen notification chime.",
+      "Prayer calculation methods are expanded with verified sources for North America, Europe, the Middle East, North Africa, South Asia, Southeast Asia, Russia and more, plus a regional guide in Salah.",
+      "Settings now says only Stored only on this device under Your name. Version text and small wording issues are fixed."
     ]
   }
 }
