@@ -13,6 +13,7 @@ import { useReward } from "@/lib/rewards";
 import { usePlayer, type PlayerTrack } from "@/lib/player";
 import type { QuranIndex, QuranSurah, QuranVerse, QuranWord, QuranWordsFile, TafsirFile } from "@/lib/types";
 import { cn, copyText, localDateKey } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 type ListFilter = "all" | "juz30" | "short";
 
@@ -30,7 +31,8 @@ function toArabicNumber(value: number): string {
 }
 
 function WordList({ words, onWord }: { words?: QuranWord[]; onWord: (word: QuranWord, position: number) => void }) {
-  if (!words || !words.length) return <p className="tiny muted">Word by word meanings are not available for this ayah.</p>;
+  const { t } = useI18n();
+  if (!words || !words.length) return <p className="tiny muted">{t("quran.wordUnavailable")}</p>;
   return (
     <div className="word-chips">
       {words.map((word, index) => (
@@ -86,6 +88,7 @@ function MushafView({
   onWord: (surah: QuranSurah, verse: QuranVerse, word: QuranWord, position: number, edition: string) => void;
   onOpenSurah: (id: number, ayah?: number) => void;
 }) {
+  const { t } = useI18n();
   const [visibleCount, setVisibleCount] = useState(3);
   const [loaded, setLoaded] = useState<Record<number, LoadedSurah>>({});
   const [loading, setLoading] = useState(false);
@@ -234,7 +237,7 @@ function MushafView({
                     {settings.translation ? <p className="ayah-en">{cleanTranslation(verse.en)}</p> : null}
                     {verseWords && verseWords.length ? (
                       <details className="ayah-notes">
-                        <summary>Word by word</summary>
+                        <summary>{t("quran.wordByWord")}</summary>
                         <WordList words={verseWords} onWord={(word, position) => onWord(surah, verse, word, position, words?.edition || "Quran.com word by word")} />
                       </details>
                     ) : null}
@@ -270,6 +273,7 @@ function QuranReader() {
   const params = useSearchParams();
   const hydrated = useHydrated();
   const toast = useToast();
+  const { t } = useI18n();
   const { celebrate } = useReward();
   const rawSurah = Number(params.get("surah")) || 1;
   const surahId = Math.min(114, Math.max(1, rawSurah));
@@ -422,19 +426,19 @@ function QuranReader() {
   return (
     <div>
       <PageHeader
-        eyebrow="The Quran"
+        eyebrow={t("quran.eyebrow")}
         icon="book"
-        title="Read, listen and understand"
+        title={t("quran.title")}
         description="The full mushaf in Uthmani script, with English transliteration, a clear English translation and tafsir for every passage. Made for readers who are starting their journey and for those who return every day."
         actions={
           <>
             {isMushaf ? (
-              <Button variant="primary" size="sm" icon="book" onClick={() => openSurahView(surahId)}>Single surah view</Button>
+              <Button variant="primary" size="sm" icon="book" onClick={() => openSurahView(surahId)}>{t("quran.singleSurah")}</Button>
             ) : (
-              <Button variant="primary" size="sm" icon="layers" onClick={() => router.push("/quran/?view=mushaf")}>Read full mushaf</Button>
+              <Button variant="primary" size="sm" icon="layers" onClick={() => router.push("/quran/?view=mushaf")}>{t("quran.readMushaf")}</Button>
             )}
-            <Link href="/memorize/" className="btn btn-secondary btn-sm"><Icon name="memorize" size={15} /> Memorize</Link>
-            <Link href="/settings/" className="btn btn-secondary btn-sm"><Icon name="sliders" size={15} /> Reading settings</Link>
+            <Link href="/memorize/" className="btn btn-secondary btn-sm"><Icon name="memorize" size={15} /> {t("quran.memorize")}</Link>
+            <Link href="/settings/" className="btn btn-secondary btn-sm"><Icon name="sliders" size={15} /> {t("quran.readingSettings")}</Link>
           </>
         }
       />
@@ -444,14 +448,14 @@ function QuranReader() {
           <button type="button" className={cn("mushaf-toggle", isMushaf && "active")} onClick={() => router.push("/quran/?view=mushaf")} aria-pressed={isMushaf}>
             <Icon name="layers" size={19} />
             <span className="grow">
-              <strong>Full mushaf</strong>
-              <small>Read all 114 surahs in one place</small>
+              <strong>{t("quran.fullMushaf")}</strong>
+              <small>{t("quran.fullMushafHelp")}</small>
             </span>
             {isMushaf ? <Icon name="checkCircle" size={16} /> : <Icon name="chevronRight" size={16} />}
           </button>
           <div className="search-box" style={{ marginBottom: 10 }}>
             <Icon name="search" size={16} />
-            <input value={listQuery} onChange={(event) => setListQuery(event.target.value)} placeholder="Find a surah" aria-label="Find a surah" style={{ paddingRight: 12 }} />
+            <input value={listQuery} onChange={(event) => setListQuery(event.target.value)} placeholder={t("quran.findSurah")} aria-label={t("quran.findSurah")} style={{ paddingRight: 12 }} />
           </div>
           <div className="row-wrap" style={{ marginBottom: 12 }}>
             <Segmented<ListFilter>
@@ -513,7 +517,7 @@ function QuranReader() {
                   <div className="surah-title-ar">{surah.name}</div>
                   <div className="row-wrap" style={{ justifyContent: "flex-end", marginTop: 8 }}>
                     <Tooltip label="Play this surah from the first ayah">
-                      <Button variant="primary" size="sm" icon="play" onClick={() => startAyah(surah.verses[0].global)}>Listen</Button>
+                      <Button variant="primary" size="sm" icon="play" onClick={() => startAyah(surah.verses[0].global)}>{t("quran.listen")}</Button>
                     </Tooltip>
                     <SaveButton
                       compact={false}
@@ -533,14 +537,14 @@ function QuranReader() {
 
               <div className="row-wrap" style={{ justifyContent: "space-between", margin: "12px 0 2px", gap: 10 }}>
                 <div className="row-wrap">
-                  <Tooltip label="Show or hide the English transliteration">
+                  <Tooltip label={t("quran.arabicOnlyToggle")}>
                     <button type="button" className={cn("chip", showTranslit && "active")} onClick={() => updateSettings({ translit: !showTranslit })} aria-pressed={showTranslit}>
-                      <Icon name="type" size={14} /> Transliteration
+                      <Icon name="type" size={14} /> {t("quran.transliteration")}
                     </button>
                   </Tooltip>
-                  <Tooltip label="Show or hide the English meaning">
+                  <Tooltip label={t("quran.meaningToggle")}>
                     <button type="button" className={cn("chip", settings.translation && "active")} onClick={() => updateSettings({ translation: !settings.translation })} aria-pressed={settings.translation}>
-                      <Icon name="quote" size={14} /> Meaning
+                      <Icon name="quote" size={14} /> {t("quran.meaning")}
                     </button>
                   </Tooltip>
                 </div>
@@ -588,7 +592,7 @@ function QuranReader() {
                       {showTranslit ? <p className="ayah-translit" lang="en">{verse.translit || "Transliteration is not available for this ayah."}</p> : null}
                       {settings.translation ? <p className="ayah-en">{cleanTranslation(verse.en)}</p> : null}
                       <details className="ayah-notes">
-                        <summary>Word by word</summary>
+                        <summary>{t("quran.wordByWord")}</summary>
                         <WordList words={wordsState.data?.verses[String(verse.n)]} onWord={(word, position) => openWord(surah, verse, word, position, wordsState.data?.edition || "Quran.com word by word")} />
                       </details>
                       {settings.translation && verse.footnotes ? (
@@ -720,3 +724,4 @@ export default function QuranPage() {
     </Suspense>
   );
 }
+

@@ -10,6 +10,7 @@ import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
 import type { MemPlan, QuranIndex, QuranSurah } from "@/lib/types";
 import { addDaysKey, cn, formatDate, pct, parseDateKey } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 type PlanTab = "learn" | "review" | "all";
 
@@ -18,6 +19,7 @@ function dayDiff(fromKey: string, toKey: string): number {
 }
 
 export default function MemorizePage() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const today = useTodayKey();
   const toast = useToast();
@@ -330,9 +332,9 @@ export default function MemorizePage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Memorization"
+        eyebrow={t("page.memorize.eyebrow")}
         icon="memorize"
-        title="Keep the Quran close to your heart"
+        title={t("page.memorize.title")}
         description="Build a hifz plan, learn a small portion each day and review it on a spaced schedule. Test yourself with the text hidden, and keep private notes for the ayahs that need extra care."
         actions={<Button variant="primary" icon="plus" onClick={startNewPlan}>New plan</Button>}
       />

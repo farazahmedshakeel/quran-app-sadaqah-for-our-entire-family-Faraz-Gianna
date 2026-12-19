@@ -3,13 +3,13 @@
 import { useId } from "react";
 
 /** Original qibla dial. The gold needle points to the Kaaba. When a live heading is given, the dial and needle turn with the phone. */
-export function QiblaCompass({ angle, heading = null, size = 190 }: { angle: number; heading?: number | null; size?: number }) {
+export function QiblaCompass({ angle, heading = null, size = 190, ariaLabel }: { angle: number; heading?: number | null; size?: number; ariaLabel?: string }) {
   const uid = useId().replace(/:/g, "");
   const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
   const needle = heading == null ? ((angle % 360) + 360) % 360 : (((angle - heading) % 360) + 360) % 360;
   const dial = heading == null ? 0 : -heading;
   return (
-    <svg viewBox="0 0 200 200" width={size} height={size} className="qibla-svg" role="img" aria-label={`Qibla direction ${Math.round(((angle % 360) + 360) % 360)} degrees from north${heading == null ? "" : `, phone facing ${Math.round(heading)} degrees`}`}>
+    <svg viewBox="0 0 200 200" width={size} height={size} className="qibla-svg" role="img" aria-label={ariaLabel || `Qibla direction ${Math.round(((angle % 360) + 360) % 360)} degrees from north${heading == null ? "" : `, phone facing ${Math.round(heading)} degrees`}`}>
       <defs>
         <radialGradient id={`dial-${uid}`} cx="50%" cy="42%" r="65%">
           <stop offset="0" stopColor="var(--surface)" />

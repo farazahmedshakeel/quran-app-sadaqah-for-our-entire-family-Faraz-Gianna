@@ -7,6 +7,7 @@ import { Badge, Button, Card, EmptyState, Modal, PageHeader, SectionHead, Skelet
 import { useAppStore, useHydrated } from "@/lib/store";
 import type { SavedItem, SavedType } from "@/lib/types";
 import { cn, copyText, formatDate } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const TYPE_LABELS: Record<SavedType, string> = {
   ayah: "Quran ayah",
@@ -43,6 +44,7 @@ const FOLDER_COLORS = ["#1b6b57", "#b48336", "#35617b", "#ad523c", "#685487"];
 type SortKey = "newest" | "oldest" | "title";
 
 export default function LibraryPage() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const toast = useToast();
   const saved = useAppStore((state) => state.library.saved);
@@ -139,9 +141,9 @@ export default function LibraryPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Personal library"
+        eyebrow={t("page.library.eyebrow")}
         icon="bookmark"
-        title="Everything you have saved"
+        title={t("page.library.title")}
         description="Your bookmarked ayahs, hadiths, duas, lessons and guides, kept together in one calm place. Group them into folders and find anything again in a moment."
         actions={<Link href="/quran/" className="btn btn-secondary btn-sm"><Icon name="book" size={15} /> Read Quran</Link>}
       />

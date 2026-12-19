@@ -6,10 +6,12 @@ import { usePathname } from "next/navigation";
 import { BrandLogo } from "./Brand";
 import { Button } from "./ui";
 import { useAppStore, useHydrated } from "@/lib/store";
+import { useI18n } from "@/lib/i18n";
 
 /** Asks for the user's name on first launch and keeps it on this device. */
 export function NameGate() {
   const hydrated = useHydrated();
+  const { t } = useI18n();
   const pathname = usePathname() || "/";
   const name = useAppStore((state) => state.settings.name);
   const updateSettings = useAppStore((state) => state.updateSettings);
@@ -33,7 +35,7 @@ export function NameGate() {
     event.preventDefault();
     const clean = value.trim().replace(/\s+/g, " ").slice(0, 40);
     if (clean.length < 1) {
-      setError("Please enter your name.");
+      setError(t("name.error"));
       return;
     }
     updateSettings({ name: clean });
@@ -45,11 +47,11 @@ export function NameGate() {
     <div className="modal-backdrop name-gate-backdrop">
       <div className="modal name-gate" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
         <div className="name-gate-mark"><BrandLogo size={58} /></div>
-        <h2 id="name-gate-title" className="name-gate-title">Assalamu alaikum</h2>
-        <p className="name-gate-prompt">What should Deen call you?</p>
+        <h2 id="name-gate-title" className="name-gate-title">{t("name.title")}</h2>
+        <p className="name-gate-prompt">{t("name.prompt")}</p>
         <form onSubmit={save} className="stack-sm">
           <label className="field">
-            <span className="label">Your name</span>
+            <span className="label">{t("name.label")}</span>
             <input
               className="input"
               value={value}
@@ -57,7 +59,7 @@ export function NameGate() {
                 setValue(event.target.value);
                 if (error) setError("");
               }}
-              placeholder="For example: Ahmad"
+              placeholder={t("name.placeholder")}
               maxLength={40}
               autoComplete="given-name"
               autoFocus
@@ -65,7 +67,7 @@ export function NameGate() {
           </label>
           {error ? <div className="notice rose" role="alert"><span>{error}</span></div> : null}
           <Button type="submit" variant="primary" icon="check" className="btn-block" style={{ marginTop: 4 }}>
-            Continue
+            {t("name.submit")}
           </Button>
         </form>
       </div>

@@ -14,8 +14,10 @@ import { useReward } from "@/lib/rewards";
 import { usePlayer } from "@/lib/player";
 import type { TajweedLesson } from "@/lib/types";
 import { pct } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 function TajweedHome() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const completed = useAppStore((state) => state.learning.completed);
   const doneCount = TAJWEED_LESSONS.filter((lesson) => completed.includes(`tajweed:${lesson.id}`)).length;
@@ -23,9 +25,9 @@ function TajweedHome() {
   return (
     <div>
       <PageHeader
-        eyebrow="Tajweed"
+        eyebrow={t("page.tajweed.eyebrow")}
         icon="wave"
-        title="Recite with care and beauty"
+        title={t("page.tajweed.title")}
         description="Eight structured lessons on the rules of recitation, from where letters are made to the rules of noon, meem, madd and stopping. Each lesson includes Quran examples with audio and a short study text."
       />
 
@@ -78,6 +80,7 @@ function TajweedHome() {
 }
 
 function TajweedLessonView({ lessonId }: { lessonId: string }) {
+  const { t } = useI18n();
   const router = useRouter();
   const hydrated = useHydrated();
   const toast = useToast();
@@ -135,7 +138,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
       </div>
 
       <PageHeader
-        eyebrow="Tajweed"
+        eyebrow={t("page.tajweed.eyebrow")}
         icon="wave"
         title={lesson.title}
         description={lesson.summary}

@@ -12,6 +12,7 @@ import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
 import type { AdhkarAudioFile, AdhkarCategory, AdhkarFile, AdhkarItem } from "@/lib/types";
 import { cn, copyText, normalizeText, pct } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const CATEGORY_ICONS: Record<string, IconName> = {
   morning: "sun",
@@ -51,6 +52,7 @@ const EMPTY_COUNTS: Record<string, number> = {};
 const EMPTY_DONE: string[] = [];
 
 function AdhkarReader() {
+  const { t } = useI18n();
   const params = useSearchParams();
   const today = useTodayKey();
   const toast = useToast();
@@ -165,9 +167,9 @@ function AdhkarReader() {
   return (
     <div>
       <PageHeader
-        eyebrow="Adhkar and duas"
+        eyebrow={t("page.adhkar.eyebrow")}
         icon="beads"
-        title="Remember Allah through the day"
+        title={t("page.adhkar.title")}
         description="Authentic remembrances and supplications for morning, evening, sleep, travel, meals and more. Each entry keeps its Arabic, transliteration, meaning, reference and repetition count."
         actions={
           <>

@@ -10,12 +10,14 @@ import { useAppStore, useHydrated } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
 import type { Quiz } from "@/lib/types";
 import { cn, pct } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 type Mode = "home" | "quiz" | "result";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 export default function QuizzesPage() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const { celebrate } = useReward();
   const attempts = useAppStore((state) => state.quizzes.attempts);
@@ -194,9 +196,9 @@ export default function QuizzesPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Quizzes"
+        eyebrow={t("page.quizzes.eyebrow")}
         icon="quiz"
-        title="Test what you have learned"
+        title={t("page.quizzes.title")}
         description="Short quizzes on the Quran, prayer, hadith, the Prophet's life, adhkar and the Islamic calendar. Each answer comes with a clear explanation and a reference so you learn while you check yourself."
       />
 

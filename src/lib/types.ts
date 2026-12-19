@@ -15,6 +15,7 @@ export type Madhab = "shafi" | "hanafi" | "maliki" | "hanbali";
 export type Sex = "male" | "female" | "";
 export interface Settings {
   name: string;
+  language: string;
   sex: Sex;
   theme: ThemeChoice;
   translit: boolean;

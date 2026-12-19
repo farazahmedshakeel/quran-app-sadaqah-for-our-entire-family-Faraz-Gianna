@@ -12,6 +12,7 @@ import { currentDateKeyFor, deviceTimeZone, getPrayerDay } from "@/lib/prayer";
 import { describeOfficialSource, useOfficialPrayerSync } from "@/lib/prayerSource";
 import { isNativePlatform } from "@/lib/speech";
 import { getSyncableData, useAppStore, useHydrated } from "@/lib/store";
+import { LANGUAGES, translate, useI18n, type MessageKey } from "@/lib/i18n";
 import { pinHomeWidget, WIDGET_TEMPLATES } from "@/lib/widget";
 import { cn, downloadText, formatDate, timeAgo } from "@/lib/utils";
 
@@ -28,6 +29,17 @@ const SECTIONS: { id: SectionId; label: string; icon: IconName }[] = [
   { id: "about", label: "About Deen", icon: "info" },
 ];
 
+const SECTION_KEYS: Record<SectionId, MessageKey> = {
+  profile: "settings.navProfile",
+  appearance: "settings.navAppearance",
+  quran: "settings.navQuran",
+  prayers: "settings.navPrayer",
+  adhkar: "settings.navNotifications",
+  offline: "settings.navOffline",
+  data: "settings.navData",
+  about: "settings.navAbout",
+};
+
 const OFFLINE_KEY = "deen-offline-info-v1";
 
 interface OfflineInfo {
@@ -38,6 +50,7 @@ interface OfflineInfo {
 export default function SettingsPage() {
   const hydrated = useHydrated();
   const toast = useToast();
+  const { t } = useI18n();
   const settings = useAppStore((state) => state.settings);
   const quran = useAppStore((state) => state.quran);
   const updateSettings = useAppStore((state) => state.updateSettings);
@@ -177,7 +190,7 @@ export default function SettingsPage() {
   const exportData = () => {
     const data = { exportedAt: new Date().toISOString(), app: "Deen", version: APP_VERSION, data: getSyncableData() };
     downloadText(`deen-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), "application/json");
-    toast.show("Backup file prepared. Check your downloads.");
+    toast.show(t("settings.exportDone"));
   };
 
   const confirmReset = () => {
@@ -185,7 +198,7 @@ export default function SettingsPage() {
       resetAll();
       setOfflineInfo(null);
       localStorage.removeItem(OFFLINE_KEY);
-      toast.show("Deen has been reset on this device.");
+      toast.show(t("settings.resetDone"));
     }
   };
 
@@ -208,80 +221,86 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Settings"
+        eyebrow={t("settings.eyebrow")}
         icon="sliders"
-        title="Make Deen feel like yours"
-        description="Reading preferences, prayer calculation, reminders, offline saving and your data, all in one place. Changes save immediately on this device."
+        title={t("settings.title")}
+        description={t("settings.description")}
       />
 
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Settings sections">
           {SECTIONS.map((section) => (
             <button key={section.id} type="button" className={active === section.id ? "active" : ""} onClick={() => jump(section.id)}>
-              <Icon name={section.icon} /> {section.label}
+              <Icon name={section.icon} /> {t(SECTION_KEYS[section.id])}
             </button>
           ))}
         </nav>
 
         <div className="stack" style={{ gap: 20 }}>
           <Card id="settings-profile" className="settings-section">
-            <SectionHead title="Your profile" description="Your name, your profile and the way you follow prayer. Stored only on this device." />
+            <SectionHead title={t("settings.secProfile")} description={t("settings.secProfileDesc")} />
             <div className="setting-row">
-              <div className="meta"><strong>Your name</strong><small>Stored only on this device.</small></div>
+              <div className="meta"><strong>{t("settings.name")}</strong><small>{t("settings.nameHelp")}</small></div>
               <div className="row-wrap" style={{ gap: 6, justifyContent: "flex-end" }}>
-                <input className="input" value={nameInput} onChange={(event) => setNameInput(event.target.value)} placeholder="Your name" maxLength={40} aria-label="Your name" style={{ width: 160, minHeight: 36, padding: "6px 10px", fontSize: "0.82rem" }} />
-                <Button variant="secondary" size="sm" icon="save" disabled={!nameInput.trim() || nameInput.trim() === (settings.name || "")} onClick={() => { updateSettings({ name: nameInput.trim().replace(/\s+/g, " ").slice(0, 40) }); toast.show("Your name is saved."); }}>Save</Button>
+                <input className="input" value={nameInput} onChange={(event) => setNameInput(event.target.value)} placeholder={t("settings.namePlaceholder")} maxLength={40} aria-label={t("settings.name")} style={{ width: 160, minHeight: 36, padding: "6px 10px", fontSize: "0.82rem" }} />
+                <Button variant="secondary" size="sm" icon="save" disabled={!nameInput.trim() || nameInput.trim() === (settings.name || "")} onClick={() => { updateSettings({ name: nameInput.trim().replace(/\s+/g, " ").slice(0, 40) }); toast.show(t("settings.nameSaved")); }}>{t("settings.save")}</Button>
               </div>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Profile</strong><small>Choosing Female adds a private Period tracker to your menu and dashboard links. You can change this any time.</small></div>
-              <Segmented value={settings.sex || "unset"} onChange={(value) => updateSettings({ sex: value === "unset" ? "" : (value as "male" | "female") })} label="Profile" options={[{ value: "unset", label: "Not set" }, { value: "male", label: "Male" }, { value: "female", label: "Female" }]} />
+              <div className="meta"><strong>{t("settings.profile")}</strong><small>{t("settings.profileHelp")}</small></div>
+              <Segmented value={settings.sex || "unset"} onChange={(value) => updateSettings({ sex: value === "unset" ? "" : (value as "male" | "female") })} label={t("settings.profile")} options={[{ value: "unset", label: t("settings.notSet") }, { value: "male", label: t("settings.male") }, { value: "female", label: t("settings.female") }]} />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Prayer school (madhab)</strong><small>Used for the Asr prayer time and to point you to the right study guide. Shafi, Maliki and Hanbali use the earlier Asr time. Hanafi uses the later time.</small></div>
-              <select className="select" style={{ width: 220 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label="Prayer school">
-                <option value="shafi">Shafi&apos;i</option>
-                <option value="hanafi">Hanafi</option>
-                <option value="maliki">Maliki</option>
-                <option value="hanbali">Hanbali</option>
+              <div className="meta"><strong>{t("settings.madhab")}</strong><small>{t("settings.madhabHelp")}</small></div>
+              <select className="select" style={{ width: 220 }} value={settings.madhab} onChange={(event) => updateSettings({ madhab: event.target.value as typeof settings.madhab })} aria-label={t("settings.madhab")}>
+                <option value="shafi">{t("settings.madhabShafi")}</option>
+                <option value="hanafi">{t("settings.madhabHanafi")}</option>
+                <option value="maliki">{t("settings.madhabMaliki")}</option>
+                <option value="hanbali">{t("settings.madhabHanbali")}</option>
               </select>
             </div>
             {settings.sex === "female" ? (
               <div className="row-wrap" style={{ marginTop: 12 }}>
-                <Link href="/period/" className="btn btn-primary btn-sm"><Icon name="heart" size={15} /> Open Period tracker</Link>
-                <span className="tiny muted">Log period days and see a simple private prediction.</span>
+                <Link href="/period/" className="btn btn-primary btn-sm"><Icon name="heart" size={15} /> {t("settings.openPeriod")}</Link>
+                <span className="tiny muted">{t("settings.periodHelp")}</span>
               </div>
             ) : null}
           </Card>
 
           <Card id="settings-appearance" className="settings-section">
-            <SectionHead title="Appearance" description="Light, dark, or follow your device." />
+            <SectionHead title={t("settings.secAppearance")} description={t("settings.secAppearanceDesc")} />
             <div className="setting-row">
-              <div className="meta"><strong>Theme</strong><small>Your choice applies across the whole app and is remembered on this device.</small></div>
-              <Segmented value={settings.theme} onChange={(value) => updateSettings({ theme: value })} label="Theme" options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Device" }]} />
+              <div className="meta"><strong>{t("settings.theme")}</strong><small>{t("settings.themeHelp")}</small></div>
+              <Segmented value={settings.theme} onChange={(value) => updateSettings({ theme: value })} label={t("settings.theme")} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }, { value: "system", label: t("settings.device") }]} />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Reduce motion</strong><small>Softens page transitions and animations. Your device setting is respected automatically too.</small></div>
-              <Toggle checked={settings.reduceMotion} onChange={(checked) => updateSettings({ reduceMotion: checked })} label="Reduce motion" />
+              <div className="meta"><strong>{t("settings.language")}</strong><small>{t("settings.languageHelp")}</small></div>
+              <select className="select" style={{ width: 220, maxWidth: "100%" }} value={settings.language || "en"} onChange={(event) => { const next = event.target.value; updateSettings({ language: next }); toast.show(translate(next, "settings.languageSaved")); }} aria-label={t("settings.language")}>
+                {LANGUAGES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Dashboard cards</strong><small>Choose which cards appear on your dashboard.</small></div>
-              <Link href="/" className="btn btn-secondary btn-sm"><Icon name="grid" size={15} /> Open dashboard</Link>
+              <div className="meta"><strong>{t("settings.reduceMotion")}</strong><small>{t("settings.reduceMotionHelp")}</small></div>
+              <Toggle checked={settings.reduceMotion} onChange={(checked) => updateSettings({ reduceMotion: checked })} label={t("settings.reduceMotion")} />
+            </div>
+            <div className="setting-row">
+              <div className="meta"><strong>{t("settings.dashboardCards")}</strong><small>{t("settings.dashboardCardsHelp")}</small></div>
+              <Link href="/" className="btn btn-secondary btn-sm"><Icon name="grid" size={15} /> {t("settings.openDashboard")}</Link>
             </div>
           </Card>
 
           <Card id="settings-quran" className="settings-section">
-            <SectionHead title="Quran reading" description="How the mushaf looks and sounds for you." />
+            <SectionHead title={t("settings.secQuran")} description={t("settings.secQuranDesc")} />
             <div className="setting-row">
-              <div className="meta"><strong>English transliteration</strong><small>Show the Latin letter pronunciation guide below each ayah.</small></div>
-              <Toggle checked={settings.translit} onChange={(checked) => updateSettings({ translit: checked })} label="Transliteration" />
+              <div className="meta"><strong>{t("settings.translit")}</strong><small>{t("settings.translitHelp")}</small></div>
+              <Toggle checked={settings.translit} onChange={(checked) => updateSettings({ translit: checked })} label={t("quran.transliteration")} />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>English meaning</strong><small>Show the Saheeh International translation below each ayah.</small></div>
-              <Toggle checked={settings.translation} onChange={(checked) => updateSettings({ translation: checked })} label="Translation" />
+              <div className="meta"><strong>{t("settings.meaning")}</strong><small>{t("settings.meaningHelp")}</small></div>
+              <Toggle checked={settings.translation} onChange={(checked) => updateSettings({ translation: checked })} label={t("quran.meaning")} />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Arabic text size</strong><small>Current size: {settings.arabicFontSize} pixels. The Arabic uses the Scheherazade New typeface for duas and hadith, and the Uthmanic Hafs typeface for Quran ayahs and Quranic adhkar.</small></div>
+              <div className="meta"><strong>{t("settings.arabicSize")}</strong><small>{t("settings.arabicSizeHelp", { size: settings.arabicFontSize })}</small></div>
               <div className="row" style={{ gap: 10, minWidth: 210 }}>
                 <span className="tiny muted">A</span>
                 <input type="range" min={24} max={48} step={2} value={settings.arabicFontSize} onChange={(event) => updateSettings({ arabicFontSize: Number(event.target.value) })} aria-label="Arabic text size" style={{ flex: 1, accentColor: "var(--brand-2)" }} />
@@ -289,23 +308,23 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Reciter</strong><small>The voice used for ayah audio. Audio streams from the Islamic Network CDN.</small></div>
-              <select className="select" style={{ width: 280, maxWidth: "100%" }} value={settings.reciterId} onChange={(event) => updateSettings({ reciterId: event.target.value })} aria-label="Reciter" disabled={!reciters.length}>
-                {reciters.length ? reciters.map((reciter) => <option key={reciter.id} value={reciter.id}>{reciter.name} · {reciter.style}</option>) : <option value={settings.reciterId}>Loading reciters</option>}
+              <div className="meta"><strong>{t("settings.reciter")}</strong><small>{t("settings.reciterHelp")}</small></div>
+              <select className="select" style={{ width: 280, maxWidth: "100%" }} value={settings.reciterId} onChange={(event) => updateSettings({ reciterId: event.target.value })} aria-label={t("settings.reciter")} disabled={!reciters.length}>
+                {reciters.length ? reciters.map((reciter) => <option key={reciter.id} value={reciter.id}>{reciter.name} · {reciter.style}</option>) : <option value={settings.reciterId}>{t("settings.loadingReciters")}</option>}
               </select>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Daily reading goal</strong><small>Number of ayahs you aim to read each day. Used on your dashboard and activity log.</small></div>
+              <div className="meta"><strong>{t("settings.dailyGoal")}</strong><small>{t("settings.dailyGoalHelp")}</small></div>
               <div className="row" style={{ gap: 6 }}>
-                <Tooltip label="Decrease goal"><Button variant="secondary" size="icon-sm" aria-label="Decrease daily goal" onClick={() => setQuranGoal(Math.max(1, quran.dailyGoal - 1))}><Icon name="minus" size={15} /></Button></Tooltip>
-                <span className="pill" style={{ minWidth: 62, justifyContent: "center" }}>{quran.dailyGoal} ayahs</span>
-                <Tooltip label="Increase goal"><Button variant="secondary" size="icon-sm" aria-label="Increase daily goal" onClick={() => setQuranGoal(Math.min(100, quran.dailyGoal + 1))}><Icon name="plus" size={15} /></Button></Tooltip>
+                <Tooltip label={t("settings.decreaseGoal")}><Button variant="secondary" size="icon-sm" aria-label={t("settings.decreaseGoal")} onClick={() => setQuranGoal(Math.max(1, quran.dailyGoal - 1))}><Icon name="minus" size={15} /></Button></Tooltip>
+                <span className="pill" style={{ minWidth: 62, justifyContent: "center" }}>{t("settings.ayahs", { count: quran.dailyGoal })}</span>
+                <Tooltip label={t("settings.increaseGoal")}><Button variant="secondary" size="icon-sm" aria-label={t("settings.increaseGoal")} onClick={() => setQuranGoal(Math.min(100, quran.dailyGoal + 1))}><Icon name="plus" size={15} /></Button></Tooltip>
               </div>
             </div>
           </Card>
 
           <Card id="settings-prayers" className="settings-section">
-            <SectionHead title="Prayer" description="Location, calculation and reminders for the five daily prayers." />
+            <SectionHead title={t("settings.secPrayer")} description={t("settings.secPrayerDesc")} />
             <div className="setting-row">
               <div className="meta"><strong>Location</strong><small>{location ? `${location.label} · ${location.timeZone || deviceTimeZone()}` : "No location set yet. Prayer times need your city."}</small></div>
               <Link href="/salah/" className="btn btn-secondary btn-sm"><Icon name="pin" size={15} /> {location ? "Change location" : "Set location"}</Link>
@@ -334,12 +353,12 @@ export default function SettingsPage() {
               </select>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Prayer reminders</strong><small>{native ? "Scheduled on this device by the Android app, even when the app is closed. They appear in your phone notification bar with Deen's own soft chime." : "On the website, reminders appear while a Deen tab stays open. The Android app sends them when closed."}</small></div>
-              <Toggle checked={settings.prayerReminders} onChange={(checked) => void toggleReminder("prayerReminders", checked)} label="Prayer reminders" />
+              <div className="meta"><strong>{t("settings.prayerReminders")}</strong><small>{t("settings.prayerRemindersHelp")}</small></div>
+              <Toggle checked={settings.prayerReminders} onChange={(checked) => void toggleReminder("prayerReminders", checked)} label={t("settings.prayerReminders")} />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Unlogged prayer reminder</strong><small>If today&apos;s prayers are still not logged, Deen asks you in the evening and reminds you to log them. Unlogged prayers become missed when the day ends.</small></div>
-              <Toggle checked={settings.prayerLogReminders} onChange={(checked) => void toggleReminder("prayerLogReminders", checked)} label="Unlogged prayer reminder" />
+              <div className="meta"><strong>{t("settings.unlogged")}</strong><small>{t("settings.unloggedHelp")}</small></div>
+              <Toggle checked={settings.prayerLogReminders} onChange={(checked) => void toggleReminder("prayerLogReminders", checked)} label={t("settings.unlogged")} />
             </div>
             {settings.prayerLogReminders ? (
               <div className="setting-row">
@@ -348,9 +367,9 @@ export default function SettingsPage() {
               </div>
             ) : null}
             <div className="setting-row">
-              <div className="meta"><strong>Remind me before prayer</strong><small>How early each reminder arrives.</small></div>
-              <select className="select" style={{ width: 170 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label="Minutes before prayer">
-                {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? "At prayer time" : `${minutes} minutes before`}</option>)}
+              <div className="meta"><strong>{t("settings.beforePrayer")}</strong><small>{t("settings.beforeHelp")}</small></div>
+              <select className="select" style={{ width: 170 }} value={settings.preMinutes} onChange={(event) => updateSettings({ preMinutes: Number(event.target.value) })} aria-label={t("settings.beforePrayer")}>
+                {[0, 5, 10, 15, 20, 30].map((minutes) => <option key={minutes} value={minutes}>{minutes === 0 ? t("settings.atPrayerTime") : t("settings.minutesBefore", { count: minutes })}</option>)}
               </select>
             </div>
             {native && exactAlarm !== "unsupported" && exactAlarm !== "granted" ? (
@@ -366,7 +385,7 @@ export default function SettingsPage() {
           </Card>
 
           <Card id="settings-adhkar" className="settings-section">
-            <SectionHead title="Notifications" description="Choose what is sent, when it arrives and whether it uses your name. On Android, reminders arrive in your phone notification bar even when the app is closed." />
+            <SectionHead title={t("settings.secNotifications")} description={t("settings.secNotificationsDesc")} />
             <div className="setting-row">
               <div className="meta"><strong>Use my name in notifications</strong><small>{settings.name ? `Notifications start with "${settings.name}" so you know the reminder is for you.` : "Add your name in Your profile first. Until then notifications use a general greeting."}</small></div>
               <Toggle checked={settings.notifyName} onChange={(checked) => updateSettings({ notifyName: checked })} label="Use my name in notifications" />
@@ -433,16 +452,16 @@ export default function SettingsPage() {
             </div>
 
             <div className="row-wrap" style={{ marginTop: 10 }}>
-              <Button size="sm" icon="bell" loading={testing} onClick={() => void runTest()}>Send a test notification</Button>
-              <span className="tiny muted">Permission: {permission === "granted" ? "allowed" : permission === "denied" ? "blocked in settings" : permission === "unsupported" ? "not supported here" : "not asked yet"}. {native ? "The app asks when you first enable a reminder." : "The website asks when you send a test or turn on a reminder."}</span>
+              <Button size="sm" icon="bell" loading={testing} onClick={() => void runTest()}>{t("settings.testNotification")}</Button>
+              <span className="tiny muted">{t("settings.permission", { state: permission === "granted" ? t("settings.allowed") : permission === "denied" ? t("settings.blocked") : t("settings.notAsked") })} {t("settings.permissionHelp")}</span>
             </div>
             <div className="notice" style={{ marginTop: 12 }}><Icon name="info" /><span>Reminders are a helpful means, not a condition for worship. Prayer times remain valid even if a notification is delayed, and you remain responsible for praying on time.</span></div>
           </Card>
 
           <Card id="settings-offline" className="settings-section">
-            <SectionHead title="Offline content" description="Save every file so the Quran, tafsir, adhkar and hadith work without internet." />
+            <SectionHead title={t("settings.secOffline")} description={t("settings.secOfflineDesc")} />
             {native ? (
-              <div className="notice"><Icon name="checkCircle" /><span>The Android app includes the full Quran, tafsir, adhkar and hadith library inside the app. Reading and searching work without internet. Only audio streaming needs a connection.</span></div>
+              <div className="notice"><Icon name="checkCircle" /><span>{t("settings.offlineDesc")}</span></div>
             ) : (
               <>
                 <p className="small muted" style={{ marginBottom: 12 }}>Deen saves pages and content as you browse. Use this button to save the complete library in advance. The total download is about 60 to 75 MB and is stored in your browser.</p>
@@ -454,7 +473,7 @@ export default function SettingsPage() {
                   </div>
                 ) : null}
                 <div className="row-wrap">
-                  <Button variant="primary" icon="download" loading={offlineProgress.active} onClick={() => void saveOffline()}>{offlineInfo ? "Update offline content" : "Save all content offline"}</Button>
+                  <Button variant="primary" icon="download" loading={offlineProgress.active} onClick={() => void saveOffline()}>{offlineInfo ? t("settings.updateOffline") : t("settings.saveOffline")}</Button>
                   {offlineInfo ? <span className="tiny muted">Last saved {timeAgo(offlineInfo.at)} · {offlineInfo.count} files</span> : <span className="tiny muted">{canOfflineWeb ? "Works in the installed web app and most modern browsers." : "Open Deen in a supported browser or install the app to use offline saving."}</span>}
                 </div>
                 <p className="tiny muted" style={{ marginTop: 10 }}>Audio recitation streams from the internet and is not included in this offline save. If you clear your browser data, run the save again.</p>
@@ -539,24 +558,24 @@ export default function SettingsPage() {
           ) : null}
 
           <Card id="settings-data" className="settings-section">
-            <SectionHead title="Your data" description="Your worship record stays yours. Export a backup or start fresh." />
+            <SectionHead title={t("settings.secData")} description={t("settings.secDataDesc")} />
             <div className="setting-row">
               <div className="meta"><strong>Stored on this device</strong><small>Deen has no accounts and no sign in. Your progress stays in this browser or app.</small></div>
               <Link href="/about/" className="btn btn-secondary btn-sm"><Icon name="info" size={15} /> About Deen</Link>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Export a backup</strong><small>Download a JSON file with your saved items, reading log, prayer log, memorization plans and settings. Keep it private.</small></div>
-              <Button variant="secondary" size="sm" icon="download" onClick={exportData}>Export backup</Button>
+              <div className="meta"><strong>{t("settings.exportBackup")}</strong><small>{t("settings.exportHelp")}</small></div>
+              <Button variant="secondary" size="sm" icon="download" onClick={exportData}>{t("settings.exportBackup")}</Button>
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Reset Deen on this device</strong><small>Removes everything stored locally. This cannot be undone. Export a backup first if you want to keep your record.</small></div>
-              <Button variant="danger" size="sm" icon="trash" onClick={confirmReset}>Reset local data</Button>
+              <div className="meta"><strong>{t("settings.resetData")}</strong><small>{t("settings.resetHelp")}</small></div>
+              <Button variant="danger" size="sm" icon="trash" onClick={confirmReset}>{t("settings.resetData")}</Button>
             </div>
             <p className="tiny muted" style={{ marginTop: 10 }}>Deen does not sell or share your data. There are no ads and no tracking scripts.</p>
           </Card>
 
           <Card id="settings-about" className="settings-section">
-            <SectionHead title="About Deen" description={`Version ${APP_VERSION} · built for calm, authentic daily worship.`} />
+            <SectionHead title={t("settings.secAbout")} description={t("settings.secAboutDesc", { version: APP_VERSION })} />
             <div className="row-wrap" style={{ marginBottom: 12 }}>
               <Badge tone="green" icon="shield">No ads</Badge>
               <Badge tone="gold" icon="book">Sources cited</Badge>

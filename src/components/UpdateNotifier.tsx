@@ -6,6 +6,7 @@ import { Icon } from "./Icon";
 import { fetchAppConfig } from "@/lib/config";
 import { APP_VERSION } from "@/lib/constants";
 import { CHANNEL_UPDATES, ensureChannels, notificationsNative } from "@/lib/notifications";
+import { useI18n } from "@/lib/i18n";
 
 const SEEN_KEY = "deen-update-notice-seen-v1";
 
@@ -18,6 +19,7 @@ interface Notice {
 /** Checks the live config for an update notice and shows it in the app and as a device notification. */
 export function UpdateNotifier() {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     let active = true;
@@ -44,7 +46,7 @@ export function UpdateNotifier() {
               notifications: [
                 {
                   id: 790000001,
-                  title: `Deen ${item.version || "update"} is available`,
+                  title: t("update.available", { version: item.version || "update" }),
                   body: item.message,
                   schedule: { at: new Date(Date.now() + 1200) },
                   channelId: CHANNEL_UPDATES,
@@ -81,8 +83,8 @@ export function UpdateNotifier() {
         <span><strong>{versionPrefix}</strong> {body}</span>
       </span>
       <span className="row">
-        <Link href={notice.href} className="link" onClick={() => setNotice(null)}>Update <Icon name="arrowRight" size={13} /></Link>
-        <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Hide update notice" onClick={() => setNotice(null)}>
+        <Link href={notice.href} className="link" onClick={() => setNotice(null)}>{t("update.update")} <Icon name="arrowRight" size={13} /></Link>
+        <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={t("update.hide")} onClick={() => setNotice(null)}>
           <Icon name="close" size={15} />
         </button>
       </span>

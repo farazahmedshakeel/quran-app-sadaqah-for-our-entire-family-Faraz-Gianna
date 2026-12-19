@@ -8,6 +8,7 @@ import { PILGRIM_GUIDES } from "@/content/hajj";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
 import type { GuideStep, PilgrimGuide } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 function routePath(points: { x: number; y: number }[]): string {
   if (points.length === 0) return "";
@@ -236,6 +237,7 @@ function GuideView({ guide, initialStep = 0 }: { guide: PilgrimGuide; initialSte
 }
 
 function HajjContent() {
+  const { t } = useI18n();
   const params = useSearchParams();
   const guideParam = params.get("guide");
   const [guideId, setGuideId] = useState<"hajj" | "umrah">(guideParam === "umrah" ? "umrah" : "hajj");
@@ -249,9 +251,9 @@ function HajjContent() {
   return (
     <div>
       <PageHeader
-        eyebrow="Hajj and Umrah"
+        eyebrow={t("page.hajj.eyebrow")}
         icon="kaaba"
-        title="Your companion for the sacred journey"
+        title={t("page.hajj.title")}
         description="A clear, step by step guide to Hajj and Umrah, with preparation checklists, the duas reported in the Sunnah and practical tips for the rites. Save your progress as you prepare."
         actions={
           <Segmented<"hajj" | "umrah">

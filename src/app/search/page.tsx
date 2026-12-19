@@ -9,6 +9,7 @@ import { LESSONS } from "@/content/learning";
 import { TAJWEED_LESSONS } from "@/content/tajweed";
 import { getAllHadithCollections, getAdhkar, getQuranIndex, getSurah } from "@/lib/data";
 import { normalizeText } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface SearchResult {
   id: string;
@@ -72,6 +73,7 @@ interface GroupState {
 }
 
 function SearchInner() {
+  const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const qParam = (params.get("q") || "").trim();
@@ -242,9 +244,9 @@ function SearchInner() {
   return (
     <div>
       <PageHeader
-        eyebrow="Search"
+        eyebrow={t("page.search.eyebrow")}
         icon="search"
-        title="Find anything in Deen"
+        title={t("page.search.title")}
         description="One search across the Quran, hadith collections, adhkar and duas, learning lessons and tajweed notes. Search runs on your device, so your words stay private."
       />
 

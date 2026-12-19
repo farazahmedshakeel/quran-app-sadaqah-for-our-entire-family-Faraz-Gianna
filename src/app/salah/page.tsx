@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PrayerStatusModal } from "@/components/PrayerStatusModal";
 import { QiblaCompass } from "@/components/QiblaCompass";
+import { useI18n } from "@/lib/i18n";
 import { Badge, Button, Card, PageHeader, SectionHead, Segmented, Skeleton, Toast, Toggle, Tooltip, useToast } from "@/components/ui";
 import { PrayerGuide } from "@/components/PrayerGuide";
 import { PrayerRecord } from "@/components/PrayerRecord";
@@ -75,6 +76,7 @@ export default function SalahPage() {
   const hydrated = useHydrated();
   const now = useNow(1000);
   const toast = useToast();
+  const { t } = useI18n();
   const { celebrate } = useReward();
   const settings = useAppStore((state) => state.settings);
   const prayers = useAppStore((state) => state.prayers);
@@ -561,45 +563,50 @@ export default function SalahPage() {
             </Card>
 
             <Card>
-              <SectionHead title="Qibla direction" description={location ? "The dial shows true north. The gold needle points to the Kaaba in Makkah." : "Choose a location to see the qibla."} />
+              <SectionHead title={t("salah.qiblaTitle")} description={location ? t("salah.qiblaDesc") : t("salah.qiblaEmpty")} />
               {location && qibla != null ? (
                 <>
                   <div className="qibla-wrap">
-                    <QiblaCompass angle={qibla} heading={heading} size={196} />
+                    <QiblaCompass
+                      angle={qibla}
+                      heading={heading}
+                      size={196}
+                      ariaLabel={heading == null ? t("salah.qiblaDialTitle", { degree: Math.round(qibla) }) : t("salah.qiblaDialFacing", { degree: Math.round(qibla), heading: Math.round(heading) })}
+                    />
                     <div>
                       <div className="qibla-angle">{Math.round(qibla)}°</div>
-                      <div className="tiny muted">from true north · facing {compassPoint(qibla)}</div>
+                      <div className="tiny muted">{t("salah.qiblaFromNorth", { point: compassPoint(qibla) })}</div>
                       {compassState === "active" ? (
                         <div className="row" style={{ marginTop: 8, gap: 6, flexWrap: "wrap" }}>
-                          <Badge tone="green" icon="compass">Live compass</Badge>
-                          <span className="tiny muted">Phone facing {heading == null ? "..." : `${Math.round(heading)}°`}</span>
+                          <Badge tone="green" icon="compass">{t("salah.qiblaLive")}</Badge>
+                          <span className="tiny muted">{t("salah.qiblaPhoneFacing", { degree: heading == null ? "..." : Math.round(heading) })}</span>
                         </div>
                       ) : (
-                        <p className="small muted" style={{ marginTop: 8 }}>Hold a compass flat, find north, then turn until you face {Math.round(qibla)} degrees clockwise from north.</p>
+                        <p className="small muted" style={{ marginTop: 8 }}>{t("salah.qiblaHint", { degree: Math.round(qibla) })}</p>
                       )}
                     </div>
                   </div>
                   <div className="row-wrap" style={{ marginTop: 12 }}>
                     {compassState === "active" ? (
-                      <Button variant="secondary" size="sm" icon="compass" onClick={stopCompass}>Stop live compass</Button>
+                      <Button variant="secondary" size="sm" icon="compass" onClick={stopCompass}>{t("salah.qiblaStop")}</Button>
                     ) : (
-                      <Button variant="secondary" size="sm" icon="compass" onClick={() => void startCompass()}>Start live compass</Button>
+                      <Button variant="secondary" size="sm" icon="compass" onClick={() => void startCompass()}>{t("salah.qiblaStart")}</Button>
                     )}
                   </div>
                   {compassState === "active" ? (
-                    <p className="tiny muted" style={{ marginTop: 10 }}>Hold your phone flat and turn until the gold needle points straight up. The live needle follows your phone&apos;s magnetic compass, so it can differ from true north by a few degrees depending on where you are. If the needle moves strangely, move the phone in a figure 8 to calibrate it. Check the reading against true north when you can.</p>
+                    <p className="tiny muted" style={{ marginTop: 10 }}>{t("salah.qiblaMagnetic")}</p>
                   ) : compassState === "denied" ? (
-                    <p className="tiny muted" style={{ marginTop: 10 }}>Compass permission was blocked. Allow motion and orientation access, then start the live compass again. You can still use the angle with a physical compass.</p>
+                    <p className="tiny muted" style={{ marginTop: 10 }}>{t("salah.qiblaDenied")}</p>
                   ) : compassState === "unsupported" ? (
-                    <p className="tiny muted" style={{ marginTop: 10 }}>This device did not share a compass reading. Use the angle above with a physical compass, or hold your phone flat and turn until you face {Math.round(qibla)} degrees clockwise from north.</p>
+                    <p className="tiny muted" style={{ marginTop: 10 }}>{t("salah.qiblaNoSensor", { degree: Math.round(qibla) })}</p>
                   ) : (
-                    <p className="tiny muted" style={{ marginTop: 10 }}>Start the live compass to turn the dial with your phone. Without a sensor, use a physical compass and face {Math.round(qibla)} degrees clockwise from north.</p>
+                    <p className="tiny muted" style={{ marginTop: 10 }}>{t("salah.qiblaStartHint", { degree: Math.round(qibla) })}</p>
                   )}
                 </>
               ) : (
                 <div className="empty" style={{ padding: "20px 12px" }}>
                   <Icon name="compass" size={30} />
-                  <p>Your qibla direction will appear here.</p>
+                  <p>{t("salah.qiblaNoLocation")}</p>
                 </div>
               )}
             </Card>

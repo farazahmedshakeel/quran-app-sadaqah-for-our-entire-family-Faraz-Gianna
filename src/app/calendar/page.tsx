@@ -9,6 +9,7 @@ import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { requestNotificationPermission } from "@/lib/notifications";
 import { useReward } from "@/lib/rewards";
 import { cn, formatDate, formatLongDate, localDateKey, parseDateKey } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -31,6 +32,7 @@ function eventTypeLabel(type: IslamicEvent["type"]): string {
 }
 
 export default function CalendarPage() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const today = useTodayKey();
   const toast = useToast();
@@ -126,9 +128,9 @@ export default function CalendarPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Islamic calendar"
+        eyebrow={t("page.calendar.eyebrow")}
         icon="calendar"
-        title="The Hijri year, at a glance"
+        title={t("page.calendar.title")}
         description="Follow the Islamic months, see the blessed days and fasts ahead, and keep a private record of the days you fasted. Dates use the Umm al-Qura calendar and can be adjusted by a day to match your local authority."
         actions={<Link href="/salah/" className="btn btn-secondary btn-sm"><Icon name="clock" size={15} /> Prayer times</Link>}
       />

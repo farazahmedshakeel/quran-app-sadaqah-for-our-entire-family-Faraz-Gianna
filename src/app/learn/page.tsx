@@ -13,6 +13,7 @@ import { useAppStore, useHydrated } from "@/lib/store";
 import { useReward } from "@/lib/rewards";
 import type { Lesson } from "@/lib/types";
 import { cn, pct } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const CATEGORY_ICONS: Record<string, IconName> = {
   aqeedah: "shield",
@@ -31,6 +32,7 @@ const CATEGORY_ICONS: Record<string, IconName> = {
 };
 
 function LearningHome() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const completed = useAppStore((state) => state.learning.completed);
   const [category, setCategory] = useState<string>("all");
@@ -41,9 +43,9 @@ function LearningHome() {
   return (
     <div>
       <PageHeader
-        eyebrow="Islamic learning"
+        eyebrow={t("page.learn.eyebrow")}
         icon="lamp"
-        title="Learn your deen, step by step"
+        title={t("page.learn.title")}
         description="Thirteen subjects written in clear English for everyday Muslims. Every lesson shows the Quranic verses and references it is built on, and each study note is marked until a qualified scholar reviews it."
       />
 

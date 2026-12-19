@@ -9,6 +9,7 @@ import { getAllHadithCollections, getHadithCollection, getHadithIndex } from "@/
 import { useAsync } from "@/lib/hooks";
 import type { Hadith, HadithCollectionFile, HadithCollectionMeta, HadithIndex } from "@/lib/types";
 import { cn, copyText, normalizeText } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 8;
 
@@ -37,6 +38,7 @@ function matches(haystack: string, query: string): boolean {
 }
 
 function HadithHome() {
+  const { t } = useI18n();
   const indexState = useAsync<HadithIndex>(getHadithIndex, []);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<{ hadith: Hadith; collectionName: string }[] | null>(null);
@@ -86,9 +88,9 @@ function HadithHome() {
   return (
     <div>
       <PageHeader
-        eyebrow="Hadith library"
+        eyebrow={t("page.hadith.eyebrow")}
         icon="scroll"
-        title="Authentic narrations, clearly referenced"
+        title={t("page.hadith.title")}
         description="Read across eight collections in Arabic with English translation, book and chapter labels, and the grading recorded in the source. Weak and fabricated narrations are filtered out."
       />
 

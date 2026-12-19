@@ -9,6 +9,7 @@ import { formatBytes, useAppConfig } from "@/lib/config";
 import { useInstallPrompt } from "@/lib/hooks";
 import { isNativePlatform } from "@/lib/speech";
 import { copyText, formatDate } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const FEATURES = [
   { icon: "book" as const, title: "Full Quran", text: "114 surahs with Uthmani script, transliteration, English translation and tafsir." },
@@ -22,6 +23,7 @@ const FEATURES = [
 ];
 
 export default function DownloadPage() {
+  const { t } = useI18n();
   const config = useAppConfig();
   const toast = useToast();
   const install = useInstallPrompt();
@@ -38,9 +40,9 @@ export default function DownloadPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Download"
+        eyebrow={t("page.download.eyebrow")}
         icon="download"
-        title="Deen for Android, and the web"
+        title={t("page.download.title")}
         description="Install Deen on your phone for reminders that work with the app closed, or add Deen to your home screen from the browser. The same calm design, the same authentic content."
       />
 

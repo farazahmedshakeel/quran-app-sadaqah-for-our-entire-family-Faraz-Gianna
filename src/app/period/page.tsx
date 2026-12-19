@@ -7,6 +7,7 @@ import { Badge, Button, Card, PageHeader, SectionHead, Skeleton, Toast, Tooltip,
 import { buildGregorianMonth, dayLabel, flowFor, getPeriodStats, monthLabel, WEEKDAY_LABELS } from "@/lib/period";
 import { useAppStore, useHydrated, useTodayKey } from "@/lib/store";
 import { cn, daysBetweenKeys, formatDate, parseDateKey } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const FLOW_LABELS = {
   period: "Period day",
@@ -15,6 +16,7 @@ const FLOW_LABELS = {
 } as const;
 
 export default function PeriodPage() {
+  const { t } = useI18n();
   const hydrated = useHydrated();
   const today = useTodayKey();
   const toast = useToast();
@@ -74,9 +76,9 @@ export default function PeriodPage() {
     return (
       <div>
         <PageHeader
-          eyebrow="Private health tracker"
+          eyebrow={t("page.period.eyebrow")}
           icon="heart"
-          title="Period tracker"
+          title={t("page.period.title")}
           description="A private place to log period days and see a simple prediction. This section is available when your profile is set to female."
         />
         <div className="empty" style={{ padding: "42px 20px" }}>
@@ -113,7 +115,7 @@ export default function PeriodPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Private health tracker"
+        eyebrow={t("page.period.eyebrow")}
         icon="heart"
         title="Your cycle, quietly tracked"
         description="Log your period days in one tap, see them marked on the calendar and get a simple prediction. Everything stays private on this device."

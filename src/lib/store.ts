@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 
 export const DEFAULT_SETTINGS: Settings = {
   name: "",
+  language: "en",
   sex: "",
   theme: "light",
   translit: true,
@@ -559,6 +560,7 @@ export const useAppStore = create<AppStore>()(
         const madhabs: Madhab[] = ["shafi", "hanafi", "maliki", "hanbali"];
         if (!madhabs.includes(settings.madhab as Madhab)) settings.madhab = "shafi";
         if (settings.sex !== "male" && settings.sex !== "female") settings.sex = "";
+        if (!["en", "ur", "ar", "es", "hi", "fr", "it", "bn"].includes(settings.language)) settings.language = "en";
         if (typeof settings.prayerLogReminders !== "boolean") settings.prayerLogReminders = DEFAULT_SETTINGS.prayerLogReminders;
         if (typeof settings.prayerLogTime !== "string" || !/^\d{2}:\d{2}$/.test(settings.prayerLogTime)) settings.prayerLogTime = DEFAULT_SETTINGS.prayerLogTime;
         const loggedDates = Object.keys(state.prayers || {}).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
