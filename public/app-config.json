@@ -8,7 +8,7 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.12",
+    "version": "1.0.13",
     "message": "Deen 1.0.12 is ready: a clearer prayer widget, a louder reminder chime with on-time reminders, official prayer times and audio that keeps playing across the app.",
     "href": "/download/"
   },
@@ -52,11 +52,11 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.12",
-    "releaseDate": "2026-12-18",
+    "version": "1.0.13",
+    "releaseDate": "2026-12-19",
     "sizeBytes": 21693442,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.12.apk",
+    "apkUrl": "/downloads/deen-1.0.13.apk",
     "sha256": "79485a64acd68156fee26b42ce2428bf542b7924293e912b0185468496d3f326",
     "notes": [
       "Today's Prayers widget now highlights the next prayer in an Up Next row and lists the other prayers in a compact two-column grid.",
