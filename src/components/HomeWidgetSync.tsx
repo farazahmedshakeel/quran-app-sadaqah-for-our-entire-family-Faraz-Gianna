@@ -34,7 +34,7 @@ export function HomeWidgetSync() {
       .then((file) => {
         if (!active) return;
         const items = file.items
-          .filter((item) => item.arabic && item.translation && item.arabic.length <= 300 && item.translation.length <= 220)
+          .filter((item) => !item.qpcHafs && item.arabic && item.translation && item.arabic.length <= 300 && item.translation.length <= 220)
           .map((item) => ({ ar: item.arabic, tr: item.translation, tl: item.transliteration || "" }));
         if (items.length > 120) {
           const step = items.length / 120;

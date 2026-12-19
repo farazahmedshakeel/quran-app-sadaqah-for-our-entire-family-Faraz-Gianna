@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icon";
 import { Ornament } from "@/components/Brand";
@@ -203,25 +203,21 @@ export function useReward(): RewardContextValue {
 export function RewardProvider({ children }: { children: ReactNode }) {
   const profileName = useAppStore((state) => state.settings.name);
   const [reward, setReward] = useState<Reward | null>(null);
-  const timerRef = useRef<number | null>(null);
 
-  const close = useCallback(() => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = null;
-    setReward(null);
-  }, []);
+  const close = useCallback(() => setReward(null), []);
 
   const celebrate = useCallback(
     (kind: RewardKind, extra?: RewardExtra) => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
       setReward(buildReward(kind, profileName || "friend", extra));
-      timerRef.current = window.setTimeout(() => {
-        setReward(null);
-        timerRef.current = null;
-      }, 5000);
     },
     [profileName],
   );
+
+  useEffect(() => {
+    if (!reward) return;
+    const timer = window.setTimeout(() => setReward(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [reward]);
 
   useEffect(() => {
     if (!reward) return;
@@ -231,10 +227,6 @@ export function RewardProvider({ children }: { children: ReactNode }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [reward, close]);
-
-  useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
-  }, []);
 
   const value = useMemo(() => ({ celebrate }), [celebrate]);
 

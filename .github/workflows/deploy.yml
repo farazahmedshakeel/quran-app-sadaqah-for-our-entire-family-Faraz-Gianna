@@ -42,6 +42,9 @@ jobs:
             python scripts/build-data.py
           fi
 
+      - name: Verify Quran text
+        run: npm run verify:quran
+
       - name: Build static site
         run: npm run build
 

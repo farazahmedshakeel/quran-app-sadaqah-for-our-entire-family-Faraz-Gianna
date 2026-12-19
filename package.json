@@ -9,6 +9,7 @@
     "build": "next build && node scripts/fix-rsc-paths.mjs",
     "typecheck": "tsc --noEmit",
     "data": "python scripts/build-data.py",
+    "verify:quran": "node scripts/verify-quran.mjs",
     "cap:sync": "npx cap sync",
     "android:debug": "cd android && ./gradlew assembleDebug",
     "apk:register": "node scripts/register-apk.mjs",

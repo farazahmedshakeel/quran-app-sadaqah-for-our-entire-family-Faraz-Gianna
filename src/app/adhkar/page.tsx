@@ -257,7 +257,7 @@ function AdhkarReader() {
                 const loadingThis = Boolean(isCurrent) && playerStatus === "loading";
                 const audioEntry = audioState.data?.items[item.id];
                 const topCategory = item.categories[0] || activeId;
-                const isQuranText = item.title === "Ayat al-Kursi" || item.title === "Last Two Verses of Al-Baqarah";
+                const isQuranText = Boolean(item.qpcHafs) || item.title === "Ayat al-Kursi" || item.title === "Last Two Verses of Al-Baqarah";
                 return (
                   <article key={item.id} className={cn("adhkar-card", isCurrent && "current")} aria-current={isCurrent ? "true" : undefined}>
                     <div className="row-between" style={{ alignItems: "flex-start" }}>

@@ -281,7 +281,7 @@ export default function SettingsPage() {
               <Toggle checked={settings.translation} onChange={(checked) => updateSettings({ translation: checked })} label="Translation" />
             </div>
             <div className="setting-row">
-              <div className="meta"><strong>Arabic text size</strong><small>Current size: {settings.arabicFontSize} pixels. The Arabic uses the Scheherazade New typeface for duas and hadith, and the Uthmanic Hafs typeface for Quran ayahs.</small></div>
+              <div className="meta"><strong>Arabic text size</strong><small>Current size: {settings.arabicFontSize} pixels. The Arabic uses the Scheherazade New typeface for duas and hadith, and the Uthmanic Hafs typeface for Quran ayahs and Quranic adhkar.</small></div>
               <div className="row" style={{ gap: 10, minWidth: 210 }}>
                 <span className="tiny muted">A</span>
                 <input type="range" min={24} max={48} step={2} value={settings.arabicFontSize} onChange={(event) => updateSettings({ arabicFontSize: Number(event.target.value) })} aria-label="Arabic text size" style={{ flex: 1, accentColor: "var(--brand-2)" }} />

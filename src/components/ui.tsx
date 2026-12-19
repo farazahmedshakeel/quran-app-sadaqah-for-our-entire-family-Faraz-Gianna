@@ -55,28 +55,16 @@ export function Button({
 export function Tooltip({ label, children, side = "top", className }: { label: string; children: ReactNode; side?: "top" | "right"; className?: string }) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
-  const hideTimerRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
+  const [showCount, setShowCount] = useState(0);
   const [coords, setCoords] = useState<{ top: number; left: number; placement: "top" | "bottom" } | null>(null);
-
-  const clearHideTimer = () => {
-    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = null;
-  };
 
   const show = () => {
     setOpen(true);
-    clearHideTimer();
-    hideTimerRef.current = window.setTimeout(() => {
-      hideTimerRef.current = null;
-      setOpen(false);
-    }, 3000);
+    setShowCount((count) => count + 1);
   };
 
-  const hide = () => {
-    clearHideTimer();
-    setOpen(false);
-  };
+  const hide = () => setOpen(false);
 
   const update = () => {
     const trigger = triggerRef.current;
@@ -103,7 +91,11 @@ export function Tooltip({ label, children, side = "top", className }: { label: s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, label]);
 
-  useEffect(() => () => clearHideTimer(), []);
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => setOpen(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [open, showCount]);
 
   useEffect(() => {
     if (!open) return;
@@ -126,6 +118,7 @@ export function Tooltip({ label, children, side = "top", className }: { label: s
       onFocus={show}
       onBlur={hide}
       onClick={show}
+      onTouchStart={show}
     >
       {children}
       {open && typeof document !== "undefined"

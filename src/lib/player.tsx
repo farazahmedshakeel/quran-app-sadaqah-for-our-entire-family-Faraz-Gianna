@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
-import { Button, Tooltip } from "@/components/ui";
+import { Tooltip } from "@/components/ui";
 import { useAppStore } from "./store";
 
 export type PlayerStatus = "idle" | "loading" | "playing" | "paused" | "error";
@@ -256,11 +256,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 export function MiniPlayer() {
   const { track, status, queue, index, continuous, hidden, togglePlay, stop, next, prev, toggleContinuous, hideBar, showBar } = usePlayer();
   const visible = Boolean(track);
+  const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.body.classList.toggle("has-player", visible && !hidden);
     return () => document.body.classList.remove("has-player");
   }, [visible, hidden]);
+
+  // Keep the fixed bar, the reward popup and the page padding aligned with the real bar height.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!visible || hidden) {
+      root.style.removeProperty("--mini-player-h");
+      return;
+    }
+    const bar = barRef.current;
+    if (!bar) return;
+    const measure = () => root.style.setProperty("--mini-player-h", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(bar);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--mini-player-h");
+    };
+  }, [visible, hidden, queue.length, track?.kind]);
 
   if (!track) return null;
 
@@ -268,8 +290,8 @@ export function MiniPlayer() {
     return (
       <Tooltip label="Show player" className="mini-restore-tip">
         <button type="button" className="mini-player-restore" onClick={showBar} aria-label="Show audio player">
-          <Icon name={status === "playing" ? "volume" : "play"} size={18} />
-          {status === "playing" ? <span className="playing-dot" aria-hidden="true" /> : null}
+          <Icon name={status === "playing" || status === "loading" ? "volume" : "play"} size={18} />
+          {status === "playing" || status === "loading" ? <span className="playing-dot" aria-hidden="true" /> : null}
         </button>
       </Tooltip>
     );
@@ -277,70 +299,66 @@ export function MiniPlayer() {
 
   const playing = status === "playing";
   const loading = status === "loading";
+  const paused = status === "paused";
   const statusText =
     status === "error"
       ? "Recitation did not load. Tap play to retry."
-      : status === "loading"
+      : loading
         ? "Loading recitation"
-        : status === "paused"
-          ? "Paused"
+        : paused
+          ? "Paused. Tap play to resume."
           : track.subtitle || "Playing";
+  const hasQueue = queue.length > 1;
 
   return (
     <div className="mini-player-wrap" role="region" aria-label="Audio player">
-      <div className="mini-player">
-        <Button
-          variant="primary"
-          size="icon"
-          className="btn-circle mini-player-main"
-          aria-label={playing || loading ? "Pause" : status === "paused" ? "Resume" : "Play"}
-          loading={loading}
+      <div className="mini-player" ref={barRef}>
+        <button
+          type="button"
+          className="btn btn-primary btn-circle mini-player-main"
+          aria-label={playing || loading ? "Pause" : paused ? "Resume" : "Play"}
           onClick={togglePlay}
         >
-          <Icon name={playing || loading ? "pause" : "play"} size={16} />
-        </Button>
+          {loading ? <span className="spinner" aria-hidden="true" /> : <Icon name={playing ? "pause" : "play"} size={18} />}
+        </button>
         <div className="now">
           <strong>{track.title}</strong>
           <small>{statusText}</small>
         </div>
         <div className="mini-player-actions">
-          {queue.length > 1 ? (
-            <>
-              <Tooltip label="Previous">
-                <Button variant="ghost" size="icon-sm" aria-label="Previous" disabled={index <= 0} onClick={prev}>
-                  <Icon name="chevronLeft" size={16} />
-                </Button>
-              </Tooltip>
-              <Tooltip label="Next">
-                <Button variant="ghost" size="icon-sm" aria-label="Next" disabled={index >= queue.length - 1} onClick={next}>
-                  <Icon name="chevronRight" size={16} />
-                </Button>
-              </Tooltip>
-            </>
-          ) : null}
-          {track.kind === "quran" && queue.length > 1 ? (
-            <Tooltip label={continuous ? "Continuous play is on" : "Continuous play is off"}>
-              <Button
-                variant={continuous ? "secondary" : "ghost"}
-                size="icon-sm"
-                aria-label="Toggle continuous play"
-                onClick={toggleContinuous}
-              >
-                <Icon name="refresh" size={15} />
-              </Button>
-            </Tooltip>
-          ) : null}
-          <Tooltip label="Hide player bar">
-            <Button variant="ghost" size="icon-sm" aria-label="Hide player bar" onClick={hideBar}>
-              <Icon name="chevronDown" size={17} />
-            </Button>
+          <Tooltip label="Hide player bar, audio keeps playing">
+            <button type="button" className="mp-icon-btn mp-hide-btn" aria-label="Hide player bar, audio keeps playing" onClick={hideBar}>
+              <Icon name="chevronDown" size={18} />
+            </button>
           </Tooltip>
-          <Tooltip label={status === "paused" ? "Stop and close player" : "Stop audio"}>
-            <Button variant="ghost" size="icon-sm" aria-label="Stop audio" onClick={stop}>
+          <Tooltip label={paused ? "Stop and close player" : "Stop audio and close player"}>
+            <button type="button" className="mp-icon-btn mp-stop-btn" aria-label={paused ? "Stop and close player" : "Stop audio"} onClick={stop}>
               <Icon name="stop" size={15} />
-            </Button>
+            </button>
           </Tooltip>
         </div>
+        {hasQueue ? (
+          <div className="mini-player-extra">
+            <Tooltip label="Previous track">
+              <button type="button" className="mp-icon-btn mp-icon-btn-sm" aria-label="Previous track" disabled={index <= 0} onClick={prev}>
+                <Icon name="chevronLeft" size={16} />
+              </button>
+            </Tooltip>
+            <span className="mini-player-count">{index + 1} / {queue.length}</span>
+            <Tooltip label="Next track">
+              <button type="button" className="mp-icon-btn mp-icon-btn-sm" aria-label="Next track" disabled={index >= queue.length - 1} onClick={next}>
+                <Icon name="chevronRight" size={16} />
+              </button>
+            </Tooltip>
+            {track.kind === "quran" ? (
+              <Tooltip label={continuous ? "Continuous play is on" : "Continuous play is off"}>
+                <button type="button" className="mp-chip" aria-pressed={continuous} aria-label="Toggle continuous play" onClick={toggleContinuous}>
+                  <Icon name="refresh" size={13} /> {continuous ? "Continuous: on" : "Continuous: off"}
+                </button>
+              </Tooltip>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

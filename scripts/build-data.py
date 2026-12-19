@@ -2,8 +2,10 @@
 """Build the offline scripture data for Sadaqah from open, referenced sources.
 
 Sources
-  Quran Arabic (QPC Hafs), transliteration and Saheeh International translation:
-      https://quran-json.risanb.com  (CC BY-SA 4.0; Quran text credits in manifest)
+  Quran Arabic (QPC Hafs):
+      https://api.quran.com/api/v4/quran/verses/qpc_hafs (official Quran.com API v4)
+  Quran transliteration and Saheeh International translation:
+      https://quran-json.risanb.com  (CC BY-SA 4.0; credits in manifest)
   Tafsir Al-Mukhtasar (English):
       https://github.com/spa5k/tafsir_api (MIT repository)
   Hadith:
@@ -33,6 +35,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "public" / "data"
 SCRATCH = ROOT / ".scratch"
 QURAN_BASE = "https://quran-json.risanb.com"
+QPC_API_BASE = "https://api.quran.com/api/v4/quran/verses/qpc_hafs"
+ADHKAR_QPC_OVERRIDES_PATH = ROOT / "scripts" / "adhkar-qpc-overrides.json"
+ADHKAR_STANDALONE_SHADDA_IDS = {"dua-47", "dua-52", "dua-53", "dua-63", "dua-89", "dua-111"}
 TAFSIR_BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/en-tafsir-al-mukhtasar"
 HADITH_ZIP = "https://codeload.github.com/CheeseWithSauce/HadithsJSONFormat/zip/refs/heads/main"
 ADHKAR_RAW = "https://raw.githubusercontent.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset/main"
@@ -76,26 +81,69 @@ def clean_space(value: str) -> str:
     return re.sub(r"[ \t]+", " ", (value or "").replace("\r", "")).strip()
 
 
+def clean_qpc_hafs(value: str) -> str:
+    """Keep every letter and mark; drop only the trailing ayah number and NBSP."""
+    value = re.sub(r"[\u00a0\s]+[\u0660-\u0669]+$", "", value or "")
+    return clean_space(value.replace("\u00a0", " "))
+
+
+_QPC_CACHE: dict[int, dict[int, str]] = {}
+
+
+def load_qpc_chapter(surah: int) -> dict[int, str]:
+    if surah in _QPC_CACHE:
+        return _QPC_CACHE[surah]
+    payload = fetch_json(f"{QPC_API_BASE}?chapter_number={surah}", f"qpc-hafs/{surah}.json")
+    verses: dict[int, str] = {}
+    for verse in payload.get("verses", []):
+        key = str(verse.get("verse_key", ""))
+        try:
+            number = int(key.split(":")[-1]) if ":" in key else len(verses) + 1
+        except ValueError as error:
+            raise RuntimeError(f"Bad QPC Hafs verse key in surah {surah}: {key}") from error
+        text = clean_qpc_hafs(str(verse.get("text_qpc_hafs", "")))
+        if not text:
+            raise RuntimeError(f"Empty QPC Hafs text for {surah}:{number}")
+        verses[number] = text
+    if not verses or sorted(verses) != list(range(1, len(verses) + 1)):
+        raise RuntimeError(f"Unexpected QPC Hafs verse list for surah {surah}")
+    _QPC_CACHE[surah] = verses
+    return verses
+
+
+def qpc_corpus() -> str:
+    chapters = {surah: load_qpc_chapter(surah) for surah in range(1, 115)}
+    basmala = chapters[1][1]
+    parts: list[str] = []
+    for surah in range(1, 115):
+        if surah not in (1, 9):
+            parts.append(basmala)
+        for number in sorted(chapters[surah]):
+            parts.append(chapters[surah][number])
+    return re.sub(r"\s+", " ", " ".join(parts)).strip()
+
+
 # ---------------------------------------------------------------------------
 # Quran and tafsir
 # ---------------------------------------------------------------------------
 def build_quran() -> dict:
     log("Building Quran data ...")
     chapters = fetch_json(f"{QURAN_BASE}/chapters.json", "src-chapters.json")
-    arabic_all = fetch_json(f"{QURAN_BASE}/text/qpc-hafs/quran.json", "src-qpc-hafs.json")
     translit_all = fetch_json(f"{QURAN_BASE}/transliteration/en/quran.json", "src-translit-en.json")
     translation_all = fetch_json(f"{QURAN_BASE}/translations/en-saheeh/quran.json", "src-translation-en-saheeh.json")
-    if isinstance(arabic_all, dict):
-        arabic_all = arabic_all.get("chapters") or arabic_all.get("quran")
     if isinstance(translit_all, dict):
         translit_all = translit_all.get("chapters") or translit_all.get("quran")
     if isinstance(translation_all, dict):
         translation_all = translation_all.get("chapters") or translation_all.get("quran")
-    if not (isinstance(arabic_all, list) and isinstance(translit_all, list) and isinstance(translation_all, list)):
+    if not (isinstance(translit_all, list) and isinstance(translation_all, list)):
         raise RuntimeError("Unexpected bulk Quran response shape")
 
     chapters.sort(key=lambda item: item["id"])
-    arabic_by_id = {int(c["id"]): c for c in arabic_all}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {pool.submit(load_qpc_chapter, int(chapter["id"])): int(chapter["id"]) for chapter in chapters}
+        for future in concurrent.futures.as_completed(futures):
+            future.result()
+    arabic_by_id = {sid: load_qpc_chapter(sid) for sid in sorted(int(c["id"]) for c in chapters)}
     translit_by_id = {int(c["id"]): c for c in translit_all}
     translation_by_id = {int(c["id"]): c for c in translation_all}
 
@@ -124,30 +172,30 @@ def build_quran() -> dict:
 
     index_chapters = []
     global_number = 0
-    basmala = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"
+    basmala = arabic_by_id[1][1]
     total_tafsir = 0
 
     for chapter in chapters:
         sid = int(chapter["id"])
-        a_verses = arabic_by_id[sid]["verses"]
+        a_by_number = arabic_by_id[sid]
         t_verses = translit_by_id[sid]["verses"]
         e_verses = translation_by_id[sid]["verses"]
         expected = int(chapter["total_verses"])
-        if not (len(a_verses) == len(t_verses) == len(e_verses) == expected):
+        if not (len(a_by_number) == len(t_verses) == len(e_verses) == expected):
             raise RuntimeError(
                 f"Verse count mismatch in surah {sid}: expected {expected}, got "
-                f"{len(a_verses)}/{len(t_verses)}/{len(e_verses)}"
+                f"{len(a_by_number)}/{len(t_verses)}/{len(e_verses)}"
             )
         verses = []
         for index in range(expected):
             global_number += 1
-            av = a_verses[index]
+            av = a_by_number[index + 1]
             tv = t_verses[index]
             ev = e_verses[index]
             verse = {
                 "n": index + 1,
                 "global": global_number,
-                "ar": clean_space(av["text"]),
+                "ar": av,
                 "translit": clean_space(tv.get("transliteration", "")),
                 "en": clean_space(ev.get("translation", "")),
             }
@@ -155,9 +203,6 @@ def build_quran() -> dict:
             if footnotes:
                 verse["footnotes"] = clean_space(str(footnotes))
             verses.append(verse)
-        if sid == 1:
-            basmala = verses[0]["ar"]
-
         tafsir_entries = tafsir_raw.get(sid, [])
         tafsir_map: dict[int, str] = {}
         if isinstance(tafsir_entries, list):
@@ -218,7 +263,7 @@ def build_quran() -> dict:
         "arabic": {
             "id": "qpc-hafs",
             "name": "QPC Hafs (KFGQPC)",
-            "note": "Uthmani script, Hafs reading. The basmala is shown as the opening of Surah 1 and as a header for the other surahs, except Surah 9.",
+            "note": "Official Quran.com API v4 QPC Hafs text, Uthmani script, Hafs reading. The basmala is shown as the opening of Surah 1 and as a header for the other surahs, except Surah 9.",
         },
         "tafsir": {"id": "en-tafsir-al-mukhtasar", "name": TAFSIR_EDITION},
         "reciters": [
@@ -713,6 +758,33 @@ def build_adhkar() -> dict:
         }
     )
 
+    # Apply the QPC Hafs Quranic text overrides. Each override is checked against
+    # the official QPC Hafs corpus so a stale or edited entry cannot slip in.
+    overrides = json.loads(ADHKAR_QPC_OVERRIDES_PATH.read_text(encoding="utf-8"))
+    item_ids = {item["id"] for item in items}
+    missing_overrides = sorted(set(overrides) - item_ids)
+    if missing_overrides:
+        raise RuntimeError(f"Adhkar QPC overrides point to missing items: {missing_overrides}")
+    corpus = qpc_corpus()
+    applied = 0
+    for item in items:
+        text = overrides.get(item["id"])
+        if text is None:
+            continue
+        normalized = re.sub(r"\s+", " ", text).strip()
+        valid = normalized in corpus
+        if not valid and item["id"] in ADHKAR_STANDALONE_SHADDA_IDS and normalized:
+            restored = normalized[0] + "\u0651" + normalized[1:]
+            valid = restored in corpus
+        if not valid:
+            raise RuntimeError(f"Adhkar QPC override for {item['id']} is not in the official QPC Hafs text")
+        item["arabic"] = clean_space(text)
+        item["qpcHafs"] = True
+        applied += 1
+    if applied != len(overrides):
+        raise RuntimeError(f"Applied {applied} adhkar QPC overrides, expected {len(overrides)}")
+    log(f"  Adhkar QPC Hafs overrides applied: {applied}.")
+
     counts = Counter(tag for item in items for tag in item["categories"])
     categories = [
         {"id": cid, "name": name, "description": desc, "count": counts.get(cid, 0)}
@@ -733,7 +805,7 @@ def build_adhkar() -> dict:
                 "name": "Daily Adhkar & Duas JSON Dataset",
                 "url": "https://github.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset",
                 "license": "Free to use in personal and commercial projects with a link back to the repository.",
-                "note": "Arabic, transliteration, translation, repetition notes and references are kept from the source. Category tags group the entries for reading.",
+                "note": "Arabic, transliteration, translation, repetition notes and references are kept from the source. Category tags group the entries for reading. Quranic entries are replaced with the exact QPC Hafs text and flagged qpcHafs for the Uthmanic Hafs font.",
             },
         },
     )
@@ -753,7 +825,8 @@ def main() -> int:
         "hadith": hadith,
         "adhkar": adhkar,
         "sources": [
-            {"name": "Quran JSON", "url": "https://quran-json.risanb.com", "license": "CC BY-SA 4.0; Quran text and translation under their stated licences"},
+            {"name": "Quran.com API v4 (QPC Hafs)", "url": "https://api.quran.com/api/v4/quran/verses/qpc_hafs", "license": "Quran Foundation API terms; QPC Hafs text, KFGQPC Uthmanic script"},
+            {"name": "Quran JSON (translation and transliteration)", "url": "https://quran-json.risanb.com", "license": "CC BY-SA 4.0; translation and transliteration under their stated licences"},
             {"name": "Tafsir API", "url": "https://github.com/spa5k/tafsir_api", "license": "MIT repository licence"},
             {"name": "HadithsJSONFormat", "url": "https://github.com/CheeseWithSauce/HadithsJSONFormat", "license": "MIT"},
             {"name": "Daily Adhkar & Duas JSON Dataset", "url": "https://github.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset", "license": "Free use with attribution"},

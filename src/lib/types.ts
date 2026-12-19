@@ -268,6 +268,7 @@ export interface AdhkarItem {
   reference: string;
   categories: string[];
   sourceGroup: string;
+  qpcHafs?: boolean;
   topic?: string;
   count: number;
   countNote: string;

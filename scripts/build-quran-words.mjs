@@ -2,8 +2,8 @@
 // Downloads word by word Quran meanings from the Quran.com API for offline use.
 // Output: public/data/words/{surah}.json
 // Each verse maps to an array of [arabic, transliteration, english] word tuples.
-// Only the "word" tokens are kept. End of ayah markers are left out.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+// Arabic tokens use the official QPC Hafs word text. End of ayah markers are left out.
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
@@ -33,7 +33,7 @@ async function buildSurah(surah) {
   while (page <= totalPages) {
     const params = new URLSearchParams({
       words: "true",
-      word_fields: "text_uthmani,translation,transliteration",
+      word_fields: "text_qpc_hafs,translation,transliteration",
       per_page: "50",
       page: String(page),
     });
@@ -42,26 +42,20 @@ async function buildSurah(surah) {
     for (const verse of data.verses || []) {
       const words = (verse.words || [])
         .filter((word) => word.char_type_name === "word")
-        .map((word) => [
-          String(word.text_uthmani || word.text || "").trim(),
-          String(word.transliteration?.text || "").trim(),
-          String(word.translation?.text || "").trim(),
-        ])
-        .filter((word) => word[0]);
+        .map((word) => {
+          const arabic = String(word.text_qpc_hafs || "").trim();
+          if (!arabic) throw new Error(`Missing text_qpc_hafs at ${surah}:${verse.verse_number} word ${word.position}`);
+          return [
+            arabic,
+            String(word.transliteration?.text || "").trim(),
+            String(word.translation?.text || "").trim(),
+          ];
+        });
       if (words.length) verses[String(verse.verse_number)] = words;
     }
     page += 1;
   }
   return { surah, edition: EDITION, verses };
-}
-
-async function existsValid(file) {
-  try {
-    const parsed = JSON.parse(await readFile(file, "utf8"));
-    return parsed && parsed.surah && parsed.verses && Object.keys(parsed.verses).length > 0;
-  } catch {
-    return false;
-  }
 }
 
 await mkdir(outDir, { recursive: true });
@@ -73,10 +67,6 @@ const worker = async () => {
     const surah = ids[cursor];
     cursor += 1;
     const file = path.join(outDir, `${surah}.json`);
-    if (await existsValid(file)) {
-      done += 1;
-      continue;
-    }
     const data = await buildSurah(surah);
     await writeFile(file, `${JSON.stringify(data)}\n`, "utf8");
     done += 1;

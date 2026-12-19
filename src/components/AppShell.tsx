@@ -113,6 +113,27 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSheetOpen(false);
   }, [pathname]);
 
+  // Measure the fixed bottom navigation so the player bar and popups sit exactly above it.
+  useEffect(() => {
+    const nav = document.querySelector<HTMLElement>(".bottom-nav");
+    if (!nav) return;
+    const root = document.documentElement;
+    const measure = () => {
+      const height = nav.getBoundingClientRect().height;
+      root.style.setProperty("--bottom-nav-h", `${Math.ceil(height)}px`);
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(nav);
+    window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+    };
+  }, [visibleNav.length]);
+
   useEffect(() => {
     if (sheetOpen) {
       const previous = document.body.style.overflow;

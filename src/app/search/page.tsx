@@ -17,6 +17,7 @@ interface SearchResult {
   snippet: string;
   href: string;
   arabic?: string;
+  quranFont?: boolean;
 }
 
 const SUGGESTIONS = ["patience", "mercy", "prayer", "parents", "Ramadan", "forgiveness", "knowledge", "neighbour"];
@@ -119,7 +120,7 @@ function SearchInner() {
           const haystack = `${item.title} ${item.titleAr} ${item.transliteration} ${item.translation} ${item.reference} ${item.arabic}`;
           if (matchesQuery(haystack, q)) {
             const category = item.categories[0] || "general";
-            found.push({ id: `adhkar-${item.id}`, title: item.title, subtitle: `${item.kind === "dua" ? "Dua" : "Dhikr"} · ${item.reference || "Adhkar and duas"}`, snippet: makeSnippet(item.translation, q), href: `/adhkar/?category=${category}`, arabic: item.arabic });
+            found.push({ id: `adhkar-${item.id}`, title: item.title, subtitle: `${item.kind === "dua" ? "Dua" : "Dhikr"} · ${item.reference || "Adhkar and duas"}`, snippet: makeSnippet(item.translation, q), href: `/adhkar/?category=${category}`, arabic: item.arabic, quranFont: Boolean(item.qpcHafs) });
             if (found.length >= 25) break;
           }
         }
@@ -224,7 +225,7 @@ function SearchInner() {
                     <span className="link small" style={{ flex: "none" }}>Open <Icon name="arrowRight" size={13} /></span>
                   </div>
                   <div className="tiny muted" style={{ marginTop: 2 }}><Highlight text={item.subtitle} query={qParam} /></div>
-                  {item.arabic && /[\u0600-\u06FF]/.test(qParam) ? <p className={item.id.startsWith("quran-") ? "arabic arabic-quran" : "arabic"} lang="ar" dir="rtl" style={{ fontSize: "1.25rem", lineHeight: 1.9, margin: "6px 0" }}>{item.arabic}</p> : null}
+                  {item.arabic && /[\u0600-\u06FF]/.test(qParam) ? <p className={item.id.startsWith("quran-") || item.quranFont ? "arabic arabic-quran" : "arabic"} lang="ar" dir="rtl" style={{ fontSize: "1.25rem", lineHeight: 1.9, margin: "6px 0" }}>{item.arabic}</p> : null}
                   <p className="result-snippet"><Highlight text={item.snippet} query={qParam} /></p>
                 </Link>
               ))}
