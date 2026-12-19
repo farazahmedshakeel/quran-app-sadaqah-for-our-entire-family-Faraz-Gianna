@@ -76,6 +76,9 @@ export default function SettingsPage() {
     toast.show(checked ? "Reminder turned on." : "Reminder turned off.");
   };
   const [offlineProgress, setOfflineProgress] = useState<{ active: boolean; done: number; total: number; error: string | null }>({ active: false, done: 0, total: 0, error: null });
+  const location = settings.location;
+  const sampleDayKey = location ? currentDateKeyFor(location, new Date()) : "";
+  const officialPrayer = useOfficialPrayerSync(location, sampleDayKey || undefined);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -199,9 +202,6 @@ export default function SettingsPage() {
   }
 
   const reciters = indexState.data?.reciters || [];
-  const location = settings.location;
-  const sampleDayKey = location ? currentDateKeyFor(location, new Date()) : "";
-  const officialPrayer = useOfficialPrayerSync(location, sampleDayKey || undefined);
   const sampleTimes = location ? getPrayerDay(location, sampleDayKey, settings.method, settings.madhab) : null;
   const activeWidgetTemplate = WIDGET_TEMPLATES.find((template) => template.id === (settings.widgetTemplate || "emerald")) || WIDGET_TEMPLATES[0];
 
