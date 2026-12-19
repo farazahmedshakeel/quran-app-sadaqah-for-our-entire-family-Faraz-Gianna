@@ -202,6 +202,16 @@ export default function SalahPage() {
     }, 2500);
   };
 
+  const pickMethodForCountry = (country?: string): string => {
+    const recommended = recommendedMethodForCountry(country);
+    const oldRecommended = location?.country ? recommendedMethodForCountry(location.country).methodId : "MuslimWorldLeague";
+    if (recommended.methodId !== settings.method && (settings.method === "MuslimWorldLeague" || settings.method === oldRecommended)) {
+      updateSettings({ method: recommended.methodId });
+      return recommended.methodId;
+    }
+    return settings.method;
+  };
+
   const useMyLocation = () => {
     setLocating(true);
     const apply = (lat: number, lng: number, accuracy?: number) => {
@@ -210,16 +220,19 @@ export default function SalahPage() {
       const near = nearestCity(roundedLat, roundedLng);
       const close = near.distanceKm <= 250;
       const label = close ? near.city.label : `My location (${roundedLat.toFixed(2)}, ${roundedLng.toFixed(2)})`;
+      const country = close ? near.city.country : "";
       setLocation({
         lat: roundedLat,
         lng: roundedLng,
         label,
         city: close ? near.city.name : "Current location",
-        country: close ? near.city.country : "",
+        country,
         timeZone: close ? near.city.timeZone : deviceTimeZone(),
       });
+      const method = pickMethodForCountry(country);
       setLocating(false);
-      toast.show(`${label} set for prayer times.${accuracy ? ` Accuracy about ${Math.round(accuracy)} metres.` : ""}`);
+      const methodName = CALC_METHOD_BY_ID[method]?.name;
+      toast.show(`${label} set for prayer times.${methodName ? ` Calculation method: ${methodName}.` : ""}${accuracy ? ` Accuracy about ${Math.round(accuracy)} metres.` : ""}`);
     };
     const fail = (message: string) => {
       setLocating(false);
@@ -271,7 +284,12 @@ export default function SalahPage() {
   const chooseCity = (label: string) => {
     const city = CITIES.find((item) => item.label === label);
     if (!city) return;
+    const method = pickMethodForCountry(city.country);
     setLocation(getCityLocation(city));
+    if (method !== settings.method) {
+      const methodName = CALC_METHOD_BY_ID[method]?.name || method;
+      toast.show(`${city.label} set. ${methodName} selected for ${city.country}. You can change it under Calculation method.`);
+    }
   };
 
   const missedEntries = useMemo(() => {
