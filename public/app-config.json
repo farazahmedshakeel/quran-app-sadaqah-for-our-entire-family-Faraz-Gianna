@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T22:29:57.185Z",
+  "updatedAt": "2026-12-19T01:08:28.710Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -9,7 +9,7 @@
   "updateNotice": {
     "active": true,
     "version": "1.0.13",
-    "message": "Deen 1.0.12 is ready: a clearer prayer widget, a louder reminder chime with on-time reminders, official prayer times and audio that keeps playing across the app.",
+    "message": "Deen 1.0.13 is ready: exact QPC Hafs Quran text, clearer font rendering, fixed tooltips, reward timers and player layout.",
     "href": "/download/"
   },
   "design": {
@@ -54,15 +54,16 @@
   "download": {
     "version": "1.0.13",
     "releaseDate": "2026-12-19",
-    "sizeBytes": 21693442,
+    "sizeBytes": 21698698,
     "minAndroid": "Android 7.0 (API 24) or newer",
     "apkUrl": "/downloads/deen-1.0.13.apk",
-    "sha256": "79485a64acd68156fee26b42ce2428bf542b7924293e912b0185468496d3f326",
+    "sha256": "b3e0cc504f04827c2618efd3a342f5b7498dac8fb8364a0aa6169a319bf0f8e8",
     "notes": [
-      "Today's Prayers widget now highlights the next prayer in an Up Next row and lists the other prayers in a compact two-column grid.",
-      "Prayer and other reminders now use a new, louder Deen chime on fresh Android channels so the sound is applied after an update.",
-      "Reminder scheduling now asks for exact alarm access, schedules 14 days ahead and reschedules without overlap so reminders arrive on time.",
-      "Prayer times fetch live from the closest official timetable source, and audio keeps playing while you move around the app."
+      "Quran text now uses the exact QPC Hafs Uthmani script for every surah, ayah and word.",
+      "Arabic font rendering and the Quran reading layout are clearer.",
+      "Tooltips now appear only on hover or tap and no longer stretch the page.",
+      "Reward timers now count correctly.",
+      "The Quran audio player layout is fixed."
     ]
   }
 }
