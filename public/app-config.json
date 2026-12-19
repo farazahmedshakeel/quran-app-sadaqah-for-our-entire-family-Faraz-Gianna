@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T01:38:28.673Z",
+  "updatedAt": "2026-12-19T01:49:05.872Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.15",
-    "message": "Deen 1.0.15 is ready: fixed Settings page, corrected qibla direction and a more reliable live compass.",
+    "version": "1.0.16",
+    "message": "Deen 1.0.16 is ready: Settings fixed, qibla and compass corrected, cleaner update notice and a full Hijri calendar.",
     "href": "/download/"
   },
   "design": {
@@ -52,16 +52,19 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.15",
+    "version": "1.0.16",
     "releaseDate": "2026-12-19",
-    "sizeBytes": 21698374,
+    "sizeBytes": 21698730,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.15.apk",
-    "sha256": "5494e2cac336b7845198db02cf8d135c84cd4e9b82849de6d845ed9c2c3dedb8",
+    "apkUrl": "/downloads/deen-1.0.16.apk",
+    "sha256": "2eeabac6c196d71aca9c6a694ef1620dd23fb2355948bca75e6a005a05313bdf",
     "notes": [
-      "Settings page now opens again on the website and in the Android app.",
-      "Qibla direction is now correct everywhere, including Makkah and near the Kaaba.",
-      "The live compass now uses only north-based sensor readings."
+      "Settings page opens again on the website and in the Android app.",
+      "Qibla direction is correct everywhere, including Makkah and near the Kaaba.",
+      "The live compass uses only north-based sensor readings.",
+      "The Android update notice now uses its own notification channel and does not clash with prayer reminders.",
+      "The in-app update banner no longer repeats the version text.",
+      "The Hijri calendar shows months correctly far into the past and future."
     ]
   }
 }
