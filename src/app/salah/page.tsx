@@ -173,11 +173,18 @@ export default function SalahPage() {
     stopCompass();
     let gotReading = false;
     const handler = (event: Event) => {
-      const orientation = event as DeviceOrientationEvent & { webkitCompassHeading?: number };
+      const orientation = event as DeviceOrientationEvent & { webkitCompassHeading?: number; absolute?: boolean };
       const webkit = orientation.webkitCompassHeading;
       let value: number | null = null;
       if (typeof webkit === "number" && Number.isFinite(webkit) && webkit >= 0) value = webkit % 360;
-      else if (typeof orientation.alpha === "number" && Number.isFinite(orientation.alpha)) value = (360 - orientation.alpha) % 360;
+      else if (
+        (event.type === "deviceorientationabsolute" || orientation.absolute === true) &&
+        typeof orientation.alpha === "number" &&
+        Number.isFinite(orientation.alpha)
+      ) {
+        // Only use headings tied to Earth's magnetic field, not the relative rotation of the phone.
+        value = (360 - orientation.alpha) % 360;
+      }
       if (value == null) return;
       gotReading = true;
       if (compassTimer.current) window.clearTimeout(compassTimer.current);
@@ -580,7 +587,7 @@ export default function SalahPage() {
                     )}
                   </div>
                   {compassState === "active" ? (
-                    <p className="tiny muted" style={{ marginTop: 10 }}>Hold your phone flat and turn until the gold needle points straight up. If the needle moves strangely, move the phone in a figure 8 to calibrate it. Check the reading against true north when you can.</p>
+                    <p className="tiny muted" style={{ marginTop: 10 }}>Hold your phone flat and turn until the gold needle points straight up. The live needle follows your phone&apos;s magnetic compass, so it can differ from true north by a few degrees depending on where you are. If the needle moves strangely, move the phone in a figure 8 to calibrate it. Check the reading against true north when you can.</p>
                   ) : compassState === "denied" ? (
                     <p className="tiny muted" style={{ marginTop: 10 }}>Compass permission was blocked. Allow motion and orientation access, then start the live compass again. You can still use the angle with a physical compass.</p>
                   ) : compassState === "unsupported" ? (

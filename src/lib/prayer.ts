@@ -1,4 +1,4 @@
-import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Qibla, Rounding, type CalculationParameters } from "adhan";
+import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Rounding, type CalculationParameters } from "adhan";
 import type { GeoLocation, Madhab as MadhabName, PrayerKey } from "./types";
 import { CITIES, type CityOption } from "./cities";
 import { localDateKey } from "./utils";
@@ -277,9 +277,19 @@ export function getCurrentPrayerWindow(location: GeoLocation, now: Date, method:
   return null;
 }
 
+const KAABA_LAT = 21.4225;
+const KAABA_LNG = 39.8262;
+
+/** Great-circle initial bearing from a point to the Kaaba, clockwise from true north. */
 export function getQiblaDirection(lat: number, lng: number): number {
-  const direction = Qibla(new Coordinates(lat, lng));
-  return ((direction % 360) + 360) % 360;
+  const toRad = (value: number) => (value * Math.PI) / 180;
+  const phi1 = toRad(lat);
+  const phi2 = toRad(KAABA_LAT);
+  const deltaLng = toRad(KAABA_LNG - lng);
+  const y = Math.sin(deltaLng) * Math.cos(phi2);
+  const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLng);
+  const degrees = (Math.atan2(y, x) * 180) / Math.PI;
+  return ((degrees % 360) + 360) % 360;
 }
 
 export function compassPoint(degrees: number): string {
