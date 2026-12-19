@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T01:34:55.243Z",
+  "updatedAt": "2026-12-19T01:38:28.673Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.14",
-    "message": "Deen 1.0.14 is ready: the Settings page now opens again.",
+    "version": "1.0.15",
+    "message": "Deen 1.0.15 is ready: fixed Settings page, corrected qibla direction and a more reliable live compass.",
     "href": "/download/"
   },
   "design": {
@@ -52,14 +52,16 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.14",
+    "version": "1.0.15",
     "releaseDate": "2026-12-19",
-    "sizeBytes": 21698490,
+    "sizeBytes": 21698374,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.14.apk",
-    "sha256": "9b6bc9f5d9fe3d0e25e05f06cc17d290fca46bfc3f4a97e8060981b2029d5791",
+    "apkUrl": "/downloads/deen-1.0.15.apk",
+    "sha256": "5494e2cac336b7845198db02cf8d135c84cd4e9b82849de6d845ed9c2c3dedb8",
     "notes": [
-      "Fixed the Settings page so it opens again on the website and in the Android app."
+      "Settings page now opens again on the website and in the Android app.",
+      "Qibla direction is now correct everywhere, including Makkah and near the Kaaba.",
+      "The live compass now uses only north-based sensor readings."
     ]
   }
 }
