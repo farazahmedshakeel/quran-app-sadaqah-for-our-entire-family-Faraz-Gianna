@@ -73,6 +73,12 @@ export function getHijriLookup(offset = 0, fromKey: string = localDateKey()): Ma
   return map;
 }
 
+/** Approximate Gregorian date for a Hijri date using the arithmetic Islamic calendar. */
+function estimateHijriDate(year: number, month: number, day: number): Date {
+  const julianDay = day + Math.ceil(29.5 * (month - 1)) + (year - 1) * 354 + Math.floor((3 + 11 * year) / 30) + 1948439.5 - 1;
+  return new Date(Math.round((julianDay - 2440587.5) * 86400000));
+}
+
 export function hijriDateByScan(
   target: { year: number; month: number; day: number },
   offset = 0,
@@ -82,13 +88,15 @@ export function hijriDateByScan(
   const map = getHijriLookup(offset, fromKey);
   const found = map.get(`${target.year}-${target.month}-${target.day}`);
   if (found) return found;
-  // Fallback scan for dates outside the cached window.
-  let cursor = parseDateKey(fromKey);
-  for (let i = 0; i <= 400; i += 1) {
-    const key = localDateKey(cursor);
+  // Dates outside the cached window: estimate the Gregorian date, then scan around it
+  // so any difference between the estimate and the Umm al-Qura calendar is covered.
+  const guess = estimateHijriDate(target.year, target.month, target.day);
+  const cursor = new Date(guess.getUTCFullYear(), guess.getUTCMonth(), guess.getUTCDate() - 45);
+  for (let i = 0; i <= 90; i += 1) {
+    const date = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
+    const key = localDateKey(date);
     const h = getHijriParts(key, offset);
     if (h.year === target.year && h.month === target.month && h.day === target.day) return key;
-    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 1);
   }
   return null;
 }

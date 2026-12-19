@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { fetchAppConfig } from "@/lib/config";
 import { APP_VERSION } from "@/lib/constants";
-import { notificationsNative } from "@/lib/notifications";
+import { CHANNEL_UPDATES, ensureChannels, notificationsNative } from "@/lib/notifications";
 
 const SEEN_KEY = "deen-update-notice-seen-v1";
 
@@ -39,14 +39,15 @@ export function UpdateNotifier() {
           const { LocalNotifications } = await import("@capacitor/local-notifications");
           const permission = await LocalNotifications.checkPermissions();
           if (permission.display === "granted") {
+            await ensureChannels();
             await LocalNotifications.schedule({
               notifications: [
                 {
-                  id: 740000001,
+                  id: 790000001,
                   title: `Deen ${item.version || "update"} is available`,
                   body: item.message,
                   schedule: { at: new Date(Date.now() + 1200) },
-                  channelId: "prayers",
+                  channelId: CHANNEL_UPDATES,
                   extra: { group: "update", href: item.href || "/download/" },
                 },
               ],
@@ -71,11 +72,13 @@ export function UpdateNotifier() {
   }, []);
 
   if (!notice) return null;
+  const versionPrefix = `Deen ${notice.version}`;
+  const body = notice.message.startsWith(versionPrefix) ? notice.message.slice(versionPrefix.length).trim() : notice.message;
   return (
     <div className="update-banner" role="status">
       <span className="row">
         <Icon name="sparkle" size={15} style={{ color: "var(--gold-strong)" }} />
-        <span><strong>Deen {notice.version}</strong> {notice.message}</span>
+        <span><strong>{versionPrefix}</strong> {body}</span>
       </span>
       <span className="row">
         <Link href={notice.href} className="link" onClick={() => setNotice(null)}>Update <Icon name="arrowRight" size={13} /></Link>

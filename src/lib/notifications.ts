@@ -14,6 +14,7 @@ const GROUP_FAST = "fasting";
 const CHANNEL_PRAYER = "prayers_v3";
 const CHANNEL_ADHKAR = "adhkar_v3";
 const CHANNEL_FASTING = "fasting_v3";
+export const CHANNEL_UPDATES = "updates_v1";
 const CHIME_SOUND = "deen_chime.wav";
 const PRAYER_REMINDER_DAYS = 14;
 const ADHKAR_REMINDER_DAYS = 14;
@@ -110,12 +111,13 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
-async function ensureChannels(): Promise<void> {
+export async function ensureChannels(): Promise<void> {
   if (!notificationsNative()) return;
   const channels = [
     { id: CHANNEL_PRAYER, name: "Prayer reminders", description: "Reminders before each prayer time. Plays Deen's chime.", importance: 5 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#C4923F", sound: CHIME_SOUND },
     { id: CHANNEL_ADHKAR, name: "Morning and evening adhkar", description: "Daily reminders for your adhkar session. Plays Deen's chime.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: CHIME_SOUND },
     { id: CHANNEL_FASTING, name: "Fasting reminders", description: "Reminders for voluntary fasts and Ramadan. Plays Deen's chime.", importance: 4 as const, visibility: 1 as const, vibration: true, lights: true, lightColor: "#1C6B58", sound: CHIME_SOUND },
+    { id: CHANNEL_UPDATES, name: "App updates", description: "A notice when a new Deen version is ready. Plays Deen's chime.", importance: 3 as const, visibility: 1 as const, vibration: true, lights: false, sound: CHIME_SOUND },
   ];
   for (const channel of channels) {
     try {
