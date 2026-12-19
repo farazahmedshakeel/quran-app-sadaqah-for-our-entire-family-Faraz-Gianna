@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T01:49:05.872Z",
+  "updatedAt": "2026-12-19T02:38:47.990Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.16",
-    "message": "Deen 1.0.16 is ready: Settings fixed, qibla and compass corrected, cleaner update notice and a full Hijri calendar.",
+    "version": "1.0.17",
+    "message": "New in Deen 1.0.17: choose Urdu, Arabic, Spanish, Hindi, French, Italian or Bangla for the interface. Prayer times fetch live official timetables and pick the common method for your city. Qibla and settings fixes included.",
     "href": "/download/"
   },
   "design": {
@@ -52,19 +52,21 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.16",
+    "version": "1.0.17",
     "releaseDate": "2026-12-19",
-    "sizeBytes": 21698730,
+    "sizeBytes": 22766588,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.16.apk",
-    "sha256": "2eeabac6c196d71aca9c6a694ef1620dd23fb2355948bca75e6a005a05313bdf",
+    "apkUrl": "/downloads/deen-1.0.17.apk",
+    "sha256": "181450c3e6ea65f75909e3ec6772c0ec8732e14bfea7e4481124c127e5853953",
     "notes": [
-      "Settings page opens again on the website and in the Android app.",
-      "Qibla direction is correct everywhere, including Makkah and near the Kaaba.",
-      "The live compass uses only north-based sensor readings.",
-      "The Android update notice now uses its own notification channel and does not clash with prayer reminders.",
-      "The in-app update banner no longer repeats the version text.",
-      "The Hijri calendar shows months correctly far into the past and future."
+      "Interface languages: Urdu, Arabic, Spanish, Hindi, French, Italian and Bangla, with right to left layout for Urdu and Arabic",
+      "The app picks the common calculation method for your city automatically (for example ISNA for Miami)",
+      "Prayer times fetch the official timetable live where one is published, and Al Namas now has its own city entry",
+      "Word by word starts from the Arabic side, with the English meaning following the same order",
+      "Settings page crash fixed",
+      "Qibla bearing corrected near the Kaaba and live compass uses absolute north",
+      "Update notice uses its own channel and no longer repeats the version",
+      "Hijri calendar works for dates far in the past and future"
     ]
   }
 }
