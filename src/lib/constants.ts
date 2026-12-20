@@ -2,8 +2,8 @@ import type { PrayerKey } from "./types";
 
 export const APP_NAME = "Deen";
 export const APP_TAGLINE = "Your daily deen, in one calm place.";
-export const APP_VERSION = "1.0.17";
-export const APP_RELEASE_DATE = "2026-12-19";
+export const APP_VERSION = "1.0.18";
+export const APP_RELEASE_DATE = "2026-12-20";
 export const APP_ID = "com.deen.app";
 
 export const PRAYERS: { key: PrayerKey; name: string; arabic: string; hint: string }[] = [

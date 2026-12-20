@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T02:38:47.990Z",
+  "updatedAt": "2026-12-20T08:07:29.109Z",
   "announcement": {
     "active": false,
     "text": "Gianna does this work?",
@@ -8,8 +8,8 @@
   },
   "updateNotice": {
     "active": true,
-    "version": "1.0.17",
-    "message": "New in Deen 1.0.17: choose Urdu, Arabic, Spanish, Hindi, French, Italian or Bangla for the interface. Prayer times fetch live official timetables and pick the common method for your city. Qibla and settings fixes included.",
+    "version": "1.0.18",
+    "message": "Quran text updated to KFGQPC Uthmanic Hafs v3. Adhkar wording and audio fixed. New reciters added. Qibla now follows true north.",
     "href": "/download/"
   },
   "design": {
@@ -52,21 +52,18 @@
     "quizzes": true
   },
   "download": {
-    "version": "1.0.17",
-    "releaseDate": "2026-12-19",
-    "sizeBytes": 22766588,
+    "version": "1.0.18",
+    "releaseDate": "2026-12-20",
+    "sizeBytes": 22836205,
     "minAndroid": "Android 7.0 (API 24) or newer",
-    "apkUrl": "/downloads/deen-1.0.17.apk",
-    "sha256": "181450c3e6ea65f75909e3ec6772c0ec8732e14bfea7e4481124c127e5853953",
+    "apkUrl": "/downloads/deen-1.0.18.apk",
+    "sha256": "491e1546892beb4b26174fa024ceec75de51f03d1e994fac86ea6830782b5b72",
     "notes": [
-      "Interface languages: Urdu, Arabic, Spanish, Hindi, French, Italian and Bangla, with right to left layout for Urdu and Arabic",
-      "The app picks the common calculation method for your city automatically (for example ISNA for Miami)",
-      "Prayer times fetch the official timetable live where one is published, and Al Namas now has its own city entry",
-      "Word by word starts from the Arabic side, with the English meaning following the same order",
-      "Settings page crash fixed",
-      "Qibla bearing corrected near the Kaaba and live compass uses absolute north",
-      "Update notice uses its own channel and no longer repeats the version",
-      "Hijri calendar works for dates far in the past and future"
+      "Quran Arabic text updated to KFGQPC Uthmanic Hafs v3 with the matching font",
+      "Adhkar wording corrected and all 177 entries matched to verified recordings",
+      "8 reciters added, including Abdul Basit, Yasser Al-Dosari and As-Sudais",
+      "Qibla compass now converts magnetic heading to true north for your location",
+      "Full instructions for AI agents added to the repository"
     ]
   }
 }
