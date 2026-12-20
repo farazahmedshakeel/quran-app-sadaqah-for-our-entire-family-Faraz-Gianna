@@ -9,7 +9,7 @@ Deen is a calm daily worship companion. It brings the Quran, prayer times and qi
 - Next.js 16 App Router with `output: "export"` and `trailingSlash: true`.
 - Cloudflare Worker `deen` serving `./out` plus the small Deen Studio API.
 - Capacitor 8 Android app with package id `com.deen.app` and app name `Deen`.
-- Self-hosted open source fonts: Manrope Variable, Fraunces Variable, Noto Sans Arabic Variable and Amiri Quran. No AI generated fonts and no third party icon set. All marks, ornaments, icons and diagrams are original SVG drawn in `src/components`.
+- Self-hosted open source fonts: Manrope Variable, Fraunces Variable, Noto Sans Arabic Variable, Noto Nastaliq Urdu, Noto Sans Bengali, Noto Sans Devanagari, Scheherazade New and the unmodified KFGQPC Uthmanic Hafs v3.0 font for the Quran and Quranic adhkar. No AI generated fonts and no third party icon set. All marks, ornaments, icons and diagrams are original SVG drawn in `src/components`.
 - Zustand persisted local state with schema version `deen-state-v1`.
 
 ## Local development
@@ -32,9 +32,12 @@ Rebuild bundled offline data only when needed:
 
 ```bash
 npm run data
+node scripts/build-quran-words.mjs   # only after Quran text or word alignment changes
+node scripts/build-adhkar-audio.mjs   # after adhkar text or audio changes
+npm run verify:quran
 ```
 
-The generated data under `public/data` is committed with the app so the build does not need the network.
+The generated data under `public/data` is committed with the app so the build does not need the network. The Quran uses the KFGQPC Uthmanic Hafs v3 text, and `npm run verify:quran` checks it against the live quran.ws file and pinned SHA-256 checksums.
 
 ## Environment
 
@@ -110,7 +113,7 @@ npx wrangler deploy
 
 The Worker name is `deen` and the assets directory is `./out` in `wrangler.jsonc`.
 
-GitHub Actions deploys on pushes to `main` and on manual dispatch. The repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already set.
+GitHub Actions deploys on pushes to `main` and on manual dispatch. The repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already set. Android releases are dispatched with `.github/workflows/android-release.yml`. Full agent and release instructions, including the API dispatch steps, are in `AGENTS.md`.
 
 ## Documentation
 
@@ -126,6 +129,7 @@ Content:
 
 Build and release:
 
+- `AGENTS.md`: complete guide for AI coding agents, including content rules, data pipelines, verification and releases. `CLAUDE.md` and `.github/copilot-instructions.md` point to it.
 - `docs/ARCHITECTURE.md`: app structure and data flow.
 - `docs/RELEASE.md`: release checklist.
 

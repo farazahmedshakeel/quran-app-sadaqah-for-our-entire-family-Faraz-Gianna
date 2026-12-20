@@ -12,7 +12,7 @@ import { PrayerRecord } from "@/components/PrayerRecord";
 import { CALC_METHOD_BY_ID, CALC_METHOD_GROUPS, CALC_METHODS, CALC_REGION_GUIDANCE, CITIES, POPULAR_CITIES, PRAYER_STATUS_LABELS, PRAYERS, recommendedMethodForCountry, type CityOption } from "@/lib/constants";
 import { useNow } from "@/lib/hooks";
 import { exactAlarmPermission, notificationPermission, notificationsNative, openExactAlarmSettings, requestNotificationPermission, sendTestNotification } from "@/lib/notifications";
-import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, nearestCity, shiftDateKey } from "@/lib/prayer";
+import { compassPoint, currentDateKeyFor, deviceTimeZone, formatPrayerDateTime, getCityLocation, getCurrentPrayerWindow, getNextPrayer, getPrayerDay, getQiblaDirection, locationTimeZone, magneticToTrueHeading, nearestCity, shiftDateKey } from "@/lib/prayer";
 import { getReviewCount, getUnloggedCount } from "@/lib/prayerLog";
 import { useAppStore, useHydrated } from "@/lib/store";
 import { prayerRewardKind, useReward } from "@/lib/rewards";
@@ -174,20 +174,32 @@ export default function SalahPage() {
     }
     stopCompass();
     let gotReading = false;
+    const lat = location?.lat;
+    const lng = location?.lng;
     const handler = (event: Event) => {
       const orientation = event as DeviceOrientationEvent & { webkitCompassHeading?: number; absolute?: boolean };
       const webkit = orientation.webkitCompassHeading;
-      let value: number | null = null;
-      if (typeof webkit === "number" && Number.isFinite(webkit) && webkit >= 0) value = webkit % 360;
-      else if (
+      let magnetic: number | null = null;
+      if (typeof webkit === "number" && Number.isFinite(webkit) && webkit >= 0) {
+        // iOS reports a compass heading measured from magnetic north.
+        magnetic = webkit % 360;
+      } else if (
         (event.type === "deviceorientationabsolute" || orientation.absolute === true) &&
         typeof orientation.alpha === "number" &&
         Number.isFinite(orientation.alpha)
       ) {
         // Only use headings tied to Earth's magnetic field, not the relative rotation of the phone.
-        value = (360 - orientation.alpha) % 360;
+        let alpha = orientation.alpha;
+        const beta = orientation.beta;
+        const gamma = orientation.gamma;
+        if (typeof beta === "number" && Number.isFinite(beta) && typeof gamma === "number" && Number.isFinite(gamma)) {
+          // Small tilt compensation so the heading stays steady when the phone is not perfectly flat.
+          alpha += (beta * gamma) / 90;
+        }
+        magnetic = ((360 - (alpha % 360)) % 360 + 360) % 360;
       }
-      if (value == null) return;
+      if (magnetic == null) return;
+      const value = lat != null && lng != null ? magneticToTrueHeading(magnetic, lat, lng) : magnetic;
       gotReading = true;
       if (compassTimer.current) window.clearTimeout(compassTimer.current);
       setHeading(value);

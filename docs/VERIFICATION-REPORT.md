@@ -1,6 +1,6 @@
 # Deen verification report
 
-Date: 15 December 2026
+Date: 20 December 2026
 
 ## 1. Purpose and limits
 
@@ -21,11 +21,13 @@ The app separates three kinds of content:
 | Tafsir entries | 6,231 |
 | Tafsir edition | Al-Mukhtasar, English |
 | Translation | Saheeh International |
-| Arabic text | QPC Hafs from the quran-json source |
+| Arabic text | KFGQPC Uthmanic Hafs v3 from text.quran.ws, displayed in the unmodified UthmanicHafs v3.0 font |
+| Word tokens | 77,429, aligned to the KFGQPC v3 ayah text so tokens rebuild each ayah |
 
 Checks:
 
 - The build validates that Arabic, transliteration and translation arrays load for all 114 surahs.
+- `npm run verify:quran` checks all 114 surahs, 6,236 ayahs, 77,429 word tokens and 40 Quranic adhkar entries against pinned SHA-256 checksums, basmala consistency, ordering rules and the live KFGQPC Uthmanic Hafs v3 file from quran.ws. The latest run passed offline and live.
 - The five ayahs without a tafsir entry are shown with a clear notice instead of invented text.
 - Every Quran reference in authored content and calendar notes was resolved against the bundled surah data. Result: 18 references checked, 0 missing.
 
@@ -64,10 +66,13 @@ Source: Daily Adhkar & Duas JSON Dataset (179 raw entries: 65 adhkar and 114 dua
 | --- | --- |
 | Raw entries | 179 |
 | Excluded | 4 |
-| Curated entry added | 1 |
-| Final entries | 176 |
+| Curated entries added | 2 (entering home, and `dua-19b` After Rising from Ruku) |
+| Final entries | 177 |
 | Categories | 18 |
+| Quranic entries using exact KFGQPC v3 text | 40 |
 | Entries without Arabic, translation or reference | 0 |
+| Entries with a real matched recording | 177 (112 OpenDua, 57 Masnun Dua, 8 Quran Alafasy) |
+| Entries using a device voice | 0 |
 
 Excluded entries and reasons, recorded in `public/data/adhkar.json`:
 
@@ -76,15 +81,18 @@ Excluded entries and reasons, recorded in `public/data/adhkar.json`:
 3. `dhikr-63`, the evening copy of the same Hasbiyallahu narration. Excluded for the same reason.
 4. `dua-8`, the longer entering the home dua. The chain of Sunan Abi Dawud 5096 is graded weak by al-Albani. Excluded.
 
-Curated addition: `dhikr-curated-entering-home`, saying `Bismillah` when entering the home, from Sahih Muslim 2018a. The grading text cites Jabir ibn Abdullah and was checked against a second source.
+Curated additions: `dhikr-curated-entering-home`, saying `Bismillah` when entering the home, from Sahih Muslim 2018a, and `dua-19b` for rising from ruku (`Rabbana wa lakal hamd`, Sahih al-Bukhari 796). The second lets `dua-19` hold only `Sami' allahu liman hamidah` and its own recording.
 
-Reference audit for the 176 kept entries:
+Wording corrections stored in `scripts/adhkar-text-overrides.json` and checked against Hisn al-Muslim and the cited narrations: the evening ending of `dhikr-54` (`al-masir`), restoring `al-'afwa wa` in `dhikr-57`, single phrase count in `dhikr-30`, adding `min` in `dhikr-35`, `Allahumma qini` in `dhikr-36`, single `la ilaha illa Allah` in `dhikr-16` (title Kalima Tayyibah, Quran 47:19), full Hisn al-Muslim text for `dua-33`, adding `karim` in `dua-48`, doubling `dua-85`, correcting `dua-102`, and full verse text for `dua-90` (18:39), `dua-110` (7:126), `dua-111` (60:4) and `dua-112` (25:65). `dua-33` no longer uses the Quranic font flag.
 
-- 154 unique reference strings.
+Reference audit for the 177 kept entries:
+
+- 155 unique reference strings.
 - All reference collections are Sunni: Quran, Sahih Muslim, Sunan Abi Dawud, Sahih al-Bukhari, Jami' at-Tirmidhi, Sunan Ibn Majah, Sunan an-Nasa'i, Musnad Ahmad, Sahih Ibn Hibban, Muwatta Malik and Al-Adab al-Mufrad.
 - A scan for Shia source names such as al-Kafi, Bihar al-Anwar, Nahj al-Balagha, Man la yahduruhu al-Faqih, al-Saduq, al-Kulayni, al-Mufid, al-Tusi and Majlisi found no matches in adhkar references.
 - A scan for weak, da'if, mawdu', fabricated, munkar and batil wording in kept entries found no matches.
 - Every entry has a reference, Arabic text and English translation.
+- All 177 entries have a recording matched by normalized Arabic text. All 155 unique audio URLs returned HTTP 200 when checked. OpenDua and Masnun recordings cover corrected entries such as Travel dua `dua-34`; full-verse entries use complete Quran recordings.
 
 Important limit: entries that cite Musnad Ahmad, Sahih Ibn Hibban, Muwatta Malik or Al-Adab al-Mufrad were not individually matched to the bundled hadith library, which does not contain those collections. Their source references are shown as given by the dataset. A qualified scholar should still review the full adhkar list, translations and repeat counts.
 
@@ -124,7 +132,7 @@ Important limit: the authored lessons, tajweed lessons, Hajj and Umrah guides, q
 ## 6. Prayer times, qibla and calendar calculations
 
 - Prayer times use the `adhan` library. The user selects a calculation method and Asr madhab (Shafi'i, Maliki, Hanbali or Hanafi). The app states that local mosque timings and high latitude rules can differ.
-- Qibla direction is calculated from device coordinates to the Kaaba with the `qibla` function in the `adhan` library and drawn on a custom compass. Location is optional and stays on the device.
+- Qibla direction is calculated from device coordinates to the Kaaba with the `qibla` function in the `adhan` library, which gives a bearing from true north. Phone compass sensors report a magnetic heading, so `src/lib/prayer.ts` uses `geomagnetism` (World Magnetic Model 2025, valid to 2029) to get the declination at the user's location and `src/app/salah/page.tsx` converts the magnetic heading to true north before drawing the needle. This fixes the large offset seen in North America, where declination reaches about minus 12 degrees in New York and about plus 11 degrees in Los Angeles. Location is optional and stays on the device.
 - The Hijri calendar uses the browser `Intl` Umm al-Qura calendar with a user adjustable day offset of plus or minus two days. The offset control is shown because moon sighting and local authority dates can differ.
 - None of these calculated values is presented as revelation or as a binding fatwa.
 
@@ -147,6 +155,19 @@ Important limit: the authored lessons, tajweed lessons, Hajj and Umrah guides, q
 - Android release APK built with JDK 21, Android SDK 36 and Gradle 8.14.3. `apksigner` verifies the v2 signature. `aapt2` badging confirms package `com.deen.app`, version name `1.0.0`, label `Deen` and permissions for internet, location, notifications, boot completed and exact alarms. The registered APK is 20,199,242 bytes with SHA-256 `09c57f754fce1052216b3c31db80f45328ca8eecd34160730351bbe8123d6042`. The live download matches that size and hash and contains no nested copy of itself.
 - The APK was not installed on a physical Android device or emulator during this audit. On-device checks of the splash screen, permissions, reminders, text to speech and audio playback remain for the release checklist.
 - Live site check after deploy at `https://deen.obiz.workers.dev`: home and download pages loaded at 390 px and 1280 px with no console error and no horizontal overflow. `/api/health` reports `studio: true`, `github: false`, `workflow: false`. Studio publishing waits for GitHub secrets.
+
+Update 20 December 2026:
+
+- `npm run typecheck`: passed.
+- `npm run verify:quran`: passed offline and live against quran.ws for all 6,236 ayahs, 77,429 words and 40 Quranic adhkar entries.
+- `npm run build`: passed, static export produced 24 routes.
+- Node checks with the `geomagnetism` package gave these magnetic declinations: New York minus 12.456 degrees, Miami minus 7.404 degrees, Los Angeles plus 11.324 degrees, London plus 1.242 degrees and Makkah plus 3.500 degrees. These are model values and were not measured on a phone compass.
+- Adhkar audio build: 177 of 177 entries matched, 112 OpenDua, 57 Masnun Dua, 8 Quran, 0 device voice. All mapped URLs were checked individually. The new `dua-19b` (After Rising from Ruku) audio and the Travel dua (`dua-34`) recording were verified as HTTP 200.
+- Reciter URL checks: all 8 reciters returned HTTP 200 for 1:1 and 2:255. In the browser, the settings reciter list showed all 8 names, and selecting Abdul Basit made the Quran reader request `https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/001001.mp3`.
+- Browser checks at desktop and phone widths: `/quran/?surah=1` shows the KFGQPC v3 text, the Uthmanic Hafs font loads (`document.fonts.check` true, computed font family starts with Uthmanic Hafs), Word by word opens with 29 tokens and English meanings for Al-Faatiha, and there is no horizontal overflow. `/adhkar/` shows `All 177 entries have a real recording.`; searching Travel shows 4 dua cards and searching Rising from Ruku shows `dua-19` and `dua-19b`. `/settings/` shows both audio CDNs and the KFGQPC v3 source sentence.
+- Simulated compass events in the browser at Toronto coordinates: a magnetic heading of 0 degrees gave `Phone facing 350°` for both the Android-style event and the iOS-style `webkitCompassHeading` event, showing the declination correction applies before display. The test used synthetic events, not a physical magnetometer.
+- Language smoke test on `/adhkar/` for all 8 languages: each rendered its heading with no crash and correct text direction (Urdu and Arabic right to left, others left to right).
+- Browser playback of each reciter on a real device, on-device compass behavior and APK installation were not tested in this environment and remain on the release checklist.
 
 ## 9. What still needs human review before public religious use
 

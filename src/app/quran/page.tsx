@@ -322,7 +322,7 @@ function QuranReader() {
         id: `quran:${verse.global}`,
         title: `${surahData.translitName} ${surahData.id}:${verse.n}`,
         subtitle: reciterInfo?.name || "Reciter",
-        url: ayahAudioUrl(verse.global, settings.reciterId, reciters),
+        url: ayahAudioUrl(verse.global, settings.reciterId, reciters, { surah: surahData.id, ayah: verse.n }),
         kind: "quran" as const,
         meta: { markReadGlobal: verse.global, surahId: surahData.id, ayahNo: verse.n },
       }));
@@ -561,7 +561,7 @@ function QuranReader() {
                 </div>
               </div>
 
-              <p className="tiny muted" style={{ marginTop: 8 }}>The Arabic text is shown exactly as received from the QPC Hafs Mushaf. Open Word by word under an ayah to see each word's meaning and save it.</p>
+              <p className="tiny muted" style={{ marginTop: 8 }}>The Arabic text is shown exactly as received from the KFGQPC Uthmanic Hafs v3 Mushaf. Open Word by word under an ayah to see each word's meaning and save it.</p>
 
               {!showTranslit && !settings.translation ? (
                 <div className="notice" style={{ marginTop: 12 }}><Icon name="info" /><span>Arabic only is on. Turn on Transliteration or Meaning above whenever you want help with the words.</span></div>
@@ -664,7 +664,7 @@ function QuranReader() {
               </div>
 
               <div className="mushaf-note">
-                <strong>Sources.</strong> Arabic: {index?.arabic.name || "QPC Hafs"}. Translation: {index?.translation.name || "Saheeh International"}. Transliteration: {index?.transliteration.name || "English transliteration"}. Tafsir: {index?.tafsir.name || "Al-Mukhtasar"}. Text is stored as received from these sources.
+                <strong>Sources.</strong> Arabic: {index?.arabic.name || "KFGQPC Uthmanic Hafs v3"}. Translation: {index?.translation.name || "Saheeh International"}. Transliteration: {index?.transliteration.name || "English transliteration"}. Tafsir: {index?.tafsir.name || "Al-Mukhtasar"}. Text is stored as received from these sources.
               </div>
             </>
           )}

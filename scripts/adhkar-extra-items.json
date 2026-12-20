@@ -1,0 +1,21 @@
+[
+  {
+    "id": "dua-19b",
+    "sourceId": 0,
+    "kind": "dua",
+    "title": "After Rising from Ruku",
+    "titleAr": "بعد الرفع من الركوع",
+    "arabic": "رَبَّنَا وَلَكَ الْحَمْدُ، حَمْدًا كَثِيرًا طَيِّبًا مُبَارَكًا فِيهِ",
+    "transliteration": "Rabbana wa lakal-hamd, hamdan kathiran tayyiban mubarakan fih",
+    "translation": "Our Lord, and to You belongs all praise, abundant, good and blessed praise.",
+    "reference": "Sahih al-Bukhari 799",
+    "categories": ["prayer", "prophetic_duas", "general"],
+    "sourceGroup": "Curated",
+    "topic": "mosque_prayer",
+    "count": 1,
+    "countNote": "When rising from ruku",
+    "when": "When rising from ruku",
+    "grading": "Authentic. Sahih al-Bukhari 799.",
+    "reviewStatus": "verified"
+  }
+]

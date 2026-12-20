@@ -121,7 +121,7 @@ function TajweedLessonView({ lessonId }: { lessonId: string }) {
           id,
           title: match ? `${match.surah.translitName} ${match.surah.id}:${match.verse.n}` : `Quran ${ref}`,
           subtitle: `Tajweed example · ${lesson.title}`,
-          url: ayahAudioUrl(verse?.global || global, reciterId, reciters),
+          url: ayahAudioUrl(verse?.global || global, reciterId, reciters, { surah: match?.surah.id || Number(ref.split(":")[0]), ayah: match?.verse.n || Number(ref.split(":")[1]) }),
           kind: "tajweed",
         },
       ],

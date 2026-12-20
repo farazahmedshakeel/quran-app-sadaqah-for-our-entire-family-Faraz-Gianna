@@ -107,10 +107,19 @@ export async function getVersesByRefs(refs: string[]): Promise<{ ref: string; su
   return output;
 }
 
-export function ayahAudioUrl(global: number, reciterId: string, reciters: QuranIndex["reciters"], bitrate: 64 | 128 = 128): string {
+export function ayahAudioUrl(global: number, reciterId: string, reciters: QuranIndex["reciters"], verse?: { surah?: number; ayah?: number }, bitrate: 64 | 128 = 128): string {
   const reciter = reciters.find((item) => item.id === reciterId) || reciters[0];
-  if (reciter?.url) return reciter.url.replace("{ayah}", String(global));
-  const slug = reciterId === "maher" ? "ar.mahermuaiqly" : reciterId === "alafasy2" ? "ar.alafasy-2" : reciterId === "husary" ? "ar.husary" : "ar.alafasy";
+  if (reciter?.url) {
+    const surah = verse?.surah;
+    const ayah = verse?.ayah;
+    const pad = (value: number | undefined, width: number) => (value == null ? "" : String(value).padStart(width, "0"));
+    return reciter.url
+      .replace("{ayah}", String(global))
+      .replace("{surah}", surah == null ? "" : String(surah))
+      .replace("{ayah3}", pad(ayah, 3))
+      .replace("{surah3}", pad(surah, 3));
+  }
+  const slug = reciterId === "maher" ? "ar.mahermuaiqly" : reciterId === "husary" ? "ar.husary" : reciterId === "minshawi" ? "ar.minshawi" : reciterId === "shatri" ? "ar.shaatree" : "ar.alafasy";
   return `https://cdn.islamic.network/quran/audio/${bitrate}/${slug}/${global}.mp3`;
 }
 

@@ -1,4 +1,5 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes, Rounding, type CalculationParameters } from "adhan";
+import * as geomagnetism from "geomagnetism";
 import type { GeoLocation, Madhab as MadhabName, PrayerKey } from "./types";
 import { CITIES, type CityOption } from "./cities";
 import { localDateKey } from "./utils";
@@ -290,6 +291,23 @@ export function getQiblaDirection(lat: number, lng: number): number {
   const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLng);
   const degrees = (Math.atan2(y, x) * 180) / Math.PI;
   return ((degrees % 360) + 360) % 360;
+}
+
+/** Magnetic declination at a location in degrees, positive east. Uses the NOAA World Magnetic Model. */
+export function getMagneticDeclination(lat: number, lng: number, date: Date = new Date()): number {
+  try {
+    const point = geomagnetism.model(date, { allowOutOfBoundsModel: true }).point([lat, lng]);
+    return Number.isFinite(point.decl) ? point.decl : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Convert a magnetic compass heading to a true north heading for the given location. */
+export function magneticToTrueHeading(magneticHeading: number, lat: number, lng: number, date: Date = new Date()): number {
+  const magnetic = ((magneticHeading % 360) + 360) % 360;
+  const trueHeading = magnetic + getMagneticDeclination(lat, lng, date);
+  return ((trueHeading % 360) + 360) % 360;
 }
 
 export function compassPoint(degrees: number): string {

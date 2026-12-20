@@ -586,7 +586,7 @@ export default function SettingsPage() {
               Deen is made by Faraz and Gianna. It is a free daily worship companion for Muslims who want to read, pray, remember and learn in a calm place without ads, accounts or tracking.
             </p>
             <p className="small muted" style={{ lineHeight: 1.75, marginBottom: 12 }}>
-              The Quran text, translation, transliteration and tafsir come from open, credited sources. Word by word meanings come from the Quran.com word by word translation. Hadith text and gradings come from the HadithsJSONFormat dataset of sunnah.com texts. Adhkar and duas come from the Daily Adhkar and Duas dataset, with weak entries removed. Adhkar audio comes from OpenDua and the Quran audio from the Islamic Network CDN.
+              The Quran Arabic text is the KFGQPC Uthmanic Hafs v3 text. Translation, transliteration and tafsir come from open, credited sources, and word by word meanings come from the Quran.com word by word translation. Hadith text and gradings come from the HadithsJSONFormat dataset of sunnah.com texts. Adhkar and duas come from the Daily Adhkar and Duas dataset, with weak entries removed and wording corrections from the cited Hisn al-Muslim sources. Adhkar audio comes from OpenDua, Masnun Dua and Quran ayah recordings, matched to the Arabic text.
             </p>
             <div className="row-wrap">
               <Link href="/about/" className="btn btn-primary btn-sm"><Icon name="info" size={15} /> Read about Deen</Link>

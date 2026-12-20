@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 // Verifies every Quran ayah, every word token and every Quranic adhkar entry.
 // Pinned SHA-256 checksums protect local data. The script also compares the text
-// against the official Quran.com API v4 QPC Hafs endpoint when the network works.
-// Use --offline to skip the live check.
+// against the live KFGQPC Uthmanic Hafs v3 text file from quran.ws when the
+// network works. Use --offline to skip the live check.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
 const offline = process.argv.includes("--offline");
-const API = "https://api.quran.com/api/v4/quran/verses/qpc_hafs";
+const LIVE_URL = "https://text.quran.ws/download?edition=hafs&format=txt";
 const EXPECTED = {
   ayahs: 6236,
   words: 77429,
-  qpcAdhkar: 41,
-  quranHash: "27011dc07d88139f7b61255d1101db0b31670f7c569ec53b76a12f1a24e5dcd2",
-  wordsHash: "c858d359fe03f2d471256ec95c2b07da253debcac303354de306ad6af3ff1dfb",
-  adhkarHash: "89784f450aa87cdf80162590263a670072f22d3fb6a8f894136a106e7c8b7a92",
+  qpcAdhkar: 40,
+  quranHash: "93cb17bf2c5908120891612c6bbcf3c7f590b0a835da37437b92951d28045be9",
+  wordsHash: "bc364a82721bd95b953830554a43849a2f0bd380631ab6c9ef4387b370ba28d5",
+  adhkarHash: "05384e98a80f0099d61deb3ce04283b49b846801230171327017c615c562d344",
 };
 // These supplications start in the middle of a verse. The first letter carried
 // an assimilation shadda from the word before it, which is removed for standalone use.
@@ -137,14 +137,14 @@ if (flagged.length !== EXPECTED.qpcAdhkar) fail(`QPC adhkar count is ${flagged.l
 const adhkarHash = sha256(adhkarHashInput);
 if (adhkarHash !== EXPECTED.adhkarHash) fail(`QPC adhkar checksum differs: ${adhkarHash}`);
 
-function qpcCorpus(source) {
+function v3Corpus(source) {
   const parts = [];
   const basmala = cleanOfficial(source.get(1)?.get(1) || "");
   for (let surah = 1; surah <= 114; surah += 1) {
     if (surah !== 1 && surah !== 9) parts.push(basmala);
     const verses = source.get(surah) || new Map();
     for (let n = 1; n <= verses.size; n += 1) {
-      if (!verses.has(n)) throw new Error(`Live API data is missing ${surah}:${n}`);
+      if (!verses.has(n)) throw new Error(`Quran source is missing ${surah}:${n}`);
       parts.push(verses.get(n));
     }
   }
@@ -159,7 +159,7 @@ function checkAdhkarAgainstCorpus(corpus) {
       const restored = `${text[0]}\u0651${text.slice(1)}`;
       ok = corpus.includes(restored);
     }
-    if (!ok) fail(`adhkar ${item.id}: text is not in the official QPC Hafs text`);
+    if (!ok) fail(`adhkar ${item.id}: text is not in the KFGQPC Uthmanic Hafs v3 text`);
   }
 }
 
@@ -170,61 +170,61 @@ for (let surah = 1; surah <= 114; surah += 1) {
   for (const verse of data.verses) map.set(verse.n, cleanOfficial(verse.ar));
   localSource.set(surah, map);
 }
-checkAdhkarAgainstCorpus(qpcCorpus(localSource));
+checkAdhkarAgainstCorpus(v3Corpus(localSource));
+
+function parseV3Text(text) {
+  const source = new Map();
+  let count = 0;
+  for (const rawLine of String(text || "").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const parts = line.split("|");
+    if (parts.length < 3) continue;
+    const surah = Number(parts[0]);
+    const ayah = Number(parts[1]);
+    const verseText = cleanOfficial(parts.slice(2).join("|"));
+    if (!surah || !ayah || !verseText) throw new Error(`Unexpected line in the live KFGQPC text: ${line.slice(0, 60)}`);
+    if (!source.has(surah)) source.set(surah, new Map());
+    source.get(surah).set(ayah, verseText);
+    count += 1;
+  }
+  if (count !== 6236) throw new Error(`Live KFGQPC text has ${count} ayahs, expected 6236`);
+  return source;
+}
 
 if (!offline && errors.length === 0) {
-  const fetchChapter = async (surah) => {
+  try {
     let lastError;
+    let live = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        const response = await fetch(`${API}?chapter_number=${surah}`, {
-          headers: { Accept: "application/json", "User-Agent": "DeenQuranVerifier/1.0" },
+        const response = await fetch(LIVE_URL, {
+          headers: { Accept: "text/plain", "User-Agent": "DeenQuranVerifier/1.0" },
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const payload = await response.json();
-        const map = new Map();
-        for (const verse of payload.verses || []) {
-          const n = Number(String(verse.verse_key || "").split(":").pop());
-          if (!n) throw new Error("verse key is missing");
-          map.set(n, cleanOfficial(verse.text_qpc_hafs));
-        }
-        if (map.size === 0) throw new Error("empty chapter");
-        return map;
+        live = parseV3Text(await response.text());
+        break;
       } catch (error) {
         lastError = error;
         await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
       }
     }
-    throw lastError;
-  };
-
-  try {
-    const live = new Map();
-    let cursor = 1;
-    const worker = async () => {
-      while (cursor <= 114) {
-        const surah = cursor;
-        cursor += 1;
-        live.set(surah, await fetchChapter(surah));
-      }
-    };
-    await Promise.all(Array.from({ length: 5 }, () => worker()));
+    if (!live) throw lastError || new Error("no response");
     for (let surah = 1; surah <= 114; surah += 1) {
       const data = readJson(`public/data/quran/${surah}.json`);
-      const official = live.get(surah);
       for (const verse of data.verses) {
-        const expected = official?.get(verse.n);
+        const expected = live.get(surah)?.get(verse.n);
         if (expected !== verse.ar) {
-          fail(`live ${surah}:${verse.n}: differs from the official QPC Hafs text`);
+          fail(`live ${surah}:${verse.n}: differs from the KFGQPC Uthmanic Hafs v3 text`);
         }
       }
     }
-    const officialBasmala = cleanOfficial(live.get(1)?.get(1) || "");
-    if (officialBasmala !== basmala1) fail("live 1:1: basmala differs from the official QPC Hafs text");
-    checkAdhkarAgainstCorpus(qpcCorpus(live));
-    if (errors.length === 0) console.log("Quran check: all 114 surahs, 6,236 ayahs, 77,429 words and 41 Quranic adhkar entries match the official QPC Hafs text.");
+    const officialBasmala = live.get(1)?.get(1) || "";
+    if (officialBasmala !== basmala1) fail("live 1:1: basmala differs from the KFGQPC Uthmanic Hafs v3 text");
+    checkAdhkarAgainstCorpus(v3Corpus(live));
+    if (errors.length === 0) console.log("Quran check: all 114 surahs, 6,236 ayahs, 77,429 words and 40 Quranic adhkar entries match the live KFGQPC Uthmanic Hafs v3 text.");
   } catch (error) {
-    console.warn(`Quran check: live API check skipped (${error.message}). Pinned checksums passed.`);
+    console.warn(`Quran check: live quran.ws check skipped (${error.message}). Pinned checksums passed.`);
   }
 }
 
@@ -235,4 +235,4 @@ if (errors.length) {
   process.exit(1);
 }
 
-console.log("Quran check passed: 114 surahs, 6,236 ayahs, 77,429 words, 41 Quranic adhkar entries. Pinned checksums match.");
+console.log("Quran check passed: 114 surahs, 6,236 ayahs, 77,429 words, 40 Quranic adhkar entries. Pinned checksums match.");

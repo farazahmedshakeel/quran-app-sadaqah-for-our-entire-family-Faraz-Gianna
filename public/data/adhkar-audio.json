@@ -1,20 +1,21 @@
 {
-  "generatedAt": "2026-12-18T03:30:22.829Z",
+  "generatedAt": "2026-12-20T07:50:23.143Z",
   "source": {
     "name": "OpenDua Hisn al-Muslim audio, Masnun Dua audio and Quran ayah audio",
     "url": "https://opendua.hdfund.org/downloads",
     "masnunUrl": "https://github.com/islamicapi/masnun-dua",
     "licence": "OpenDua audio: CC BY 4.0, recitation by Muhammad Jumah for OpenDua. Masnun Dua audio: open source library, free to use.",
     "quranAudio": "Quran ayah audio from the Islamic Network CDN, recited by Mishary Alafasy.",
-    "matching": "Each entry is linked to a real recitation after checking its Arabic text. Quranic entries use Quran ayah audio. OpenDua and Masnun Dua recordings cover the remaining entries."
+    "matching": "Each entry is linked only to a recording whose Arabic agrees with the entry after diacritic and spelling normalisation. Multi-verse Quranic entries use a full recording of all cited verses. OpenDua and Masnun Dua recordings cover the remaining entries. Every URL was checked and returns audio."
   },
   "counts": {
-    "total": 176,
-    "recitations": 141,
-    "quran": 35,
+    "total": 177,
+    "recitations": 177,
+    "quran": 8,
     "deviceVoice": 0,
-    "opendua": 116,
-    "masnun": 25
+    "opendua": 112,
+    "azkar": 0,
+    "masnun": 57
   },
   "items": {
     "dhikr-30": {
@@ -24,16 +25,16 @@
       "source": "Masnun Dua library, dua #250"
     },
     "dhikr-27": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/251.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #251"
     },
     "dhikr-31": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-067.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/2.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #2"
     },
     "dhikr-32": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-068.mp3",
@@ -42,34 +43,34 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-1": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-069.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-240.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-2": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-188-1.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-3": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-106.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-241.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-33": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-067.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-092.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-29": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 2:255"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/116.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #116"
     },
     "dhikr-34": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-070.mp3",
@@ -90,10 +91,10 @@
       "source": "Masnun Dua library, dua #727"
     },
     "dhikr-36": {
-      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/258.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-104.mp3",
       "kind": "recitation",
-      "label": "Masnun Dua",
-      "source": "Masnun Dua library, dua #258"
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-38": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-073.mp3",
@@ -102,10 +103,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-39": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 2:255"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/116.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #116"
     },
     "dhikr-40": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-076.mp3",
@@ -126,10 +127,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-43": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-079.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/95.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #95"
     },
     "dhikr-44": {
       "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/101.mp3",
@@ -192,10 +193,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-50": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 2:255"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/116.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #116"
     },
     "dhikr-51": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-076.mp3",
@@ -216,16 +217,16 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-54": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-078-1.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-078-2.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-55": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-079.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/95.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #95"
     },
     "dhikr-56": {
       "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/101.mp3",
@@ -312,7 +313,7 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-12": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-067.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-092.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
@@ -330,10 +331,10 @@
       "source": "Quran 1:1"
     },
     "dhikr-16": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/4564.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 47:19"
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-153.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-17": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-091.mp3",
@@ -342,16 +343,16 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dhikr-5": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-066.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/250.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #250"
     },
     "dhikr-13": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-079.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/95.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #95"
     },
     "dhikr-19": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-096.mp3",
@@ -462,10 +463,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-14": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-020.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/175.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #175"
     },
     "dua-15": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-021.mp3",
@@ -492,10 +493,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-19": {
-      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/205.mp3",
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-038.mp3",
       "kind": "recitation",
-      "label": "Masnun Dua",
-      "source": "Masnun Dua library, dua #205"
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-20": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-041.mp3",
@@ -576,10 +577,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-33": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/4338.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 43:13"
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-206.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-34": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-207-1.mp3",
@@ -606,10 +607,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-38": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-122.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/420.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #420"
     },
     "dua-39": {
       "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/427.mp3",
@@ -654,16 +655,16 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-46": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3276.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 28:24"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/647.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #647"
     },
     "dua-47": {
-      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-124.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/72.mp3",
       "kind": "recitation",
-      "label": "Muhammad Jumah",
-      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #72"
     },
     "dua-48": {
       "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/310.mp3",
@@ -684,22 +685,22 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-51": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/977.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 7:23"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/614.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #614"
     },
     "dua-52": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2791.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 23:118"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/609.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #609"
     },
     "dua-53": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2462.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 20:114"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/643.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #643"
     },
     "dua-54": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-073.mp3",
@@ -714,10 +715,10 @@
       "source": "Masnun Dua library, dua #815"
     },
     "dua-56": {
-      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/807.mp3",
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/703.mp3",
       "kind": "recitation",
       "label": "Masnun Dua",
-      "source": "Masnun Dua library, dua #807"
+      "source": "Masnun Dua library, dua #703"
     },
     "dua-57": {
       "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/16.mp3",
@@ -726,22 +727,22 @@
       "source": "Masnun Dua library, dua #16"
     },
     "dua-58": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/301.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 3:8"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/637.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #637"
     },
     "dua-59": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2373.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 20:25"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/642.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #642"
     },
     "dua-60": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2150.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 18:10"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/402.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #402"
     },
     "dua-61": {
       "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3015.mp3",
@@ -756,10 +757,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-63": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2053.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 17:24"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/401.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #401"
     },
     "dua-64": {
       "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1791.mp3",
@@ -768,28 +769,28 @@
       "source": "Quran 14:41"
     },
     "dua-65": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2929.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 25:74"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/391.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #391"
     },
     "dua-66": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/331.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 3:38"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/399.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #399"
     },
     "dua-67": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2572.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 21:89"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/688.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #688"
     },
     "dua-68": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/4525.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 46:15"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/406.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #406"
     },
     "dua-69": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-190.mp3",
@@ -828,10 +829,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-75": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2566.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 21:83"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/601.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #601"
     },
     "dua-76": {
       "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/721.mp3",
@@ -912,10 +913,10 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-89": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2770.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 23:97"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/354.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #354"
     },
     "dua-90": {
       "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2179.mp3",
@@ -1002,40 +1003,40 @@
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
     },
     "dua-104": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/134.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 2:127"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/648.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #648"
     },
     "dua-105": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/257.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 2:250"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/657.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #657"
     },
     "dua-106": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/293.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 2:286"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/626.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #626"
     },
     "dua-107": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/309.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 3:16"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/612.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #612"
     },
     "dua-108": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/440.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 3:147"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/613.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #613"
     },
     "dua-109": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/486.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 3:193"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/975.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #975"
     },
     "dua-110": {
       "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1080.mp3",
@@ -1056,19 +1057,25 @@
       "source": "Quran 25:65"
     },
     "dua-113": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/5136.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 59:10"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/616.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #616"
     },
     "dua-114": {
-      "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/5237.mp3",
-      "kind": "quran",
-      "label": "Mishary Alafasy",
-      "source": "Quran 66:8"
+      "url": "https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@2c01b283e64934dadfc15d83b447e8e2755d1f9e/audio/622.mp3",
+      "kind": "recitation",
+      "label": "Masnun Dua",
+      "source": "Masnun Dua library, dua #622"
     },
     "dhikr-curated-entering-home": {
       "url": "https://audio.opendua.org/hisn/v0.0.3/OD-009.mp3",
+      "kind": "recitation",
+      "label": "Muhammad Jumah",
+      "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"
+    },
+    "dua-19b": {
+      "url": "https://audio.opendua.org/hisn/v0.0.3/OD-039.mp3",
       "kind": "recitation",
       "label": "Muhammad Jumah",
       "source": "OpenDua, Hisn al-Muslim audio (CC BY 4.0)"

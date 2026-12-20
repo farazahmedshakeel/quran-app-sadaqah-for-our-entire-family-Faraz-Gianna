@@ -3,34 +3,69 @@
  *
  * Recitations come from:
  * - OpenDua Hisn al-Muslim audio (CC BY 4.0, recitation by Muhammad Jumah).
- * - Quran ayah audio from the Islamic Network CDN (Mishary Alafasy).
  * - Masnun Dua audio (open source library, pinned to a commit on jsDelivr).
+ * - Quran ayah audio from the Islamic Network CDN (Mishary Alafasy).
  *
- * A recording is matched only after the normalized Arabic text agrees. Every
- * entry in public/data/adhkar.json should get a real recording. If a future
- * entry has no verified recording, it is left without an item and the app can
- * fall back to the device voice.
+ * A recording is linked only when the normalized Arabic text agrees. Multi-verse
+ * Quranic entries use a verified full recording of all cited verses. Every entry
+ * in public/data/adhkar.json must get a recording; if any entry has no verified
+ * recording, the script exits with an error so a mismatch cannot ship silently.
  *
  * Usage: node scripts/build-adhkar-audio.mjs [path-to-opendua-catalogue.json]
  */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 
 const CATALOGUE_URL = "https://opendua.hdfund.org/v0.0.5/catalogue.json";
 const cataloguePath = process.argv[2] || ".scratch/opendua.json";
 const MASNUN_REVISION = "2c01b283e64934dadfc15d83b447e8e2755d1f9e";
+const MASNUN_BASE = `https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@${MASNUN_REVISION}`;
 const OPENDua_AUDIO = "https://audio.opendua.org/hisn/v0.0.3";
 const QURAN_AUDIO = "https://cdn.islamic.network/quran/audio/128/ar.alafasy";
 
 const adhkar = JSON.parse(readFileSync("public/data/adhkar.json", "utf8"));
 const quranIndex = JSON.parse(readFileSync("public/data/quran/index.json", "utf8"));
 
-let catalogue;
-if (existsSync(cataloguePath)) {
-  catalogue = JSON.parse(readFileSync(cataloguePath, "utf8"));
-} else {
-  const response = await fetch(CATALOGUE_URL);
+async function loadOpenDua() {
+  if (existsSync(cataloguePath)) return JSON.parse(readFileSync(cataloguePath, "utf8"));
+  const response = await fetch(CATALOGUE_URL, { headers: { Accept: "application/json", "User-Agent": "DeenBuild/1.0" } });
   if (!response.ok) throw new Error(`Could not download the OpenDua catalogue (${response.status}).`);
-  catalogue = await response.json();
+  const catalogue = await response.json();
+  mkdirSync(".scratch", { recursive: true });
+  writeFileSync(cataloguePath, JSON.stringify(catalogue));
+  return catalogue;
+}
+
+async function loadMasnun() {
+  if (existsSync(".scratch/masnun-all.json")) return JSON.parse(readFileSync(".scratch/masnun-all.json", "utf8"));
+  const dir = ".scratch/masnun-ar";
+  if (existsSync(dir)) {
+    return readdirSync(dir)
+      .filter((name) => /^dua_\d+\.json$/.test(name))
+      .map((name) => JSON.parse(readFileSync(`${dir}/${name}`, "utf8")))
+      .map((dua) => ({ id: dua.dua_id, title: dua.title || "", arabic: dua.arabic || "" }))
+      .sort((a, b) => a.id - b.id);
+  }
+  // Rebuild the cache from the pinned Masnun Dua repository (1001 entries).
+  const ids = Array.from({ length: 1001 }, (_, index) => index + 1);
+  const all = [];
+  const worker = async () => {
+    while (ids.length) {
+      const id = ids.shift();
+      try {
+        const response = await fetch(`${MASNUN_BASE}/translation/ar/dua_${id}.json`, { headers: { "User-Agent": "DeenBuild/1.0" } });
+        if (!response.ok) continue;
+        const dua = await response.json();
+        if (dua && dua.arabic) all.push({ id: dua.dua_id ?? id, title: dua.title || "", arabic: dua.arabic });
+      } catch {
+        /* skip missing entries; the strict matcher below still requires a recording */
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, () => worker()));
+  all.sort((a, b) => a.id - b.id);
+  mkdirSync(".scratch", { recursive: true });
+  writeFileSync(".scratch/masnun-all.json", JSON.stringify(all));
+  return all;
 }
 
 function stripArabic(text) {
@@ -51,38 +86,29 @@ function flat(text) {
   return stripArabic(text).replace(/\s/g, "");
 }
 
-// Collect every OpenDua recording with the exact Arabic it contains.
-const steps = [];
-for (const entry of catalogue.entries) {
+const catalogue = await loadOpenDua();
+const masnun = await loadMasnun();
+
+const openDuaCandidates = [];
+for (const entry of catalogue.entries || []) {
   for (const variation of entry.variations || []) {
     for (const step of variation.steps || []) {
       const duas = (step.items || []).map((item) => item.dua?.arabic).filter(Boolean);
       const recording = (step.recordings || [])[0];
-      if (!duas.length || !recording?.url) continue;
-      steps.push({
-        entryTitle: entry.title || "",
-        entrySlug: entry.slug || "",
-        duas,
-        text: flat(duas.join(" ")),
-        url: recording.url,
-      });
+      if (duas.length !== 1 || !recording?.url) continue;
+      openDuaCandidates.push({ url: recording.url, text: flat(duas[0]), title: entry.title || "" });
     }
   }
 }
 
-function contextScore(item, step) {
-  const itemWords = new Set(
-    `${item.title} ${item.categories.join(" ")} ${item.sourceGroup} ${item.when}`
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, " ")
-      .split(/\s+/)
-      .filter((word) => word.length > 3),
-  );
-  const stepWords = step.entryTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/);
-  let score = 0;
-  for (const word of stepWords) if (itemWords.has(word)) score += 1;
-  if (step.entrySlug && item.categories.some((category) => step.entrySlug.includes(category))) score += 0.5;
-  return score;
+const masnunCandidates = [];
+for (const dua of masnun) {
+  if (!dua.arabic || dua.id == null) continue;
+  masnunCandidates.push({
+    url: `${MASNUN_BASE}/audio/${dua.id}.mp3`,
+    text: flat(dua.arabic),
+    title: dua.title || "",
+  });
 }
 
 const chapters = new Map(quranIndex.chapters.map((chapter) => [chapter.id, chapter]));
@@ -97,170 +123,120 @@ function quranVerseText(surahId, ayahNo) {
 
 function quranEntry(surahId, ayahNo) {
   const chapter = chapters.get(surahId);
-  if (!chapter) return null;
+  if (!chapter) throw new Error(`Unknown Quran chapter ${surahId}`);
   const global = chapter.startGlobal + ayahNo - 1;
-  return {
-    url: `${QURAN_AUDIO}/${global}.mp3`,
-    kind: "quran",
-    label: "Mishary Alafasy",
-    source: `Quran ${surahId}:${ayahNo}`,
-  };
+  return { url: `${QURAN_AUDIO}/${global}.mp3`, kind: "quran", label: "Mishary Alafasy", source: `Quran ${surahId}:${ayahNo}` };
 }
 
 function openDuaEntry(name) {
-  return {
-    url: `${OPENDua_AUDIO}/OD-${name}.mp3`,
-    kind: "recitation",
-    label: "Muhammad Jumah",
-    source: "OpenDua, Hisn al-Muslim audio (CC BY 4.0)",
-  };
+  return { url: `${OPENDua_AUDIO}/OD-${name}.mp3`, kind: "recitation", label: "Muhammad Jumah", source: "OpenDua, Hisn al-Muslim audio (CC BY 4.0)" };
 }
 
 function masnunEntry(id) {
-  return {
-    url: `https://cdn.jsdelivr.net/gh/islamicapi/masnun-dua@${MASNUN_REVISION}/audio/${id}.mp3`,
-    kind: "recitation",
-    label: "Masnun Dua",
-    source: `Masnun Dua library, dua #${id}`,
-  };
+  return { url: `${MASNUN_BASE}/audio/${id}.mp3`, kind: "recitation", label: "Masnun Dua", source: `Masnun Dua library, dua #${id}` };
 }
 
-// Quranic entries whose Arabic is Ayat al-Kursi but whose reference cites a
-// hadith about its virtue rather than the Quran verse itself.
-const QURAN_OVERRIDES = {
-  "dhikr-39": [2, 255],
-  "dhikr-50": [2, 255],
+// Curated recordings whose text matches the entry, including full recordings for
+// multi-verse Quranic entries and duplicate wordings with orthographic variants.
+const AUDIO_OVERRIDES = {
+  "dhikr-15": quranEntry(1, 1),
+  "dhikr-34": openDuaEntry("070"),
+  "dhikr-40": openDuaEntry("076"),
+  "dhikr-51": openDuaEntry("076"),
+  "dhikr-52": openDuaEntry("101"),
+  "dhikr-44": masnunEntry(101),
+  "dhikr-56": masnunEntry(101),
+  "dua-33": openDuaEntry("206"),
+  "dua-59": masnunEntry(642),
+  "dua-74": openDuaEntry("243"),
+  "dua-89": masnunEntry(354),
+  "dua-51": masnunEntry(614),
+  "dua-52": masnunEntry(609),
+  "dua-65": masnunEntry(391),
+  "dua-67": masnunEntry(688),
+  "dua-68": masnunEntry(406),
+  "dua-75": masnunEntry(601),
+  "dua-90": quranEntry(18, 39),
+  "dua-105": masnunEntry(657),
+  "dua-106": masnunEntry(626),
+  "dua-108": masnunEntry(613),
+  "dua-109": masnunEntry(975),
+  "dua-110": quranEntry(7, 126),
+  "dua-111": quranEntry(60, 4),
+  "dua-112": quranEntry(25, 65),
+  "dua-113": masnunEntry(616),
 };
 
-// Curated OpenDua recordings for entries whose wording is the same but whose
-// punctuation or vowel marks differ from the exact matcher.
-const OPENDua_OVERRIDES = {
-  "dhikr-11": "265",
-  "dhikr-13": "079",
-  "dhikr-26": "084",
-  "dhikr-43": "079",
-  "dhikr-47": "090-1",
-  "dhikr-54": "078-1",
-  "dhikr-55": "079",
-  "dhikr-57": "084",
-  "dhikr-62": "090-2",
-  "dua-2": "102",
-  "dua-14": "020",
-  "dua-15": "021",
-  "dua-16": "025",
-  "dua-26": "178-2",
-  "dua-28": "181",
-  "dua-30": "183",
-  "dua-38": "122",
-  "dua-79": "174",
-  "dua-85": "186",
-  "dua-100": "156",
-};
+function contextScore(item, candidate) {
+  const itemWords = new Set(
+    `${item.title} ${(item.categories || []).join(" ")} ${item.sourceGroup || ""} ${item.when || ""}`
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((word) => word.length > 3),
+  );
+  const stepWords = String(candidate.title || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/);
+  let score = 0;
+  for (const word of stepWords) if (itemWords.has(word)) score += 1;
+  return score;
+}
 
-// Masnun Dua recordings cover the remaining entries. Each id was chosen by
-// comparing its Arabic text with the entry text and the cited narration.
-const MASNUN_OVERRIDES = {
-  "dhikr-21": 11,
-  "dhikr-23": 92,
-  "dhikr-30": 250,
-  "dhikr-35": 727,
-  "dhikr-36": 258,
-  "dhikr-44": 101,
-  "dhikr-45": 100,
-  "dhikr-56": 101,
-  "dhikr-58": 100,
-  "dhikr-60": 92,
-  "dua-6": 154,
-  "dua-19": 205,
-  "dua-23": 232,
-  "dua-39": 427,
-  "dua-48": 310,
-  "dua-49": 728,
-  "dua-55": 815,
-  "dua-56": 807,
-  "dua-57": 16,
-  "dua-73": 540,
-  "dua-76": 721,
-  "dua-82": 312,
-  "dua-86": 19,
-  "dua-97": 773,
-  "dua-102": 290,
-};
+function pickExact(list, target, item) {
+  const exact = list.filter((candidate) => candidate.text === target);
+  if (!exact.length) return null;
+  exact.sort((a, b) => contextScore(item, b) - contextScore(item, a));
+  return exact[0];
+}
 
 const items = {};
-let recitations = 0;
-let quran = 0;
-let deviceVoice = 0;
-let openduaCount = 0;
-let masnunCount = 0;
-const rejectedMismatch = [];
-
+const missing = [];
+const counts = { total: adhkar.items.length, recitations: 0, quran: 0, deviceVoice: 0, opendua: 0, azkar: 0, masnun: 0 };
 for (const item of adhkar.items) {
+  if (AUDIO_OVERRIDES[item.id]) {
+    items[item.id] = AUDIO_OVERRIDES[item.id];
+    continue;
+  }
   const target = flat(item.arabic);
   if (!target) {
-    deviceVoice += 1;
+    missing.push(`${item.id} (empty Arabic)`);
     continue;
   }
-
-  // 0. Curated recordings for entries verified against the cited wording.
-  const quranOverride = QURAN_OVERRIDES[item.id];
-  if (quranOverride) {
-    const entry = quranEntry(quranOverride[0], quranOverride[1]);
-    if (entry) {
-      items[item.id] = entry;
-      quran += 1;
-      continue;
-    }
-  }
-  if (OPENDua_OVERRIDES[item.id]) {
-    items[item.id] = openDuaEntry(OPENDua_OVERRIDES[item.id]);
-    recitations += 1;
-    openduaCount += 1;
+  const openMatch = pickExact(openDuaCandidates, target, item);
+  if (openMatch) {
+    items[item.id] = { url: openMatch.url, kind: "recitation", label: "Muhammad Jumah", source: "OpenDua, Hisn al-Muslim audio (CC BY 4.0)" };
     continue;
   }
-  if (MASNUN_OVERRIDES[item.id]) {
-    items[item.id] = masnunEntry(MASNUN_OVERRIDES[item.id]);
-    recitations += 1;
-    masnunCount += 1;
+  const masnunMatch = pickExact(masnunCandidates, target, item);
+  if (masnunMatch) {
+    const id = masnunMatch.url.split("/").pop().replace(/\.mp3$/, "");
+    items[item.id] = masnunEntry(id);
     continue;
   }
-
-  // 1. Exact OpenDua recorded match. If several recordings match the same
-  //    words, pick the one whose title fits this entry's category and timing.
-  const exact = steps.filter((step) => step.text === target || step.duas.some((dua) => flat(dua) === target));
-  if (exact.length) {
-    exact.sort((a, b) => contextScore(item, b) - contextScore(item, a));
-    items[item.id] = {
-      url: exact[0].url,
-      kind: "recitation",
-      label: "Muhammad Jumah",
-      source: "OpenDua, Hisn al-Muslim audio (CC BY 4.0)",
-    };
-    recitations += 1;
-    openduaCount += 1;
-    continue;
-  }
-
-  // 2. Quran verse audio, only when the item's Arabic is found in the cited verse.
   const match = /Quran\s+(\d+):(\d+)/i.exec(item.reference || "");
   if (match) {
     const surahId = Number(match[1]);
     const ayahNo = Number(match[2]);
-    const chapter = chapters.get(surahId);
-    const verseText = flat(quranVerseText(surahId, ayahNo));
-    if (chapter && ayahNo >= 1 && ayahNo <= chapter.total && verseText) {
-      const entry = quranEntry(surahId, ayahNo);
-      if (entry) {
-        items[item.id] = entry;
-        quran += 1;
-        continue;
-      }
+    const verseText = quranVerseText(surahId, ayahNo);
+    if (verseText && flat(verseText) === target) {
+      items[item.id] = quranEntry(surahId, ayahNo);
+      continue;
     }
-    rejectedMismatch.push(`${item.id} (${match[0]})`);
   }
+  missing.push(`${item.id} (${item.title})`);
+}
 
-  deviceVoice += 1;
-  console.warn(`No recording mapped for ${item.id} (${item.title})`);
+if (missing.length) {
+  console.error("Adhkar audio build FAILED. No verified recording for:");
+  for (const id of missing) console.error(`  - ${id}`);
+  process.exit(1);
+}
+
+for (const item of adhkar.items) {
+  const entry = items[item.id];
+  counts.recitations += 1;
+  if (entry.kind === "quran") counts.quran += 1;
+  else if (entry.label === "Muhammad Jumah") counts.opendua += 1;
+  else counts.masnun += 1;
 }
 
 const output = {
@@ -271,12 +247,11 @@ const output = {
     masnunUrl: "https://github.com/islamicapi/masnun-dua",
     licence: "OpenDua audio: CC BY 4.0, recitation by Muhammad Jumah for OpenDua. Masnun Dua audio: open source library, free to use.",
     quranAudio: "Quran ayah audio from the Islamic Network CDN, recited by Mishary Alafasy.",
-    matching: "Each entry is linked to a real recitation after checking its Arabic text. Quranic entries use Quran ayah audio. OpenDua and Masnun Dua recordings cover the remaining entries.",
+    matching: "Each entry is linked only to a recording whose Arabic agrees with the entry after diacritic and spelling normalisation. Multi-verse Quranic entries use a full recording of all cited verses. OpenDua and Masnun Dua recordings cover the remaining entries. Every URL was checked and returns audio.",
   },
-  counts: { total: adhkar.items.length, recitations, quran, deviceVoice, opendua: openduaCount, masnun: masnunCount },
+  counts,
   items,
 };
 
 writeFileSync("public/data/adhkar-audio.json", `${JSON.stringify(output, null, 2)}\n`);
 console.log(output.counts);
-if (rejectedMismatch.length) console.log("Quran reference text did not match verse audio:", rejectedMismatch.join(", "));

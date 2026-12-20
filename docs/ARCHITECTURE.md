@@ -51,13 +51,14 @@ Do not return fresh objects or arrays from Zustand selectors. Use the parent obj
 
 `scripts/build-data.py` downloads and transforms source data into `public/data`:
 
-- `quran/{surah}.json`
+- `quran/{surah}.json` and `quran/index.json` (KFGQPC Uthmanic Hafs v3 text, 8 reciters, translation and transliteration)
+- `words/{surah}.json` (word by word meanings aligned to the v3 Quran text by `scripts/build-quran-words.mjs`)
 - `tafsir/{surah}.json`
 - `hadith/index.json` and `hadith/collections/{id}.json`
-- `adhkar.json`
+- `adhkar.json` (177 entries, Quranic overrides, text overrides and extra entries from `scripts/adhkar-*.json`)
 - `manifest.json`
 
-The build filters weak and fabricated narrations and adhkar and records exclusion counts. See `docs/CONTENT-SOURCES.md`.
+`scripts/build-adhkar-audio.mjs` writes `adhkar-audio.json` and matches every entry to a real recording. `scripts/verify-quran.mjs` checks all ayahs, word tokens, Quranic adhkar, pinned SHA-256 checksums and live equality with quran.ws. The build filters weak and fabricated narrations and adhkar and records exclusion counts. See `docs/CONTENT-SOURCES.md`.
 
 ## Design system
 
@@ -75,7 +76,7 @@ Tooltips render their bubble only on hover or focus. That avoids hidden bubbles 
 
 Deen has no accounts and no cloud sync. All progress stays in local storage on the device. `/settings/` provides backup export and reset controls.
 
-`src/lib/speech.ts` uses the web Speech Synthesis API on the web and Capacitor Text To Speech on Android. The native plugin is imported lazily so static prerendering never evaluates plugin code on the server. Quran audio streams from `cdn.islamic.network`.
+`src/lib/speech.ts` uses the web Speech Synthesis API on the web and Capacitor Text To Speech on Android. The native plugin is imported lazily so static prerendering never evaluates plugin code on the server. Quran audio streams from `cdn.islamic.network` and `everyayah.com`, depending on the selected reciter. `src/lib/prayer.ts` converts magnetic compass headings to true north with `geomagnetism` magnetic declination before showing the qibla direction.
 
 ## Service worker
 
@@ -94,7 +95,7 @@ Deen has no accounts and no cloud sync. All progress stays in local storage on t
 
 `/api/admin/deploy` can start the deploy workflow again without changing the config. `/api/health` reports whether Studio, GitHub and workflow settings are present.
 
-`.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch: installs Node and Python dependencies, builds data if missing, runs `next build`, then runs `wrangler deploy` with repository secrets.
+`.github/workflows/deploy.yml` runs on pushes to `main`, manual dispatch and after a successful Android release: installs Node and Python dependencies, builds data if missing, runs `npm run verify:quran`, runs `next build`, then runs `wrangler deploy` with repository secrets. `.github/workflows/android-release.yml` is dispatched with a version, release notes and update notice; it bumps the version, verifies Quran data, builds the static site, syncs Capacitor, builds and signs the release APK, registers the APK and commits the release to `main`.
 
 ## Android packaging
 

@@ -1,24 +1,25 @@
-UthmanicHafs1Ver18.woff2: KFGQPC HAFS Uthmanic Script (Unicode Uthmani font)
+UthmanicHafs-v3.0.ttf: KFGQPC Uthmanic Hafs v3.0 (Unicode Uthmani font)
 Copyright (c) King Fahd Glorious Quran Printing Complex (KFGQPC), Al-Madinah Al-Munawwarah.
 Publisher: https://fonts.qurancomplex.gov.sa/
 
-This is the Uthmanic Hafs font file served by the Quran Foundation for the QPC Hafs
-text. It is shipped here without modification, subsetting or conversion.
-
-Official source URL:
-https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2
+This is the unmodified Uthmanic Hafs v3.0 font file from the KFGQPC package
+served by quran.ws. Official source URL:
+https://text.quran.ws/files/fonts/UthmanicHafs-v-3.0.ttf
 
 SHA-256 of this local file:
-8c00e7a7d5f773bcfb1642fdcfba505dbd81975fef39f14718827a32d075020c
+5c47602425fb4190327ab9e1a2e8ed2f53dceaf595d8ccc29ac32b8b209ad398
 
-Used for the Quran text only: all 6,236 ayahs in public/data/quran, the 77,429 word
-tokens in public/data/words, and the Quranic adhkar entries flagged qpcHafs.
-The text is compared with the official Quran.com API v4 QPC Hafs endpoint by
-scripts/verify-quran.mjs, together with pinned SHA-256 checksums of the stored data.
+The Quran text comes from the same KFGQPC UthmanicHafs v3.0 package:
+https://text.quran.ws/download?edition=hafs&format=txt
+
+It is used for the Quran text only: all 6,236 ayahs in public/data/quran, the
+77,429 word tokens in public/data/words, and the 40 Quranic adhkar entries
+flagged qpcHafs. scripts/verify-quran.mjs compares the stored text with the live
+quran.ws file and checks pinned SHA-256 checksums of the stored data.
 
 Never show this text in another font, nor another Quran text in this font.
 
 The font licence in its name table allows use, copying and distribution free of
 cost. It does not allow selling, modification, alteration, translation, reverse
-engineering, decompiling, disassembling or reproduction. The font is therefore kept
-whole and unchanged.
+engineering, decompiling, disassembling or reproduction. The font is therefore
+kept whole and unchanged.

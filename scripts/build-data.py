@@ -2,8 +2,8 @@
 """Build the offline scripture data for Sadaqah from open, referenced sources.
 
 Sources
-  Quran Arabic (QPC Hafs):
-      https://api.quran.com/api/v4/quran/verses/qpc_hafs (official Quran.com API v4)
+  Quran Arabic (KFGQPC Uthmanic Hafs v3):
+      https://text.quran.ws/download?edition=hafs&format=txt (KFGQPC UthmanicHafs v3.0)
   Quran transliteration and Saheeh International translation:
       https://quran-json.risanb.com  (CC BY-SA 4.0; credits in manifest)
   Tafsir Al-Mukhtasar (English):
@@ -35,8 +35,11 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "public" / "data"
 SCRATCH = ROOT / ".scratch"
 QURAN_BASE = "https://quran-json.risanb.com"
-QPC_API_BASE = "https://api.quran.com/api/v4/quran/verses/qpc_hafs"
+QURAN_V3_URL = "https://text.quran.ws/download?edition=hafs&format=txt"
+QURAN_V3_CACHE = "hafs-v3.txt"
 ADHKAR_QPC_OVERRIDES_PATH = ROOT / "scripts" / "adhkar-qpc-overrides.json"
+ADHKAR_TEXT_OVERRIDES_PATH = ROOT / "scripts" / "adhkar-text-overrides.json"
+ADHKAR_EXTRA_ITEMS_PATH = ROOT / "scripts" / "adhkar-extra-items.json"
 ADHKAR_STANDALONE_SHADDA_IDS = {"dua-47", "dua-52", "dua-53", "dua-63", "dua-89", "dua-111"}
 TAFSIR_BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/en-tafsir-al-mukhtasar"
 HADITH_ZIP = "https://codeload.github.com/CheeseWithSauce/HadithsJSONFormat/zip/refs/heads/main"
@@ -81,38 +84,48 @@ def clean_space(value: str) -> str:
     return re.sub(r"[ \t]+", " ", (value or "").replace("\r", "")).strip()
 
 
-def clean_qpc_hafs(value: str) -> str:
-    """Keep every letter and mark; drop only the trailing ayah number and NBSP."""
-    value = re.sub(r"[\u00a0\s]+[\u0660-\u0669]+$", "", value or "")
-    return clean_space(value.replace("\u00a0", " "))
+_V3_CACHE: dict[int, dict[int, str]] | None = None
 
 
-_QPC_CACHE: dict[int, dict[int, str]] = {}
-
-
-def load_qpc_chapter(surah: int) -> dict[int, str]:
-    if surah in _QPC_CACHE:
-        return _QPC_CACHE[surah]
-    payload = fetch_json(f"{QPC_API_BASE}?chapter_number={surah}", f"qpc-hafs/{surah}.json")
-    verses: dict[int, str] = {}
-    for verse in payload.get("verses", []):
-        key = str(verse.get("verse_key", ""))
+def load_v3_chapters() -> dict[int, dict[int, str]]:
+    """Load the KFGQPC Uthmanic Hafs v3 text file from quran.ws (cached in .scratch)."""
+    global _V3_CACHE
+    if _V3_CACHE is not None:
+        return _V3_CACHE
+    payload = fetch_bytes(QURAN_V3_URL, QURAN_V3_CACHE).decode("utf-8")
+    chapters: dict[int, dict[int, str]] = {}
+    count = 0
+    for raw_line in payload.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("|", 2)
+        if len(parts) != 3:
+            raise RuntimeError(f"Unexpected KFGQPC Hafs v3 line: {line[:60]}")
         try:
-            number = int(key.split(":")[-1]) if ":" in key else len(verses) + 1
+            surah = int(parts[0])
+            ayah = int(parts[1])
         except ValueError as error:
-            raise RuntimeError(f"Bad QPC Hafs verse key in surah {surah}: {key}") from error
-        text = clean_qpc_hafs(str(verse.get("text_qpc_hafs", "")))
+            raise RuntimeError(f"Bad KFGQPC Hafs v3 verse key: {line[:60]}") from error
+        text = clean_space(parts[2])
         if not text:
-            raise RuntimeError(f"Empty QPC Hafs text for {surah}:{number}")
-        verses[number] = text
-    if not verses or sorted(verses) != list(range(1, len(verses) + 1)):
-        raise RuntimeError(f"Unexpected QPC Hafs verse list for surah {surah}")
-    _QPC_CACHE[surah] = verses
-    return verses
+            raise RuntimeError(f"Empty KFGQPC Hafs v3 text for {surah}:{ayah}")
+        chapters.setdefault(surah, {})[ayah] = text
+        count += 1
+    if count != 6236:
+        raise RuntimeError(f"Expected 6236 KFGQPC Hafs v3 ayahs, got {count}")
+    if sorted(chapters) != list(range(1, 115)):
+        raise RuntimeError("KFGQPC Hafs v3 text does not have all 114 surahs")
+    for surah in range(1, 115):
+        verses = chapters[surah]
+        if sorted(verses) != list(range(1, len(verses) + 1)):
+            raise RuntimeError(f"Unexpected KFGQPC Hafs v3 verse list for surah {surah}")
+    _V3_CACHE = chapters
+    return chapters
 
 
 def qpc_corpus() -> str:
-    chapters = {surah: load_qpc_chapter(surah) for surah in range(1, 115)}
+    chapters = load_v3_chapters()
     basmala = chapters[1][1]
     parts: list[str] = []
     for surah in range(1, 115):
@@ -139,11 +152,7 @@ def build_quran() -> dict:
         raise RuntimeError("Unexpected bulk Quran response shape")
 
     chapters.sort(key=lambda item: item["id"])
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        futures = {pool.submit(load_qpc_chapter, int(chapter["id"])): int(chapter["id"]) for chapter in chapters}
-        for future in concurrent.futures.as_completed(futures):
-            future.result()
-    arabic_by_id = {sid: load_qpc_chapter(sid) for sid in sorted(int(c["id"]) for c in chapters)}
+    arabic_by_id = load_v3_chapters()
     translit_by_id = {int(c["id"]): c for c in translit_all}
     translation_by_id = {int(c["id"]): c for c in translation_all}
 
@@ -261,9 +270,9 @@ def build_quran() -> dict:
             "note": "Rule-based Latin reading aid generated from the Arabic text. It helps beginners, but it is not a substitute for learning from a teacher.",
         },
         "arabic": {
-            "id": "qpc-hafs",
-            "name": "QPC Hafs (KFGQPC)",
-            "note": "Official Quran.com API v4 QPC Hafs text, Uthmani script, Hafs reading. The basmala is shown as the opening of Surah 1 and as a header for the other surahs, except Surah 9.",
+            "id": "kfgqpc-uthmanic-hafs-v3",
+            "name": "KFGQPC Uthmanic Hafs v3",
+            "note": "King Fahd Glorious Quran Printing Complex Uthmanic Hafs text, version 3.0, through quran.ws. The basmala is shown as the opening of Surah 1 and as a header for the other surahs, except Surah 9.",
         },
         "tafsir": {"id": "en-tafsir-al-mukhtasar", "name": TAFSIR_EDITION},
         "reciters": [
@@ -274,10 +283,10 @@ def build_quran() -> dict:
                 "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/{ayah}.mp3",
             },
             {
-                "id": "alafasy2",
-                "name": "Mishary Rashid Alafasy (alternate)",
+                "id": "abdulbasit",
+                "name": "Abdul Basit Abdus-Samad",
                 "style": "Murattal",
-                "url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy-2/{ayah}.mp3",
+                "url": "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/{surah3}{ayah3}.mp3",
             },
             {
                 "id": "maher",
@@ -286,8 +295,32 @@ def build_quran() -> dict:
                 "url": "https://cdn.islamic.network/quran/audio/128/ar.mahermuaiqly/{ayah}.mp3",
             },
             {
+                "id": "yasser",
+                "name": "Yasser Al-Dosari",
+                "style": "Murattal",
+                "url": "https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/{surah3}{ayah3}.mp3",
+            },
+            {
+                "id": "sudais",
+                "name": "Abdurrahman As-Sudais",
+                "style": "Murattal",
+                "url": "https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/{surah3}{ayah3}.mp3",
+            },
+            {
+                "id": "minshawi",
+                "name": "Mohamed Siddiq Al-Minshawi",
+                "style": "Murattal",
+                "url": "https://cdn.islamic.network/quran/audio/128/ar.minshawi/{ayah}.mp3",
+            },
+            {
+                "id": "shatri",
+                "name": "Abu Bakr Ash-Shatri",
+                "style": "Murattal",
+                "url": "https://cdn.islamic.network/quran/audio/128/ar.shaatree/{ayah}.mp3",
+            },
+            {
                 "id": "husary",
-                "name": "Mahmoud Khalil Al-Husary",
+                "name": "Mahmoud Khalid Al-Husary",
                 "style": "Murattal",
                 "url": "https://cdn.islamic.network/quran/audio/128/ar.husary/{ayah}.mp3",
             },
@@ -758,8 +791,8 @@ def build_adhkar() -> dict:
         }
     )
 
-    # Apply the QPC Hafs Quranic text overrides. Each override is checked against
-    # the official QPC Hafs corpus so a stale or edited entry cannot slip in.
+    # Apply the Quranic text overrides. Each override is checked against the
+    # KFGQPC Uthmanic Hafs v3 corpus so a stale or edited entry cannot slip in.
     overrides = json.loads(ADHKAR_QPC_OVERRIDES_PATH.read_text(encoding="utf-8"))
     item_ids = {item["id"] for item in items}
     missing_overrides = sorted(set(overrides) - item_ids)
@@ -777,13 +810,37 @@ def build_adhkar() -> dict:
             restored = normalized[0] + "\u0651" + normalized[1:]
             valid = restored in corpus
         if not valid:
-            raise RuntimeError(f"Adhkar QPC override for {item['id']} is not in the official QPC Hafs text")
+            raise RuntimeError(f"Adhkar QPC override for {item['id']} is not in the KFGQPC Uthmanic Hafs v3 text")
         item["arabic"] = clean_space(text)
         item["qpcHafs"] = True
         applied += 1
     if applied != len(overrides):
         raise RuntimeError(f"Applied {applied} adhkar QPC overrides, expected {len(overrides)}")
-    log(f"  Adhkar QPC Hafs overrides applied: {applied}.")
+    log(f"  Adhkar Quranic overrides applied: {applied}.")
+
+    # Apply wording corrections and extra entries checked against Hisn al-Muslim
+    # and the cited narrations. Values live in scripts/ so future data rebuilds
+    # keep the same corrections.
+    text_overrides = json.loads(ADHKAR_TEXT_OVERRIDES_PATH.read_text(encoding="utf-8"))
+    missing_text = sorted(set(text_overrides) - item_ids)
+    if missing_text:
+        raise RuntimeError(f"Adhkar text overrides point to missing items: {missing_text}")
+    for item in items:
+        fields = text_overrides.get(item["id"])
+        if not fields:
+            continue
+        for key, value in fields.items():
+            if key == "removeQpcHafs":
+                item.pop("qpcHafs", None)
+            else:
+                item[key] = value
+    extras = json.loads(ADHKAR_EXTRA_ITEMS_PATH.read_text(encoding="utf-8"))
+    for extra in extras:
+        if extra["id"] in item_ids:
+            raise RuntimeError(f"Extra adhkar item already exists: {extra['id']}")
+        items.append(extra)
+        item_ids.add(extra["id"])
+    log(f"  Adhkar text overrides applied: {len(text_overrides)}. Extra items added: {len(extras)}.")
 
     counts = Counter(tag for item in items for tag in item["categories"])
     categories = [
@@ -805,7 +862,7 @@ def build_adhkar() -> dict:
                 "name": "Daily Adhkar & Duas JSON Dataset",
                 "url": "https://github.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset",
                 "license": "Free to use in personal and commercial projects with a link back to the repository.",
-                "note": "Arabic, transliteration, translation, repetition notes and references are kept from the source. Category tags group the entries for reading. Quranic entries are replaced with the exact QPC Hafs text and flagged qpcHafs for the Uthmanic Hafs font.",
+                "note": "Arabic, transliteration, translation, repetition notes and references come from the source dataset. Corrected entries follow the cited Hisn al-Muslim and hadith wording, with corrections stored in scripts/adhkar-text-overrides.json. Category tags group the entries for reading. Quranic entries use the exact KFGQPC Uthmanic Hafs v3 text and are flagged qpcHafs for the Uthmanic Hafs font.",
             },
         },
     )
@@ -825,11 +882,13 @@ def main() -> int:
         "hadith": hadith,
         "adhkar": adhkar,
         "sources": [
-            {"name": "Quran.com API v4 (QPC Hafs)", "url": "https://api.quran.com/api/v4/quran/verses/qpc_hafs", "license": "Quran Foundation API terms; QPC Hafs text, KFGQPC Uthmanic script"},
+            {"name": "KFGQPC Uthmanic Hafs v3", "url": "https://text.quran.ws/download?edition=hafs&format=txt", "license": "King Fahd Glorious Quran Printing Complex UthmanicHafs v3.0 text; redistribution subject to KFGQPC terms"},
             {"name": "Quran JSON (translation and transliteration)", "url": "https://quran-json.risanb.com", "license": "CC BY-SA 4.0; translation and transliteration under their stated licences"},
             {"name": "Tafsir API", "url": "https://github.com/spa5k/tafsir_api", "license": "MIT repository licence"},
             {"name": "HadithsJSONFormat", "url": "https://github.com/CheeseWithSauce/HadithsJSONFormat", "license": "MIT"},
             {"name": "Daily Adhkar & Duas JSON Dataset", "url": "https://github.com/anno143/Daily-Dhikr-Adhkar-JSON-Dataset", "license": "Free use with attribution"},
+            {"name": "OpenDua Hisn al-Muslim audio", "url": "https://opendua.hdfund.org/downloads", "license": "CC BY 4.0, recitation by Muhammad Jumah"},
+            {"name": "Masnun Dua audio", "url": "https://github.com/islamicapi/masnun-dua", "license": "Open source library, free to use"},
         ],
     }
     write_json(DATA / "manifest.json", manifest)
