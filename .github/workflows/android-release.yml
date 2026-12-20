@@ -61,7 +61,7 @@ jobs:
       - name: Set version
         run: node scripts/set-version.mjs "${{ inputs.version }}"
 
-      - name: Verify Quran text
+      - name: Verify Quran text and audio links
         run: npm run verify:quran
 
       - name: Build static site

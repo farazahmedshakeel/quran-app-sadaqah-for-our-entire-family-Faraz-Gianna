@@ -37,7 +37,7 @@ node scripts/build-adhkar-audio.mjs   # after adhkar text or audio changes
 npm run verify:quran
 ```
 
-The generated data under `public/data` is committed with the app so the build does not need the network. The Quran uses the KFGQPC Uthmanic Hafs v3 text, and `npm run verify:quran` checks it against the live quran.ws file and pinned SHA-256 checksums.
+The generated data under `public/data` is committed with the app so the build does not need the network. The Quran uses the KFGQPC Uthmanic Hafs v3 text, and `npm run verify:quran` checks it against the live quran.ws file and pinned SHA-256 checksums. The same verification checks that every adhkar audio URL and every reciter URL still returns audio, and both deploy workflows run it before building.
 
 ## Environment
 

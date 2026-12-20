@@ -159,7 +159,7 @@ Important limit: the authored lessons, tajweed lessons, Hajj and Umrah guides, q
 Update 20 December 2026:
 
 - `npm run typecheck`: passed.
-- `npm run verify:quran`: passed offline and live against quran.ws for all 6,236 ayahs, 77,429 words and 40 Quranic adhkar entries.
+- `npm run verify:quran`: passed offline and live against quran.ws for all 6,236 ayahs, 77,429 words and 40 Quranic adhkar entries. The online check now also tests all 155 unique adhkar audio URLs and all 16 reciter sample URLs (8 reciters at 1:1 and 2:255) and fails if any URL does not return audio. Both the deploy and Android release workflows run this check before building.
 - `npm run build`: passed, static export produced 24 routes.
 - Node checks with the `geomagnetism` package gave these magnetic declinations: New York minus 12.456 degrees, Miami minus 7.404 degrees, Los Angeles plus 11.324 degrees, London plus 1.242 degrees and Makkah plus 3.500 degrees. These are model values and were not measured on a phone compass.
 - Adhkar audio build: 177 of 177 entries matched, 112 OpenDua, 57 Masnun Dua, 8 Quran, 0 device voice. All mapped URLs were checked individually. The new `dua-19b` (After Rising from Ruku) audio and the Travel dua (`dua-34`) recording were verified as HTTP 200.
@@ -167,6 +167,7 @@ Update 20 December 2026:
 - Browser checks at desktop and phone widths: `/quran/?surah=1` shows the KFGQPC v3 text, the Uthmanic Hafs font loads (`document.fonts.check` true, computed font family starts with Uthmanic Hafs), Word by word opens with 29 tokens and English meanings for Al-Faatiha, and there is no horizontal overflow. `/adhkar/` shows `All 177 entries have a real recording.`; searching Travel shows 4 dua cards and searching Rising from Ruku shows `dua-19` and `dua-19b`. `/settings/` shows both audio CDNs and the KFGQPC v3 source sentence.
 - Simulated compass events in the browser at Toronto coordinates: a magnetic heading of 0 degrees gave `Phone facing 350°` for both the Android-style event and the iOS-style `webkitCompassHeading` event, showing the declination correction applies before display. The test used synthetic events, not a physical magnetometer.
 - Language smoke test on `/adhkar/` for all 8 languages: each rendered its heading with no crash and correct text direction (Urdu and Arabic right to left, others left to right).
+- The 1.0.17 mapping for `dua-33` (Riding a Vehicle) played Alafasy Quran 43:13, which starts before the cited verse and includes extra words. The 1.0.18 mapping uses OpenDua OD-206, the full Hisn al-Muslim riding dua by Muhammad Jumah, matching the displayed Arabic text.
 - Browser playback of each reciter on a real device, on-device compass behavior and APK installation were not tested in this environment and remain on the release checklist.
 
 ## 9. What still needs human review before public religious use

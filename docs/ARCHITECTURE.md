@@ -58,7 +58,7 @@ Do not return fresh objects or arrays from Zustand selectors. Use the parent obj
 - `adhkar.json` (177 entries, Quranic overrides, text overrides and extra entries from `scripts/adhkar-*.json`)
 - `manifest.json`
 
-`scripts/build-adhkar-audio.mjs` writes `adhkar-audio.json` and matches every entry to a real recording. `scripts/verify-quran.mjs` checks all ayahs, word tokens, Quranic adhkar, pinned SHA-256 checksums and live equality with quran.ws. The build filters weak and fabricated narrations and adhkar and records exclusion counts. See `docs/CONTENT-SOURCES.md`.
+`scripts/build-adhkar-audio.mjs` writes `adhkar-audio.json` and matches every entry to a real recording. `scripts/verify-quran.mjs` checks all ayahs, word tokens, Quranic adhkar, pinned SHA-256 checksums, live equality with quran.ws, and that every unique adhkar audio URL and reciter URL returns audio. The build filters weak and fabricated narrations and adhkar and records exclusion counts. See `docs/CONTENT-SOURCES.md`.
 
 ## Design system
 

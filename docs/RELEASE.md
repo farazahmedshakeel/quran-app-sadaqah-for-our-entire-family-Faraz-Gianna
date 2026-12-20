@@ -5,7 +5,7 @@ For full agent instructions, including the exact GitHub API dispatch commands, r
 ## Before every web release
 
 1. `npm run typecheck`
-2. `npm run verify:quran` (checks checksums and compares all ayahs plus Quranic adhkar with the live KFGQPC Uthmanic Hafs v3 file; use `--offline` only when there is no network)
+2. `npm run verify:quran` (checks checksums, compares all ayahs plus Quranic adhkar with the live KFGQPC Uthmanic Hafs v3 file, and checks that every unique adhkar audio URL and every reciter URL for 1:1 and 2:255 returns audio; use `--offline` only when there is no network)
 3. `npm run build`
 4. Check `/`, `/quran/`, `/salah/`, `/adhkar/`, `/hadith/`, `/hajj/`, `/search/`, `/settings/`, `/admin/`, `/download/` and `/offline/` in the browser at desktop and phone widths.
 5. On `/quran/`, confirm the KFGQPC Uthmanic Hafs v3 text renders in the Uthmanic font, all 8 reciters are listed and the audio URL for the selected reciter works, and Word by word opens with tokens matching the ayah.
@@ -27,7 +27,7 @@ Use `.github/workflows/android-release.yml`. It needs repository secrets `CLOUDF
    - `notes`: release notes, one item per line.
    - `notify_message`: short update notice for installed apps.
    Use the GitHub API steps in `AGENTS.md` section 9 with a token from the local Git credential helper or `CREDENTIALS.local.md`, never printing the token.
-3. Wait for the workflow to succeed. It runs `set-version.mjs`, `verify:quran`, `npm run build`, `npx cap sync android`, asset sync, signed Gradle release, `register-apk.mjs` and commits `release: Deen Android <version>` to `main`. A failed run must be fixed and dispatched again; never skip verification or signing.
+3. Wait for the workflow to succeed. It runs `set-version.mjs`, `verify:quran` (including the adhkar and reciter audio URL checks), `npm run build`, `npx cap sync android`, asset sync, signed Gradle release, `register-apk.mjs` and commits `release: Deen Android <version>` to `main`. A failed run must be fixed and dispatched again; never skip verification or signing. If a recording link is broken, update the audio mapping or source, rebuild with `scripts/build-adhkar-audio.mjs`, and run `npm run verify:quran` before releasing again.
 4. Pull the release commit locally: `git fetch origin && git pull --ff-only origin main`.
 5. Update `CREDENTIALS.local.md` with the version, date, APK URL, byte size and SHA-256. Keep that file out of git.
 6. Confirm the live site `https://deen.obiz.workers.dev/` serves the new version, `/app-config.json` matches the new release, the `/downloads/` APK size and SHA-256 match, and the changed pages and data load.

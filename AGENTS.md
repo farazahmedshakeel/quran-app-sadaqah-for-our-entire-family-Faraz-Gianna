@@ -51,7 +51,7 @@ Useful scripts:
 | `scripts/build-data.py` | Rebuilds Quran, tafsir, hadith, adhkar and `public/data/manifest.json` from credited sources and caches. Applies `scripts/adhkar-qpc-overrides.json`, `scripts/adhkar-text-overrides.json` and `scripts/adhkar-extra-items.json`. |
 | `scripts/build-quran-words.mjs` | Fetches Quran.com word meanings and aligns Arabic tokens to the local KFGQPC v3 ayah text. Run after `build-data.py`. Requires `public/data/quran` to exist. |
 | `scripts/build-adhkar-audio.mjs` | Matches every adhkar entry to a recording (OpenDua, Masnun Dua, Quran Alafasy). Strict Arabic matching; fails on any missing entry. |
-| `scripts/verify-quran.mjs` | Verifies 6,236 ayahs, 77,429 word tokens, 40 Quranic adhkar entries, pinned SHA-256 checksums, basmala consistency, and live equality with quran.ws. |
+| `scripts/verify-quran.mjs` | Verifies 6,236 ayahs, 77,429 word tokens, 40 Quranic adhkar entries, pinned SHA-256 checksums, basmala consistency and live equality with quran.ws. It also checks that every adhkar has a mapped URL, and when online that every unique adhkar audio URL and every reciter URL (1:1 and 2:255 for each reciter) returns an audio response. Any broken link fails the check. `--offline` skips the network checks. |
 | `scripts/adhkar-qpc-overrides.json` | Exact v3 Arabic text for Quranic adhkar entries (40 keys). |
 | `scripts/adhkar-text-overrides.json` | Wording corrections and full-verse fixes for existing entries. |
 | `scripts/adhkar-extra-items.json` | Extra curated entries such as `dua-19b` (After Rising from Ruku). |
@@ -108,6 +108,8 @@ npm run verify:quran
 npm run build
 ```
 
+`verify:quran` needs the network for the quran.ws comparison and audio link checks. It tests all unique adhkar audio URLs and 2 sample ayah URLs for each reciter. Use `node scripts/verify-quran.mjs --offline` only when there is no network; this skips those checks.
+
 For UI changes, start a dev server or preview (for example `npm run dev` on `127.0.0.1:3000` or serve `out/`) and look at the changed page at desktop and phone widths. Check `/quran/` (KFGQPC v3 text, Uthmanic Hafs font, all 8 reciters selectable, word by word opens), `/adhkar/` (audio notice says all 177 entries have a real recording; travel dua and other corrected entries play the matched recording), `/salah/` (qibla note mentions magnetic north converted to true north) and `/settings/` (reciter help mentions both CDNs). Confirm there is no horizontal scroll and no console error.
 
 Limits of automated checks: there is no Android emulator or hardware in the coding environment. Compass sensor behavior, APK install, restored reminders, native audio playback and real-device geolocation cannot be verified by code alone. Say so clearly in your report. Never claim a UI result you did not view.
@@ -122,7 +124,7 @@ Tests or screenshots for routine changes are not required unless the task asks f
 
 ## 9. Web deploy and Android release
 
-Web deploy is automatic: a push to `main` (or a manual run of `.github/workflows/deploy.yml`) runs `npm ci`, `verify:quran`, `npm run build` and `npx wrangler deploy` to Cloudflare Workers. The live site is `https://deen.obiz.workers.dev/`. Do not run `wrangler deploy` locally unless the user asks; do not put the Cloudflare token in git.
+Web deploy is automatic: a push to `main` (or a manual run of `.github/workflows/deploy.yml`) runs `npm ci`, `verify:quran` (text, adhkar audio URLs and reciter URLs), `npm run build` and `npx wrangler deploy` to Cloudflare Workers. The live site is `https://deen.obiz.workers.dev/`. Do not run `wrangler deploy` locally unless the user asks; do not put the Cloudflare token in git.
 
 Android release is manual via GitHub Actions `.github/workflows/android-release.yml`. It runs `scripts/set-version.mjs <version>`, `verify:quran`, build, `cap sync`, Android icons, signed Gradle release APK, `register-apk.mjs` and commits `release: Deen Android <version>` to `main`, which triggers the web deploy.
 
@@ -142,7 +144,7 @@ Preferred way for an agent to dispatch it:
      -d '{"ref":"main","inputs":{"version":"1.0.18","notes":"...","notify_message":"..."}}'
    ```
    Use Node or a file for the JSON body if notes contain quotes or newlines.
-3. Poll the Actions runs list for workflow `android-release.yml` until the new run completes. If it fails, read the failed job log, fix the cause on `main`, push and dispatch again. Never bypass the signing or verify steps.
+3. Poll the Actions runs list for workflow `android-release.yml` until the new run completes. The verify step checks the Quran text, all adhkar audio URLs and all reciter URLs before building. If it fails, read the failed job log, fix the cause on `main`, push and dispatch again. Never bypass the signing or verify steps.
 4. After success, run `git fetch origin && git pull --ff-only origin main` so the local tree has the release commit, APK, updated `public/app-config.json` and version files.
 5. Update `CREDENTIALS.local.md` with the new version, release date, APK URL, size and SHA-256. Keep the file out of git.
 6. Verify live: `https://deen.obiz.workers.dev/` loads, `/app-config.json` shows the new version and matching APK URL, the APK in `/downloads/` downloads with the same size and SHA-256, and the new pages/data are served. Check `/quran/`, `/adhkar/` and `/salah/` after deploy.

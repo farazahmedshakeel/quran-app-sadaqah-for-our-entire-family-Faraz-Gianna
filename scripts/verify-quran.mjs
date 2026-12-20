@@ -2,7 +2,8 @@
 // Verifies every Quran ayah, every word token and every Quranic adhkar entry.
 // Pinned SHA-256 checksums protect local data. The script also compares the text
 // against the live KFGQPC Uthmanic Hafs v3 text file from quran.ws when the
-// network works. Use --offline to skip the live check.
+// network works, and checks that every adhkar audio URL and every reciter URL
+// returns audio. Use --offline to skip the network checks.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -171,6 +172,122 @@ for (let surah = 1; surah <= 114; surah += 1) {
   localSource.set(surah, map);
 }
 checkAdhkarAgainstCorpus(v3Corpus(localSource));
+
+// Audio links: every adhkar entry must have a mapped URL, and every unique
+// adhkar URL plus every reciter URL must return an audio response when online.
+const adhkarAudio = readJson("public/data/adhkar-audio.json");
+const adhkarIds = new Set(adhkar.items.map((item) => item.id));
+for (const item of adhkar.items) {
+  const entry = adhkarAudio.items?.[item.id];
+  if (!entry || typeof entry.url !== "string" || !/^https?:\/\//.test(entry.url)) {
+    fail(`adhkar ${item.id}: audio URL is missing`);
+  }
+}
+for (const id of Object.keys(adhkarAudio.items || {})) {
+  if (!adhkarIds.has(id)) fail(`adhkar audio has an entry for an unknown item: ${id}`);
+}
+if (adhkarAudio.counts?.total !== adhkar.items.length) fail(`adhkar audio total is ${adhkarAudio.counts?.total}, expected ${adhkar.items.length}`);
+if (adhkarAudio.counts?.deviceVoice !== 0) fail(`adhkar audio device voice count is ${adhkarAudio.counts?.deviceVoice}, expected 0`);
+
+const adhkarUrlMap = new Map();
+for (const item of adhkar.items) {
+  const url = adhkarAudio.items?.[item.id]?.url;
+  if (typeof url !== "string" || !url) continue;
+  if (!adhkarUrlMap.has(url)) adhkarUrlMap.set(url, []);
+  adhkarUrlMap.get(url).push(item.id);
+}
+
+const quranIndex = readJson("public/data/quran/index.json");
+const chapters = new Map((quranIndex.chapters || []).map((chapter) => [chapter.id, chapter]));
+const reciterChecks = [];
+for (const reciter of quranIndex.reciters || []) {
+  if (!reciter.id || !reciter.url) {
+    fail("reciter entry is missing an id or URL");
+    continue;
+  }
+  for (const sample of [{ surah: 1, ayah: 1 }, { surah: 2, ayah: 255 }]) {
+    const chapter = chapters.get(sample.surah);
+    if (!chapter) {
+      fail(`reciter ${reciter.id}: chapter ${sample.surah} is missing from the Quran index`);
+      continue;
+    }
+    const url = String(reciter.url)
+      .replaceAll("{surah3}", String(sample.surah).padStart(3, "0"))
+      .replaceAll("{ayah3}", String(sample.ayah).padStart(3, "0"))
+      .replaceAll("{surah}", String(sample.surah))
+      .replaceAll("{ayah}", String(chapter.startGlobal + sample.ayah - 1));
+    if (/[{}]/.test(url)) {
+      fail(`reciter ${reciter.id}: URL template has an unknown placeholder: ${reciter.url}`);
+      continue;
+    }
+    reciterChecks.push({ label: `reciter ${reciter.id} ${sample.surah}:${sample.ayah}`, url });
+  }
+}
+const uniqueAdhkarChecks = [...adhkarUrlMap.entries()].map(([url, ids]) => ({ label: `adhkar ${ids.join(", ")}`, url }));
+const audioChecks = [...uniqueAdhkarChecks, ...reciterChecks];
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkAudioUrl(url) {
+  let reason = "no response";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetchWithTimeout(url, {
+        method: "GET",
+        redirect: "follow",
+        headers: { Range: "bytes=0-127", Accept: "audio/*,*/*;q=0.8", "User-Agent": "DeenQuranVerifier/1.0" },
+      });
+      const status = response.status;
+      const type = (response.headers.get("content-type") || "").toLowerCase();
+      try {
+        await response.body?.cancel();
+      } catch {
+        /* body already closed */
+      }
+      if ((status === 200 || status === 206) && /audio|mpeg|mp3|octet-stream/.test(type)) {
+        return { ok: true };
+      }
+      reason = `HTTP ${status}, content type ${type || "missing"}`;
+      if (status === 400 || status === 404 || status === 410) break;
+    } catch (error) {
+      reason = error?.name === "AbortError" ? "request timed out" : String(error?.message || error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+  return { ok: false, reason };
+}
+
+if (!offline && audioChecks.length) {
+  console.log(`Audio link check: testing ${uniqueAdhkarChecks.length} adhkar URLs and ${reciterChecks.length} reciter URLs ...`);
+  const failures = [];
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < audioChecks.length) {
+      const check = audioChecks[cursor];
+      cursor += 1;
+      const result = await checkAudioUrl(check.url);
+      if (!result.ok) failures.push(`${check.label}: ${check.url} (${result.reason})`);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, () => worker()));
+  if (failures.length) {
+    for (const message of failures) fail(`audio URL is broken: ${message}`);
+  } else {
+    console.log(`Audio link check passed: ${uniqueAdhkarChecks.length} adhkar URLs and ${reciterChecks.length} reciter URLs return audio.`);
+  }
+} else if (offline) {
+  console.log("Audio link check skipped (--offline).");
+} else {
+  console.log("Audio link check skipped: no audio URLs found to test.");
+}
 
 function parseV3Text(text) {
   const source = new Map();
